@@ -1,0 +1,977 @@
+\documentclass[sigconf, nonacm]{acmart}
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\usepackage{pvldb}
+%%% VLDB block end %%%
+
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+\usepackage{xspace}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{pifont}
+\usepackage{placeins}
+\input{eval/numbers.tex}
+\input{eval/numbers_comp.tex}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\setlist{itemsep=0.1em, topsep=0.25em, parsep=0pt}
+\newcommand{\cola}{CoLA\xspace}
+\xspaceaddexceptions{\% \,}
+\newcommand{\cmptab}[1]{\IfFileExists{eval/tex/#1}{\input{eval/tex/#1}}{\fbox{\small table \detokenize{#1} pending}}}
+\newcommand{\tabsize}{\footnotesize\setlength{\tabcolsep}{3pt}}
+\newcommand{\yes}{\ding{51}}
+\newcommand{\no}{\ding{55}}
+\newcommand{\evalfig}[2][\columnwidth]{\IfFileExists{eval/figs/#2}{\includegraphics[width=#1]{eval/figs/#2}}{\fbox{\small figure \detokenize{#2} pending}}}
+
+\renewcommand\vldbdoi{XX.XX/XXX.XX}
+\renewcommand\vldbpages{XXX-XXX}
+\renewcommand\vldbavailabilityurl{https://github.com/saifaldin14/coherent-load-aware-routing}
+
+\begin{document}
+\title{Consistent Hashing for Look-Aside Caches: An Experimental Comparison and Coherent Load-Aware Routing}
+\author{Saif Al-Din Ali}
+\affiliation{\institution{University of Waterloo}\city{Waterloo}\country{Canada}}
+\email{sa29ali@uwaterloo.ca}
+
+\begin{abstract}
+Skewed popularity overloads the cache servers that own the hottest keys. An end-to-end comparison
+of ten key-to-server mappings in a live cache shows that every consistent scheme handles membership
+changes well, but none balances skewed requests, and the busiest server receives
+\numcmpReqLo--\numcmpReqHi{} times the mean load. Load-aware routers, such as the bounded-load hashing
+in Envoy and HAProxy, relieve hot servers by letting several servers hold one key. In front of a
+mutable database they silently return stale data, because a read fills a copy on a server that the next
+write's invalidation never reaches. In our reimplementation with four proxies
+and 10\% writes, bounded-load hashing returns stale data on \numstaleCHBL{} of reads, and it does so on
+real memcached too. Invalidating every server a key may occupy restores coherence but, on our tier, costs more
+database reads than not balancing at all. \cola{} spreads only a small hot set that all proxies
+agree on and keeps its copies coherent with version-guarded in-place updates. A TLA+ model and a checker that runs the proxy's code find no stale read in the protocol. On an
+emulated cache tier, \cola{} reads \numwritesVsCohLo--\numwritesVsCohHi\% less from the database than
+the best coherent baseline, at up to \numpnnGapMax\,ms of extra p99 latency.
+\end{abstract}
+
+\maketitle
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\vldbtopmatter
+%%% VLDB block end %%%
+
+\section{Introduction}
+\begin{figure*}[t]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{fig_mechanism.tex}}
+\caption{Load-aware routing leaves a stale copy on a non-home server (a), while \cola{} updates every copy of a hot key (b).}
+\Description{Two diagrams. Left: proxy 1 reads key k from server S2 and fills it with version v0; a write commits v1 and deletes k only on home server S1; later reads at S2 return the stale v0. Right: CoLA's controller publishes a plan listing S1 and S2 for k; writes update both copies.}
+\label{fig:mechanism}
+\end{figure*}
+\begin{figure*}[t]
+\centering
+\evalfig[0.92\textwidth]{fig_headline.pdf}
+\caption{Deployed load-aware routers return stale data, and \cola{} is coherent with the fewest database reads (16 servers, 4 proxies, 10\% writes).}
+\Description{Two horizontal bar charts. Left: share of reads that return stale data: CH-BL as deployed 8.7 percent, D-Choices as deployed 30 percent, CH-BL with per-proxy tracking 0.2 percent, consistent hashing with shedding and CoLA none. Right: database reads per second: CoLA lowest at about 4,400.}
+\label{fig:headline}
+\end{figure*}
+Most large web services read through a tier of in-memory cache servers that sits beside the
+database~\cite{nishtala13,yang20}. A read checks the cache; on a miss it reads the database and
+fills the cache. A write updates the database and then deletes the key from the cache, so the next
+read refills it. This \emph{look-aside} pattern works with unmodified cache servers and is the
+default in memcached and Redis deployments.
+
+Cache workloads are highly skewed~\cite{yang20}, so the servers that own the hottest keys saturate
+while others idle. Changing the hash function cannot help, because whichever server owns the hottest key receives its whole load. Across ten schemes that give each key one server, from modulo and rings to the recent
+minimal-memory algorithms~\cite{anchor21,dx24,memento24}, the busiest of 16 servers receives
+\numcmpReqLo--\numcmpReqHi{} times the mean load at Zipf $\alpha=0.99$ (\S\ref{sec:motivation}).
+The deployed remedy is \emph{load-aware routing}. Consistent hashing with bounded loads
+(CH-BL)~\cite{mirrokni18} moves a request to the next server once its home exceeds
+$(1+\varepsilon)$ times the average load. Envoy ships it as \texttt{hash\_balance\_factor} and
+HAProxy as \texttt{hash-balance-factor}~\cite{envoy,haproxy}, and Vimeo reports an eight-fold
+reduction in cache bandwidth with it~\cite{vimeo19}. When cache servers run near capacity, it keeps
+\numcmpCapGainLo--\numcmpCapGainHi{} more points of hit ratio than the whole-key schemes we tested
+(\S\ref{sec:motivation}).
+
+These routers were designed for content that does not change, such as video chunks, or for stream
+operators that merge partial results~\cite{nasir15,nasir16}. There, a key on several servers is
+harmless. In a look-aside cache in front of a mutable database it is not. A read routed
+away from the home fills a copy on another server. The next write deletes the key only where the
+writer's router points, so the other copy keeps returning the old value until it is evicted
+(Figure~\ref{fig:mechanism}). Each proxy routes from its own load view, so no proxy knows where the
+others have placed a key. This paper asks how independent proxies can split the reads of hot keys
+across stock cache servers while keeping reads fresh, without invalidating a whole candidate set on
+every write.
+
+\paragraph{Direct fixes.} The problem looks like a missing invalidation, but each
+direct fix fails on our testbed (Figure~\ref{fig:headline}). Remembering where each proxy spread a
+key removes staleness with one proxy but leaves \numstaleLocalFour{} stale reads per million with
+four, because copies made through one proxy are invisible to writes through another. Restricting
+each key to a fixed candidate set and invalidating all of it on every write is provably coherent, but
+the extra deletes and refill misses cost more database reads than not balancing at all. Production
+replicated pools broadcast deletes to static replica sets~\cite{nishtala13,mcrouter}, and coherent
+hot-key replication keeps a directory in a programmable switch through which all requests
+pass~\cite{pegasus20,distcache19} (Table~\ref{tab:position}). These are useful building blocks. The
+remaining problem is to keep every writer's target set complete while proxies, which process
+requests independently, adopt load-dependent replica sets at different times, without a switch and
+without fanning every write out over the key space.
+
+\paragraph{CoLA\@.} Our design separates balancing from coherence. Only a small hot set, chosen by
+a controller and agreed on by all proxies through epoch-versioned plans, is spread; every other key
+keeps a single copy. Copies of hot keys are updated in place under compare-and-swap guards, so successful
+updates cause no refill misses, and new replicas become readable only after every proxy that trusts
+its plan writes to them. Under overload,
+servers shed reads of cold keys to the database. On our testbed \cola{} has no stale reads and reads
+\numcolaVsBestCoh{} less from the database than the best coherent baseline; its cost is a few
+milliseconds of tail latency.
+
+\paragraph{Contributions.} We make four contributions.
+\begin{enumerate}[leftmargin=1.2em]
+  \item We compare ten key-to-server mappings, including the recent minimal-memory schemes, end to
+        end in a live cache with skew, churn and limited capacity (870 runs), and derive practical
+        guidance from the results (\S\ref{sec:motivation}).
+  \item We show that load-aware routing with the invalidation deployments use returns stale data,
+        on an emulated tier and on real memcached, give a model that predicts how often, and show that
+        the direct fixes either stay stale or cost more database reads than not balancing
+        (\S\ref{sec:problem}, \S\ref{sec:naive}).
+  \item We design \cola{}, which keeps load-aware spreading coherent for independent proxies and
+        stock memcached by agreeing on a small hot set, updating its copies in place, and staging
+        replica-set changes (\S\ref{sec:design}).
+  \item We check the protocol with a bounded TLA+ model and the proxy's code with an interleaving
+        checker (\S\ref{sec:verify}), and evaluate staleness and cost across routers, proxy counts,
+        write ratios, skew, load and production traces, including the settings where \cola{} loses
+        (\S\ref{sec:eval}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Approaches to hot keys. Only \cola{} is load-aware and coherent without a programmable switch.}
+\label{tab:position}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Approach & Load-aware & Coherent & No switch & Replica sets \\
+\midrule
+CH-BL, RJ-CH~\cite{mirrokni18,chen21} & \yes & \no & \yes & per-proxy load view \\
+PKG, D-Choices~\cite{nasir15,nasir16} & \yes & \no & \yes & per-source estimates \\
+D-HASH~\cite{dhash26} & \yes & \no & \yes & primary + alternate \\
+Static pools~\cite{nishtala13,mcrouter} & \no & \yes & \yes & static \\
+Pegasus~\cite{pegasus20} & \yes & \yes & \no & switch directory \\
+DistCache~\cite{distcache19} & \yes & \yes & \no & two cache layers \\
+\midrule
+\cola{} (this paper) & \yes & \yes & \yes & agreed hot set \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Background and Motivation}\label{sec:background}
+\paragraph{Look-aside caching.} Servers hold key--value pairs in LRU order. Readers use leases to
+avoid installing values read before a concurrent write~\cite{nishtala13}. A miss returns a lease
+token, a fill succeeds only with a valid token, and a delete invalidates outstanding tokens. Writers
+commit to the database and then delete the key. The memcached meta protocol~\cite{memcachedmeta}
+exposes leases, compare-and-swap tokens and TTLs, which \cola{} uses for version-guarded updates.
+
+\paragraph{Correctness criterion.} We use the freshness property that look-aside caches aim
+for~\cite{nishtala13,polaris22}: \emph{a read never returns a version older than the newest version
+whose write was acknowledged before the read began}. A read that violates it is \emph{stale}. In our
+experiments every value carries its version, the load generator records acknowledged versions, and a
+read is stale if it returns an older one.
+
+\paragraph{System model.} The database orders each key's versions and returns the latest committed
+one on a read. Every writer goes through a proxy, which commits to the database and then maintains
+the cache (deletes or version-guarded updates) before acknowledging. The property is per key and
+concerns freshness after acknowledgment; we do not consider multi-key transactions. The cache must offer fill
+leases, compare-and-swap stores and TTLs, as memcached's meta protocol does; another key--value
+cache needs the same primitives in addition to get and set. We claim freshness for the protocol under
+these assumptions; \S\ref{sec:discussion} lists where our prototype relaxes them.
+
+\paragraph{Load-aware routers.} \emph{CH-BL}~\cite{mirrokni18} places servers on a hash ring; a
+request goes to the first server clockwise from the key whose recent load is below
+$\lceil (1+\varepsilon)\,\bar L\rceil$, where each proxy measures load over its own window of recent
+requests. \emph{RJ-CH}~\cite{chen21} replaces the clockwise walk with random jumps.
+\emph{PKG}~\cite{nasir15} sends each key to the less loaded of two hashed candidates;
+\emph{D-Choices}~\cite{nasir16} gives head keys $d>2$ candidates, with $d$ chosen from each proxy's
+own frequency estimates. \emph{Hot-key replication}~\cite{pegasus20,distcache19} replicates a small
+set of the hottest keys and spreads their reads.
+
+\section{Comparing Key-to-Server Mappings}\label{sec:motivation}
+Before turning to coherence, we ask whether a better hash function could make load-aware routing
+unnecessary. This section compares the mappings of Table~\ref{tab:schemes} by how evenly requests are spread, how much a membership change costs in misses and database
+load, what happens when the database or the cache servers run short of capacity, and what the
+router itself costs. Its workloads are read-mostly and it does not check freshness;
+\S\ref{sec:problem} adds both.
+
+\paragraph{Key-to-server mappings.} Table~\ref{tab:schemes} lists the mappings we compare. Modulo
+hashing balances keys but remaps almost all of them when $N$ changes. A \emph{ring}~\cite{karger97}
+places $v$ points per server on a circle and gives a key to the next point clockwise; rendezvous
+hashing (HRW)~\cite{thaler98} gives it to the server with the highest hash of (key, server);
+Maglev~\cite{eisenbud16} fills a lookup table from per-server permutations. Jump
+hash~\cite{lamping14} needs no state but can only remove the last bucket. AnchorHash~\cite{anchor21},
+DxHash~\cite{dx24} and MementoHash~\cite{memento24} lift that restriction. Anchor and Dx work over a
+preset capacity $a$, and Memento stores only the removed buckets and runs Jump, or the newer
+constant-time BinomialHash~\cite{binomial25} or JumpBackHash~\cite{jumpback25}, inside. Local
+rendezvous hashing (LRH)~\cite{lrh25} runs HRW over $C$ ring neighbours. These are all \emph{whole-key} mappings, which give each key exactly one server.
+
+\begin{table}[t]
+\centering\tabsize
+\caption{The ten key-to-server mappings, with lookup cost and state as stated in each paper.}
+\label{tab:schemes}
+\begin{tabular}{lll}
+\toprule
+Scheme & Lookup & State and removals \\
+\midrule
+Modulo & $O(1)$ & remaps almost all keys \\
+Ring~\cite{karger97} & $O(\log Nv)$ & $Nv$ points \\
+HRW~\cite{thaler98} & $O(N)$ & server list \\
+Maglev~\cite{eisenbud16} & $O(1)$ & table $\gg N$; small extra churn \\
+AnchorHash~\cite{anchor21} & $\le 1+\ln(a/w)$ expected & $O(a)$; capacity fixed \\
+DxHash~\cite{dx24} & $a/w$ probes expected & $O(a)$; capacity fixed \\
+MementoHash~\cite{memento24} & Jump + replacements & removed buckets only \\
+LRH~\cite{lrh25} & ring + $C$ scores & ring \\
+\midrule
+CH-BL~\cite{mirrokni18} & ring + walk & ring; load $\le(1+\varepsilon)\bar L$ \\
+RJ-CH~\cite{chen21} & slots + random jumps & load $\le(1+\varepsilon)\bar L$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Implementation and validation}\label{sec:impl}
+We implemented every scheme in Go from the pseudocode in its paper, behind one interface
+(\texttt{Lookup}, \texttt{Add}, \texttt{Remove}), so that implementation quality affects every
+scheme equally. All schemes hash a key once with the same 64-bit function
+(FNV-1a followed by the MurmurHash3 finaliser) and derive any further hash from it. The load-aware
+schemes measure a server's load as its count in a sliding window of the last 2{,}000 routed
+requests.
+
+Property tests check balance and \emph{minimal disruption}, meaning that no key of a surviving server moves
+under eight successive arbitrary removals. They also check \emph{monotonicity} (over 30 joins, keys
+move only to the new server), exact restoration where a scheme promises it, remap fractions against
+$1/N$, and the CH-BL and RJ-CH load bound under a key carrying half the traffic.
+We also reproduced the central experiment of the RJ-CH paper~\cite{chen21}.
+with one ring point per bin, CH-BL leaves 60.0\% of the bins full at $\varepsilon=0.3$ and RJ-CH
+25.3\%, matching the 60\% and 25\% reported there. The last column adds an observation of ours. With 100 points per bin, CH-BL's clockwise walk already behaves like random jumps (26.6\%), so RJ-CH's
+advantage disappears on rings with many virtual nodes, as Envoy's and HAProxy's are.
+
+\subsection{Comparison testbed and methodology}\label{sec:testbedA}
+\paragraph{Processes.} All components are our own. \emph{Cache servers} keep an LRU store with a
+byte budget and can join, leave gracefully, or crash (stop answering and heartbeating). The
+\emph{backing store} charges 5\,ms per request with 32 concurrent slots; a closed-loop test measured
+its capacity at 5{,}260 requests/s. A \emph{membership service} receives heartbeats every 100\,ms,
+removes a server after 1.5\,s of silence, and pushes each new view to the proxy. One \emph{routing
+proxy} runs any scheme, counts a cache operation that exceeds 20\,ms as a miss, fills misses from
+the store and writes values through to the store and the routed server. An open-loop \emph{load
+generator} issues Poisson arrivals over 512 connections and measures latency from each request's
+intended send time, which avoids coordinated omission.
+
+\paragraph{Deployment.} The main runs use Docker containers on one 8-core laptop (up to 32 active
+cache servers and a spare), with \texttt{tc netem} making each hop cost about 1\,ms; we repeated the
+core runs without netem and on three physical machines (\S\ref{sec:cmpsteady}).
+
+\paragraph{Workload and runs.} Keys are drawn from $10^5$ keys with Zipf popularity
+$\alpha\in\{0.6,0.9,0.99,1.2\}$, using Gray et al.'s method~\cite{gray94} as YCSB~\cite{cooper10}
+does, and Vose's alias method~\cite{vose91} for $\alpha\ge1$, where Gray's closed form is undefined.
+The read ratio (94\%) and value sizes come from Twitter cluster 34~\cite{yang20,twtrace}, whose
+hottest keys fit a Zipf exponent of about 1.1; we also replay a sample of that
+trace. The cache tier holds 25\% of the data set's bytes, split evenly over $N$ servers, and the
+offered load is 8{,}000 requests/s. Each run pre-warms the cache, warms up, and measures for 10\,s,
+or for 22\,s with a membership event at $t=6$\,s. Every configuration is repeated five times with
+different key names, request sequences and victims, and all schemes see the same seeds; we report
+means with 95\% Student-$t$ intervals. In total we made 870 live runs. The offline experiments run
+the same router code on $10^6$ sampled requests.
+
+\paragraph{Run validity.} Memory pressure on the laptop occasionally froze the container VM. A
+run is repeated if the generator falls over 1\,s behind, an uninjected failure appears, or healthy
+servers time out on over 1\% of requests (78 of the 550 steady-state and churn runs took more than
+one attempt). We report the \emph{typical p99}, the median of per-second p99s, which single freezes
+do not distort.
+
+\subsection{Balance of keys and requests}\label{sec:cmpbalance}
+\paragraph{Key balance.} At $N=16$, every scheme other than the ring and LRH places keys
+within \numcmpKeyHi{} times the mean, the same as modulo. A ring with Envoy's
+default of 100 points per server reaches \numcmpKeyRing, and with 10 points \numcmpKeyRingTen.
+
+\paragraph{Request balance.} Under skew the busiest
+server receives \numcmpReqLo--\numcmpReqHi{} times the mean request rate at $\alpha=0.99$ and $N=16$
+under the ten whole-key configurations (Figure~\ref{fig:balance}). Their 95\% intervals all overlap,
+so no whole-key scheme is significantly better than another; where the few hottest keys land matters more than the algorithm. The gap widens with skew (\numcmpReqSkewLo--\numcmpReqSkewHi{}
+at $\alpha=1.2$) and with $N$ (\numcmpReqBigLo--\numcmpReqBigHi{} at $N=32$). To separate algorithm
+from workload, Figure~\ref{fig:balance} also shows a near-optimal whole-key assignment (greedy
+longest-processing-time over the exact Zipf probabilities). It reaches \numcmpLPT{} at $\alpha=0.99$,
+so hashing loses a factor of 1.7--2.0 to random collisions of hot keys. At $\alpha=1.2$ it reaches \numcmpLPTSkew, because the hottest key alone receives \numcmpHotShare{} of all requests, and no whole-key
+mapping can do better.
+
+\paragraph{Bounded loads.} CH-BL and RJ-CH hold the busiest server at
+almost exactly $1+\varepsilon$ at every $\alpha$ and $N$. They do so by \emph{spilling} requests away from the home; at $\alpha=0.99$ they spill \numcmpSpillTight, \numcmpSpill{} and \numcmpSpillLoose{} of
+requests for $\varepsilon=0.05$, 0.25 and 1. Spilled keys are then cached on several servers; the
+average requested key lives on \numcmpCopiesTight, \numcmpCopies{} and \numcmpCopiesLoose{} servers,
+which reduces the tier's effective capacity. Only load-aware routing balances
+skewed requests, and it does so by keeping copies of hot keys on several servers.
+
+\begin{figure}[t]
+\centering
+\evalfig{fig_balance.pdf}
+\caption{Load of the busiest server relative to the mean as skew grows, for ten whole-key schemes (grey band) and CH-BL ($N=16$).}
+\Description{Line chart of the busiest server's load over the mean load versus Zipf skew. A grey band for ten whole-key schemes rises from about 1.1 to 4.5; a dashed best-possible whole-key line rises to 3.1; the CH-BL line stays at 1.25.}
+\label{fig:balance}
+\end{figure}
+
+\subsection{Remapping and membership churn}\label{sec:cmpchurn}
+\paragraph{Keys moved.} Table~\ref{tab:remap} reports the share of keys that change server at
+$N=16$. All consistent schemes move exactly the keys they must, \numcmpJoinIdeal{} on a join and
+zero excess on a removal, as their papers prove. Maglev's table rebuild adds about
+\numcmpMaglevExcess{} of excess per change. LRH moves \numcmpLRHJoin{} on a join, because a new server
+changes its neighbours' candidate windows. Modulo moves \numcmpModRemap. The ``restore'' column undoes the change. Every scheme returns to its original mapping except Dx, which leaves \numcmpDxRestore{}
+of keys elsewhere, because it hands a returning server a different bucket.
+
+\begin{table}[t]
+\centering\tabsize
+\caption{Keys moved (\%) by a join, a removal and three removals at $N=16$. Consistent schemes move only what they must.}
+\label{tab:remap}
+\resizebox{\columnwidth}{!}{\cmptab{cmp_remap.tex}}
+\end{table}
+
+\paragraph{Live churn.} Each churn run starts with 16 servers at $\alpha=0.99$, and at
+$t=6$\,s a spare server joins, a server leaves gracefully, one crashes, or three crash at once. Modulo loses \numcmpModDipLo--\numcmpModDipHi{} points of hit ratio on every
+event, sends \numcmpModExtraLo--\numcmpModExtraHi{} thousand extra requests to the store, and needs
+about \numcmpModRecovery\,s to recover from a crash. All consistent schemes form one group whose
+intervals overlap for every event. A join costs them \numcmpDipJoinLo--\numcmpDipJoinHi{} points, a
+graceful leave \numcmpDipLeaveLo--\numcmpDipLeaveHi, a crash \numcmpDipCrashLo--\numcmpDipCrashHi{}
+and a burst of three crashes \numcmpDipBurstLo--\numcmpDipBurstHi. Maglev's and LRH's extra
+movement is not visible at this scale.
+
+\paragraph{Failure detection.} For a consistent scheme, most of a crash's cost comes before
+the view change. For the \numcmpDetect\,s detection window, requests for the dead server's keys (one
+sixteenth of the traffic) time out and count as misses, which accounts for about 5 points of hit
+ratio, the size of the observed dip. A graceful leave avoids the timeouts; averaged over the
+consistent schemes it costs \numcmpLeaveMean{} points against \numcmpCrashMean{} for a crash. For a
+tier that already uses consistent hashing, faster failure detection buys more than a better hash
+function.
+
+\paragraph{Tight backing store.} In the churn runs the store never saturated,
+so modulo's miss storm showed up only as extra load. We repeated the crash and burst events with a
+store of exactly 2{,}400 requests/s, which runs at \numcmpUtilLo--\numcmpUtilHi\% of capacity before
+the event under whole-key schemes (Figure~\ref{fig:storm}). Under modulo the store
+queue fills all 512 client connections, so even hits wait, and the per-second p99 reaches
+\numcmpModWorst\,s and \numcmpModSlow{} of the 16 seconds after the crash have a p99 above 100\,ms.
+The consistent schemes have \numcmpSlowLo--\numcmpSlowHi{} such seconds. Three simultaneous crashes
+remove 19\% of the cached keys and overload the store under every scheme, for
+\numcmpBurstSlowLo--\numcmpBurstSlowHi{} slow seconds against \numcmpModBurstSlow{} for modulo. CH-BL
+and RJ-CH run the store hotter before the event (\numcmpUtilBLLo--\numcmpUtilBLHi\%), because their
+copies of hot keys cost hit ratio, but their results are not significantly different from those of
+the whole-key consistent schemes. Any consistent scheme makes single failures
+cheap; modulo does not, and bursts need database headroom whatever the scheme.
+
+\begin{figure*}[t]
+\centering
+\evalfig[0.8\textwidth]{fig_storm.pdf}
+\caption{p99 after one and three crashes with the store at 70\% load. Under modulo it stays high for over ten seconds.}
+\Description{Two line charts of per-second p99 latency on a log scale around a crash at time zero. Left, one crash: modulo rises above one second for about ten seconds; Memento and CH-BL peak below 100 ms and recover within two seconds. Right, three crashes: all schemes rise above 100 ms, modulo stays high longest.}
+\label{fig:storm}
+\end{figure*}
+
+\subsection{Steady state and servers with finite capacity}\label{sec:cmpsteady}
+\paragraph{Servers with headroom.} In the live steady state ($N=16$,
+$\alpha=0.99$) the busiest server under the whole-key schemes receives
+\numcmpLiveLo--\numcmpLiveHi{} times the mean, matching the offline numbers. Their hit ratios lie
+within \numcmpHitLo--\numcmpHitHi, well inside their intervals. CH-BL and RJ-CH reach only \numcmpHitBLLo--\numcmpHitBLHi. At $\alpha\ge0.9$ they lose \numcmpHitCostLo--\numcmpHitCostHi{}
+points against the best whole-key scheme and send \numcmpBackendMoreLo--\numcmpBackendMoreHi\% more
+requests to the store, because hot keys are cached twice. The median latency is about
+\numcmpMedLat\,ms for every scheme, set by the emulated network, and no cache server was busy, so the
+imbalance cost nothing. The Twitter trace gives the same ranking with smaller differences.
+
+\paragraph{Servers at capacity.} We then gave every cache server a capacity of exactly 1{,}000
+operations/s (Figure~\ref{fig:capacity}). At 8{,}000 requests/s the mean server
+sees 500 requests/s, but the busiest whole-key server receives more than twice that, so its queue
+grows, its requests time out and go to the store, and the tier loses its hottest keys. The whole-key
+schemes time out on \numcmpCapToLo--\numcmpCapToHi\% of requests and their hit ratio falls to
+\numcmpCapHitLo--\numcmpCapHitHi. CH-BL and RJ-CH ($\varepsilon=0.25$) keep every server below
+capacity, time out on \numcmpCapToBLLo--\numcmpCapToBLHi\%, and keep a hit ratio of
+\numcmpCapHitBLLo--\numcmpCapHitBLHi, \numcmpCapGainLo--\numcmpCapGainHi{} points more. A very tight
+bound does worse. CH-BL with $\varepsilon=0.05$ replicates so many keys that its hit ratio is only
+\numcmpCapTight.
+
+\paragraph{Network sensitivity.} Repeating the steady state and the crash
+without netem and on three physical machines changed every scheme's hit ratio by at most 0.001 and
+left the crash dips within their intervals (modulo: 21.1, 21.0 and 20.9 points). The median latency fell from 4.4 to 0.6\,ms on the LAN, equally for all schemes.
+Bounded loads trade 2 points of hit ratio for balance, which pays off only when
+the busiest server would otherwise exceed its capacity.
+
+\begin{figure}[t]
+\centering
+\evalfig{fig_capacity.pdf}
+\caption{With cache servers limited to 1{,}000 ops/s, whole-key schemes overload at 8k req/s and CH-BL does not.}
+\Description{Two bar charts at 6k and 8k requests per second. Timeouts: whole-key 1.5 and 16 percent, CH-BL 0.1 and 1.2 percent. Hit ratio: whole-key 0.84 and 0.70, CH-BL 0.83 and 0.81.}
+\label{fig:capacity}
+\end{figure}
+
+\subsection{Router cost}\label{sec:cmpcost}
+We measured single-threaded lookup time, memory and update time at $N=10^4$. Table lookups are the fastest, at \numcmpNsMod\,ns for modulo and \numcmpNsAnchor\,ns for Anchor with no
+removals. The constant-time engines beat Jump (\numcmpNsJumpBack{} against \numcmpNsJump\,ns), the ring
+takes \numcmpNsRing\,ns, and HRW, the only scheme that does not scale, \numcmpNsHRW\,ns. With 90\% of
+buckets removed, Anchor, Dx and Memento slow down as their bounds predict, and their memory use
+matches their papers. Memento needs no state while all servers work, against 11{,}719\,KiB for the ring.
+Maglev rebuilds its table in \numcmpMaglevBuild\,ms. At cache-tier sizes ($N\le100$) every lookup
+takes at most \numcmpNsSmallMax\,ns (HRW), far below a network round trip. Router
+cost matters only for load balancers with about $10^4$ backends.
+
+
+\subsection{Guidance}\label{sec:guidance}
+\begin{itemize}[leftmargin=1.2em]
+  \item Do not use modulo hashing for a tier whose membership changes. A single event costs
+        \numcmpModDipLo--\numcmpModDipHi{} points of hit ratio, and against a store with 30\% headroom
+        one crash caused more than ten seconds of second-long latency.
+  \item For churn, any consistent scheme works. Prefer MementoHash, or AnchorHash when a
+        capacity bound is acceptable, when servers return after maintenance, since both restore the
+        old mapping and Dx does not. Faster failure detection helps more than a better hash.
+  \item Provision the store for bursts of failures. Three simultaneous crashes overloaded a store with
+        30\% headroom under every scheme.
+  \item Use bounded loads when the busiest server could exceed its capacity, with a moderate
+        $\varepsilon$ such as 0.25. With many ring points, CH-BL is as good as RJ-CH.
+  \item Lookup cost and memory matter only at very large $N$, for example in a load balancer, where HRW and Maglev rebuilds should be avoided.
+\end{itemize}
+The comparison leaves one question open. Load-aware routing is the deployed way to balance skewed
+traffic, and it works by placing a hot key on several servers. Our proxy wrote every value through to
+the server it routed to and never checked whether a read returned the latest value. The rest of the
+paper asks what happens to such copies when the database is written.
+
+\section{Staleness under Load-Aware Routing}\label{sec:problem}
+\subsection{Mechanism}
+Let $C(k)$ be the set of servers from which any proxy may read key $k$, and $I(k)$ the set a write
+of $k$ invalidates. Look-aside coherence requires $C(k)\subseteq I(k)$ at all times. Neither the
+invalidation that deployments use nor the obvious patch achieves this, for the reasons below.
+\begin{itemize}[leftmargin=1.2em]
+  \item \emph{Primary-only invalidation.} The application deletes $k$ through the same router,
+        which sends the delete to one server, typically the home. This is what a deployment that
+        enables load-aware routing without other changes does; we call it \emph{as deployed}. Every other copy
+        becomes stale at the first write after its fill and stays stale until it is evicted. For keys
+        hot enough to stay cached, that is effectively forever.
+  \item \emph{Per-proxy tracking.} A proxy that remembers the servers it
+        spread $k$ to invalidates those. Copies created through other proxies are missed. With D-Choices, each proxy derives $d$
+        from its own top-$k$ estimate, so proxies disagree on $C(k)$ for keys near the threshold.
+  \item \emph{Load-dependent candidate sets.} CH-BL's clockwise walk can, in principle, reach any
+        server, so $C(k)$ depends on every proxy's load history and no writer can compute it.
+\end{itemize}
+
+\subsection{Model}\label{sec:model}
+Consider key $k$ with read rate $r_k$ and write rate $w_k$, and let $\sigma_k$ be the fraction of
+its reads served by servers other than its home. A non-home copy filled at time $t_0$ is stale from
+the first write after $t_0$ until it is evicted. Under LRU with characteristic time
+$T$~\cite{che02}, a copy read at rate $a$ survives for about $T_k\approx e^{aT}/a$; for hot keys
+$aT \gg 1$, so the copy outlives many writes. Hence, for primary-only invalidation,
+\begin{equation}
+\text{stale share} \approx \frac{\sum_k r_k \sigma_k\, \mathbb{1}[w_k T_k \gg 1]}{\sum_k r_k}
+\approx \sigma_W ,\label{eq:stale}
+\end{equation}
+the share of all reads that are spread \emph{and} belong to keys that are written. In our Zipf
+workloads the spread keys are the hottest ones, and they are written often enough that their
+non-home copies survive across writes, so $\sigma_W$ is close to the overall spread share $\sigma$,
+which every proxy can measure. Across every Zipf configuration we ran
+(CH-BL and D-Choices; 1, 4 and 8 proxies; 1--20\% writes; $\alpha\in\{0.99,1.2\}$; 20k and 24k
+requests/s), the measured stale share is \nummodelLo--\nummodelHi{} times the measured $\sigma$ (Figure~\ref{fig:model}). We attribute the shortfall to copies evicted or refilled before a write reaches them. On the Twitter traces the measured rate is only 2--4\% of $\sigma$: most spread reads
+there go to keys that are rarely written, so $\sigma_W\ll\sigma$, as Equation~\eqref{eq:stale}
+predicts.
+
+With per-proxy tracking, a copy is missed only by writes through proxies that did not create it. How often depends on how far the proxies' placements diverge. In practice the
+proxies see the same traffic and mostly spread a key to the same overflow servers. The measured rate
+is therefore far lower (about 0.2\% of reads for CH-BL with four proxies) and arises only when their
+load views diverge.
+
+\begin{figure}[t]
+\centering
+\evalfig{fig_model.pdf}
+\caption{Measured stale share against the spread share $\sigma$. Zipf runs follow the model, and the traces fall below it.}
+\Description{Log-log scatter plot of measured stale share versus spread share. Zipf points for CH-BL and D-Choices lie close to the diagonal between 0.08 and 0.6; trace points lie one to two orders of magnitude below it.}
+\label{fig:model}
+\end{figure}
+
+\subsection{Measurement}
+Figure~\ref{fig:headline} shows the core configuration: 16 cache servers, 4 proxies, Zipf
+$\alpha=0.99$, 10\% writes and 20k requests/s (\S\ref{sec:eval} describes the testbed). CH-BL as deployed returns stale data on about 87{,}000 of every $10^6$
+reads. Per-proxy tracking reduces this to about 2{,}300, and it grows again to about 4{,}200 with
+eight proxies (Figure~\ref{fig:proxies}). D-Choices and PKG as deployed are worse, at about
+300{,}000 per million, because they send every key to the less loaded of at least two candidates, so
+far more reads land away from the home. With per-proxy tracking, D-Choices happens to be coherent in this configuration because all proxies see the same head keys and choose the same $d$, so each one
+invalidates the full candidate list.
+
+Stale reads can only come from the cache, so every stale read is a hit. The as-deployed routers
+therefore report hit ratios that look better than they are. CH-BL as deployed has a hit ratio of
+0.71 against 0.66 with per-proxy tracking, while \numstaleCHBL of its reads are stale hits.
+
+\begin{figure}[t]
+\centering
+\evalfig{fig_proxies.pdf}
+\caption{CH-BL staleness for 1, 4 and 8 proxies. Per-proxy tracking removes it only with one proxy.}
+\Description{Line chart of stale reads per million versus 1, 4 and 8 proxies on a log scale. CH-BL as deployed stays near 100,000; CH-BL with per-proxy tracking rises from 0 to about 2,300 and 4,200; CoLA stays at 0.}
+\label{fig:proxies}
+\end{figure}
+
+\section{Whole-Candidate-Set Invalidation}\label{sec:naive}
+The direct fix is to make $C(k)$ a function of $k$ and the membership only, so every writer can
+compute it, and to invalidate all of it.
+
+\begin{definition}[Bounded candidate set]
+$C_c(k)$ is the list of the first $c$ distinct servers clockwise from $k$ (CH-BL) or the first $c$
+rendezvous candidates of $k$ (choice-based schemes). Bounded CH-BL routes a read to the first
+candidate below the load bound, or to the least loaded candidate if all are at the bound;
+bounded D-Choices caps $d$ at $c$.
+\end{definition}
+
+\begin{lemma}\label{lem:coh}
+If every read of $k$ is served from a server in $C_c(k)$, and every write of $k$ commits to the
+database and then deletes $k$ on every server of $C_c(k)$ before acknowledging, with lease-guarded
+fills, then no read is stale.
+\end{lemma}
+\begin{proof}[Proof sketch]
+Let write $W$ of version $v$ be acknowledged before read $R$ starts, and suppose $R$ returns $u<v$
+from server $s\in C_c(k)$. The copy of $u$ was installed by a fill whose database read preceded
+$W$'s commit (otherwise it would have read $\ge v$). $W$ deleted $k$ on $s$ after its commit. If the
+fill completed before the delete, the delete removed it; if after, the delete invalidated the fill's
+lease and the fill failed. Either way $s$ holds no copy of $u$ installed by that fill after $W$'s
+delete, a contradiction. Evictions and restarts only remove copies. \S\ref{sec:verify} checks this
+argument mechanically, including in-place updates and interleaved writers.
+\end{proof}
+
+The price is $(c-1)$ extra deletes on \emph{every} write, most of which find nothing, and a refill
+miss on each live non-home copy after each write. On our testbed this outweighs the balance it buys
+(Figure~\ref{fig:headline}). Bounded CH-BL with $c=3$ has no stale reads and a
+lower maximum server load than plain consistent hashing (1.10 against \numrhoCH{} of capacity). Its
+hit ratio is lower, though (0.62 against \numhitCH), and it makes more database reads (6{,}772/s
+against \numdbCH/s). D-Choices and PKG with whole-set invalidation make about 7{,}000 database
+reads/s. A larger candidate set costs more, since every write must reach all $c$ candidates
+(Figure~\ref{fig:csize}).
+
+\begin{figure}[t]
+\centering
+\evalfig{fig_csize.pdf}
+\caption{Database reads of whole-set invalidation for candidate sets of size $c$, compared with CH and \cola{}.}
+\Description{Line chart of database reads per second versus candidate-set size 2 to 4. CH-BL whole set rises from about 6,300 to 7,300 and D-Choices whole set from 7,000 to 7,600, above a dashed consistent-hashing line at 6,000; a CoLA line sits at about 4,400.}
+\label{fig:csize}
+\end{figure}
+
+\section{\cola{}: Coherent Load-Aware Routing}\label{sec:design}
+\cola{} keeps the coherence argument of Lemma~\ref{lem:coh} but applies it only where load
+balancing pays off. It is designed to meet four requirements.
+\begin{enumerate}[leftmargin=1.4em,label=\textbf{R\arabic*.}]
+  \item No read is stale, whichever proxies serve a key's reads and writes, including while the
+        plan changes.
+  \item The cache servers run unmodified memcached with the standard meta protocol, and no
+        programmable switch is needed.
+  \item The reads of keys that overload their homes are spread over other servers.
+  \item In steady state, a key outside the hot set is read and invalidated exactly as under plain
+        consistent hashing.
+\end{enumerate}
+Table~\ref{tab:keys} summarises how \cola{} treats each kind of key, and Algorithm~\ref{alg:cola}
+gives the proxy's read and write paths.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{How \cola{} reads and writes each kind of key under a fresh plan.}
+\label{tab:keys}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Key & Reads go to & A write \\
+\midrule
+$k\in H\cap U$ & one of $S(k)$, by weight & updates every copy in $S(k)$ \\
+$k\in H\setminus U$ & one of $S(k)$, by weight & deletes every copy in $S(k)$ \\
+$k\in U\setminus H$ & home & updates the home copy \\
+other & home & deletes the home copy \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[t]
+\caption{\cola{} proxy read and write paths for plan $P$, received at time $t_P$.}\label{alg:cola}
+\small
+\begin{algorithmic}[1]
+\Function{Read}{$k$}
+  \State $s \gets h(k)$
+  \If{$\mathit{now}-t_P \le g$ \textbf{and} $k\in H_P$} $s \gets$ draw from $S_P(k)$ by $W_P(k)$ \EndIf
+  \If{$\mathit{popularity}(k) < \theta_P(s)$} \Return \Call{DB.get}{$k$} \Comment{shed}\EndIf
+  \State $(v,\mathit{lease}) \gets s.\mathrm{get}(k)$ \Comment{lease on miss}
+  \If{hit} \Return $v$ \EndIf
+  \State $v \gets$ \Call{DB.get}{$k$}
+  \If{$\mathit{lease}$ won} $s.\mathrm{fill}(k,v,\mathit{lease},\ \mathrm{TTL}=s\ne h(k)\,?\,T_r:\infty)$ \EndIf
+  \State \Return $v$
+\EndFunction
+\Function{Write}{$k,v$}
+  \State \Call{DB.put}{$k,v$}
+  \State $U \gets k\in U_P\ ?\ S_P(k) : \emptyset$ \Comment{update in place}
+  \State $D \gets (S_P(k)\cup R_P(k)\cup(\mathit{now}-t_P>g\ ?\ \text{all}:\emptyset))\setminus U$
+  \ForAll{$s\in U$ \textbf{in parallel}}
+    \If{\textbf{not} \Call{Update}{$s,k,v,\ s\ne h(k)\,?\,T_r:\infty$}} $s.\mathrm{delete}(k)$ \EndIf
+  \EndFor
+  \ForAll{$s\in D$ \textbf{in parallel}} $s.\mathrm{delete}(k)$ \EndFor
+  \State acknowledge after all of the above complete
+\EndFunction
+\Function{Update}{$s,k,v,\mathit{ttl}$} \Comment{at most 3 attempts}
+  \State $(c,\mathit{cas}) \gets s.\mathrm{get}(k)$
+  \If{no copy} \Return true \EndIf
+  \If{$c$ is a lease placeholder} \Return false \EndIf
+  \If{$\mathit{ver}(c)\ge\mathit{ver}(v)$} \Return true \EndIf
+  \State \Return $s.\mathrm{cas\_set}(k,v,\mathit{cas},\mathit{ttl})$ \Comment{retry on conflict}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Hot-set selection.} Every proxy keeps a count-min sketch and a top-$k$ list
+of the keys it serves and reports them, with per-server operation counts, to a controller once per
+second. The controller merges them and selects two sets. The \emph{replicated set} $H$ holds the
+keys whose reads are spread; for each $k\in H$ it chooses a replica list $S(k)$ (the home, then the
+next $m_k-1$ rendezvous candidates) with read weights that equalise the predicted load of the
+replicas (water-filling). Following Pegasus~\cite{pegasus20}, candidates are the $n\log_2 n$
+hottest keys for $n$ servers, and while the busiest server's predicted load exceeds 1.05 times the
+mean, the key with the most reads on it gains its next rendezvous candidate as a replica. Each extra
+replica is charged two cache operations per write of its key. The \emph{update set} $U$ holds the
+tracked hot keys that receive writes, at most 64 per server. The controller predicts a plan's
+database reads from the reads its server loads would shed or time out (a queueing-tail estimate) and
+adopts a new plan only if this prediction is at least 10\% below that of the current plan, which
+keeps replica sets stable. The controller publishes both with an epoch number. Every key outside $H$ has a single copy
+on its home under plain consistent hashing, so $S(k)=\{h(k)\}$.
+
+\paragraph{Coherent writes.} A write of $k\in U$ commits to the database and then installs the new
+value on every copy in $S(k)$ with a version-guarded update. The proxy reads the copy and its CAS token. If
+the copy is absent, it does nothing; if it is a lease placeholder, it deletes it; if it holds an
+older version, it stores the new value conditionally on the token. After repeated conflicts it falls
+back to a delete. A write of any other key deletes every copy in $S(k)$ and every write-only or
+retired replica; for a single-copy key this is just the home. Successful in-place updates keep hot
+copies warm, so they cause no refill misses; the fallback to a delete can still cause one.
+
+\paragraph{Plan changes.} Plans change every control period, so a reader and a writer may use
+different plans. The obligation is that every server some proxy may read $k$ from is a write target
+(updated or invalidated) of every writer; Table~\ref{tab:life} shows how a replica's lifecycle meets
+it.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption{Lifecycle of a non-home replica, with when it may be read and how writes reach it.}
+\label{tab:life}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Phase & Duration & Reads, fills & Writes \\
+\midrule
+joining & $G$ & no & delete \\
+active & while planned & yes (TTL $T_r$) & update or delete \\
+retired & $T_r+G$ & no & delete \\
+\bottomrule
+\end{tabular}
+\end{table} \cola{} makes every change safe with two rules and one bound. Let $G$ be the plan
+grace period (4\,s) and $g<G$ the maximum age at which a proxy trusts its plan (2\,s, measured from
+receipt, so $G-g$ covers delivery delay; the controller pushes a plan every second). (i) A server \emph{joins} a key's replica set write-only; for $G$ it is published in the key's invalidation list but not its read list, so before any proxy
+may fill it, every proxy that trusts its plan already invalidates it. (ii) A server that
+\emph{leaves} the read list stays in the invalidation list for the replica TTL plus $G$. Replica
+copies are filled, and updated in place, with that TTL, so they expire before the server stops being
+invalidated. (iii) A
+proxy whose plan is older than $g$ reads hot keys from their home server only and invalidates every
+member on a write, since replicas added by newer plans are unknown to it. Together, (i)--(iii)
+ensure that whenever some proxy may read $k$ from a server, every writer that trusts its plan
+invalidates that server, which reduces correctness to Lemma~\ref{lem:coh}. This argument is made by hand, since neither of our checkers (\S\ref{sec:verify}) models plan changes or TTLs. The 10\% hysteresis above matters here because a new replica is useless
+for reads during its first $G$. Membership changes are
+handled as restarts. A departed server's copies are unreachable, and a server that rejoins starts
+empty.
+
+\paragraph{Overload shedding.} Every copy of a key must absorb all of that key's writes, which costs two cache operations per write with in-place updates, or a delete plus a refill with invalidation. When the
+hottest keys are also written often, each extra copy adds write work to another server, so
+replication alone may not relieve the busiest server. \cola{} therefore adds popularity-based shedding. When a server stays above 90\% of its capacity for three control periods, the controller raises a per-server
+threshold, and proxies send reads of keys whose estimated popularity is below it directly to the
+database, without filling the cache. The threshold grows by 30\% per period until the server is below
+the cap (reaching the hottest keys if necessary) and decays once the server has 5\% of headroom. Shed
+reads never touch the cache, so they cannot return stale data and do not affect the coherence
+argument. We give the same shedding to plain CH and CH-BL in the evaluation, so that shedding
+alone cannot explain \cola{}'s advantage.
+
+\paragraph{Cost.} A write of $k\in U$ costs two cache operations per copy (a read of
+the CAS token and a conditional store), $2m_k$ in all, against one delete for other keys. $U$ holds
+at most 64 keys per server and $H$ only $n\log_2 n$ (64 for 16 servers), so writes of all other keys cost what they cost under plain consistent hashing (R4); the
+limits bound the number of such keys but not their share of the writes. In-place updates also avoid the refill misses of
+Lemma~\ref{lem:coh}'s delete-based scheme, at the price of a second round trip per copy; RQ2
+measures both effects.
+
+\section{Verification}\label{sec:verify}
+\paragraph{TLA+.} The invariant is the freshness criterion of \S\ref{sec:background}, and the checks are bounded to one key and small numbers of servers, clients and reads. We specify one key, two servers with leases, eviction and restart at any step,
+readers and writers, delete and in-place update modes, and a parameter for the set of servers reads
+may use and the set writes invalidate. Reads per reader are bounded at 2 for the delete configurations and at 1 for the update and
+mixed ones. TLC checks the correct configurations exhaustively (Table~\ref{tab:tla})
+and finds short counterexamples for primary-only load-aware routing, acknowledging before
+invalidating, and updating over a lease placeholder.
+
+\begin{table}[t]
+\centering\small
+\caption{TLC results. Correct configurations pass exhaustively, and each broken variant yields a short counterexample.}\label{tab:tla}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lr}
+\toprule
+Configuration & Result (distinct states) \\
+\midrule
+Delete, 1 copy & pass (993{,}212) \\
+In-place update, 2 replicas & pass (10{,}204{,}961) \\
+Mixed delete/update writers & pass (14{,}387{,}549) \\
+Load-aware reads, whole set invalidated & \input{eval/tex/tla_lb.tex} \\
+Load-aware reads, primary only & violated (11 steps) \\
+Acknowledge before invalidation & violated (9 steps) \\
+Update over lease placeholder & violated (16 steps) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Code-level checking.} A model can differ from the code. Our second checker runs the
+proxy's actual read and write paths, one proxy instance per client, against our cache server's
+storage code (not memcached) and a versioned database over in-memory connections. Every cache or database
+request is a scheduling point; the checker enumerates interleavings exhaustively by stateless
+depth-first search with replay, or samples them at random, with one injected eviction. Correct
+variants, including D-Choices routing that invalidates both candidates, show no violation. The
+small scenarios are explored exhaustively: 42{,}037 interleavings for coherent load-aware routing and
+up to 961{,}991 for replicas with in-place updates. The larger ones are sampled with 200{,}000 random
+interleavings. The checker catches the as-deployed load-aware router after 6 interleavings,
+acknowledging early after 4, and updating over a placeholder after 54 random runs.
+Neither checker covers TCP timeouts, the parallel issue of one write's invalidations, TTL expiry
+or plan changes; \S\ref{sec:design} argues plan-change safety by hand.
+
+\section{Evaluation}\label{sec:eval}
+We ask how stale load-aware routers are as deployed and whether per-proxy tracking fixes them
+(RQ1), what coherence costs and whether \cola{} is cheaper than the alternatives (RQ2), how the
+answers change with the write ratio (RQ3), whether they hold on production traces (RQ4), and what
+happens when the tier saturates (RQ5). The emulated tier measures performance trade-offs; the real-memcached runs only validate the stale-copy mechanism.
+
+\begin{figure*}[t]
+\centering
+\evalfig[0.9\textwidth]{fig_load.pdf}
+\caption{Database requests and p99 as offered load grows (6\% writes). \cola{} makes the fewest requests; dashed lines are stale schemes.}
+\Description{Two line charts versus offered load 16k to 24k requests per second for seven schemes. Database requests: CoLA lowest at every load, 3.6k to 6.4k; the others between 4.3k and 9.6k. p99: CoLA 18 to 22 ms; D-Choices with tracking and CH with shedding lower.}
+\label{fig:load}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\evalfig[0.9\textwidth]{fig_writes.pdf}
+\caption{Database reads and p99 as the write ratio grows (20k req/s). \cola{} reads least at every ratio; dashed lines are stale schemes.}
+\Description{Two line charts versus write ratio 1 to 20 percent for seven schemes. Database reads: CoLA lowest at every ratio, from about 3,000 to 5,300; CH, CH with shedding and CH-BL variants higher. p99: CoLA 17 to 24 ms, CH with shedding 15 to 19 ms, stale CH-BL variants lowest at low write ratios.}
+\label{fig:writes}
+\end{figure*}
+
+\paragraph{Cluster testbed.} The coherence experiments need several independent proxies and a
+versioned database, so they run on four hosts of a cluster rather than on the comparison testbed of
+\S\ref{sec:testbedA}. A front-end host runs the load
+generator, the backing store (a versioned key--value service with 128-way concurrency) and the
+controller. A second host runs 16 cache
+servers, and a third and a fourth run up to eight proxies. Cache servers serve each operation in
+0.5\,ms with bounded queues, so a server saturates at about 2{,}000 operations/s and overload appears
+as timeouts, as in a tier sized close to its peak. Because the hot-server problem depends on the ratio of a server's load to its capacity, we scaled capacity to the request rates
+our four hosts can generate. At 20k requests/s the busiest server under plain consistent hashing
+receives \numrhoCH{} times its capacity. The missing invalidation does not need slow servers, since CH-BL
+spreads by relative load, and RQ1 observes it on real memcached too; we did not measure how the
+stale rate varies with server speed. The open-loop generator draws from $10^6$ keys with
+Zipf popularity and value sizes from Twitter cluster 34~\cite{yang20}, or replays the public Twitter
+traces. Every value carries its version, and the generator checks every read against the versions
+acknowledged before the read began (\S\ref{sec:background}).
+
+\paragraph{Methodology.} Each run warms up for 60\,s and measures for 30\,s. We ran most configurations twice
+and the one-proxy configurations and two 20\%-write baselines once; figures show the mean, and the
+tables give 95\% confidence intervals, which are wide with two runs and absent with one. Runs made after we added a collapse rule
+are retried when the load generator falls more than 1\,s behind, unless its backlog shows that the
+system under test collapsed; such runs are kept and flagged. All raw results are archived with a
+checksum, the later runs (all \cola{} and shedding runs) also record their configuration, seed and
+binary hashes, and every number in this section is generated from the archive by a script. The
+experiments were not preregistered.
+
+\paragraph{Evaluated implementation.} The performance runs used a prototype in which in-place
+updates did not reset the replica TTL, which weakens the retirement rule of Table~\ref{tab:life}.
+The corrected prototype resets it. We estimate, but have not measured, that the correction adds at
+most one refill per replica copy per TTL (60\,s), under 0.5\% of \cola{}'s database reads; a local
+smoke test of the corrected prototype again shows no stale read.
+
+\paragraph{Metrics.} Our primary metric is database reads per second; we do not claim savings in
+total resources, since \cola{} adds cache operations. The hit ratio is hits over reads at the
+clients, so a shed read counts as a miss. p99 is over all completed reads and writes. A
+\emph{cache timeout} is a cache operation that exceeds the proxy's deadline, counted per read.
+
+\paragraph{Schemes.} We evaluate our reimplementations of the published routing schemes; we did not
+test the production proxies. \emph{CH}: consistent hashing (memento hashing), no load balancing.
+\emph{CH-BL} ($\varepsilon=0.25$), \emph{D-Choices} and \emph{PKG}, each in three variants.
+\emph{As deployed} uses primary-only invalidation. \emph{Per-proxy tracking} invalidates what the writing proxy knows, which for CH-BL is the servers it routed the key to and for D-Choices and PKG its own candidate list. \emph{Whole-candidate-set invalidation} invalidates all $c$ candidates ($c=3$ unless
+stated). \emph{\cola{}}: hot set
+with in-place updates and overload shedding; ablations without shedding and with deletes. Shedding
+alone helps under overload, so we also give CH and CH-BL the same shedding (\emph{+ shedding}). The
+\emph{best coherent baseline} of a configuration is the non-\cola{} scheme with the fewest database
+reads among those with zero observed staleness there; only the whole-set variants are coherent by
+construction.
+
+\paragraph{RQ1: staleness.} \S\ref{sec:problem} showed that on the emulated tier all three routers are
+stale as deployed and per-proxy tracking leaves CH-BL stale with four or eight proxies
+(Figures~\ref{fig:headline} and~\ref{fig:proxies}). \cola{} and the whole-set variants returned no
+stale data in any run.
+No deployed load-aware router is safe in front of a mutable database, and
+per-proxy bookkeeping does not make it safe.
+
+\paragraph{Real memcached.} Our cache servers emulate a service time, so we also ran
+the proxies unmodified against real memcached 1.6.46 (one thread per server, 8 servers, 2 proxies,
+$10^6$ keys, \nummcRates{} requests/s, \nummcReps{} runs each, on one machine). A small shim registers
+each memcached with the membership service; the proxies speak the meta protocol to memcached
+directly, and tests against the real server confirm the lease, compare-and-swap and TTL behaviour our
+argument relies on. CH-BL as deployed returned stale data on \nummcDepLo--\nummcDepHi{} reads per
+million and per-proxy tracking on \nummcLocalLo--\nummcLocalHi, in every run; \cola{} and consistent
+hashing returned none (\nummcPerScheme{} runs each). The machine was swapping during these runs, so we do not
+report their latency or database reads.
+
+\paragraph{RQ2: cost of coherence.} \cola{} makes \numdbCola{} database reads/s in the core
+configuration (Figure~\ref{fig:headline}), \numcolaVsBestCoh{} fewer than the best coherent
+baseline (CH with shedding, \numdbBestCoh/s) and \numcolaVsCH{} fewer than plain CH. It even makes
+fewer than CH-BL as deployed (\numdbCHBLdep/s), which is stale. It also has the highest hit ratio
+(\numhitCola) and keeps its busiest server at \numrhoCola{} of capacity, against \numrhoCH{} for
+CH. Shedding does not explain the gap, since CH with the same shedding makes as many database reads as CH
+without it. The price is tail latency. \cola{}'s p99 is \numpnnCola\,ms, against \numpnnCHshed\,ms
+for CH with shedding and \numpnnMinCoh\,ms for the fastest coherent baseline (D-Choices with
+whole-set invalidation and $c=2$). Without shedding, spreading the hot set with deletes makes \numdbAblDel{} database reads/s and with
+in-place updates \numdbAblUpd/s, while p99 rises from \numpnnAblDel{} to \numpnnAblUpd\,ms; this is
+consistent with the extra compare-and-swap round trips, though we did not isolate them. As the offered load grows from 16k to 24k
+requests/s (6\% writes; Figure~\ref{fig:load}), \cola{} makes \numloadVsLo--\numloadVsHi\% fewer
+database requests than the best coherent baseline, consistent hashing with shedding at every load.
+
+In the core configuration \cola{} trades about 10\,ms of p99 for about a quarter
+fewer database reads.
+
+
+\paragraph{RQ3: write ratio.} Figure~\ref{fig:writes} varies the write ratio from 1\% to 20\%.
+Staleness of the as-deployed routers barely depends on it, because a single write during a copy's
+lifetime makes it stale. \cola{} reads \numwritesVsCohLo--\numwritesVsCohHi\% less from the
+database than the best coherent baseline at every write ratio. Its p99 is lower than plain CH's at
+1\% and 5\% writes and at most 2.4\,ms higher at 10\% and 20\%, but 2.6--5.2\,ms higher than CH with
+shedding at every ratio. The database-read advantage persists across the tested write ratios.
+
+\paragraph{RQ4: traces.} We replay the first 5\,M requests of Twitter clusters 34 (read-heavy, 20k
+requests/s) and 7 (write-heavy, 12k requests/s). Staleness is lower than under Zipf, because most
+spread keys are rarely written, but it does not disappear. CH-BL as deployed serves \numtrRdCHBLdep{}
+and \numtrWrCHBLdep{} stale reads per million, CH-BL with per-proxy tracking \numtrRdCHBL{} and
+\numtrWrCHBL, and D-Choices as deployed \numtrRdDCdep{} and \numtrWrDCdep. With little skew to
+correct, \cola{} gains nothing on database reads (within \numtrRdColaVsCH{} of plain CH), though it
+lowers the busiest server's load on cluster 34 from \numtrRdRhoCH{} to \numtrRdRhoCola. On the
+write-heavy cluster 7 its p99 is higher, 19.8\,ms against 10.7\,ms for plain CH.
+On the two replayed traces, \cola{} gives no database-read advantage.
+
+\paragraph{RQ5: saturation.} At $\alpha=1.2$ the tier saturates. Plain CH's busiest server reaches
+\numrhoSatCH{} times its capacity and cache operations time out at a rate of \numtoSatCH{} of reads, and the as-deployed
+routers are very stale (CH-BL \numstaleCHBLsat{} and D-Choices \numstaleDCsat{} of reads).
+Replicating hot keys alone does not help, since \cola{} without shedding has \numtoSatNoShed{}
+cache timeouts per read, more than CH (Figure~\ref{fig:saturation}). This is consistent with every copy of a hot
+key absorbing all of its writes, although we did not isolate the cause. With shedding, \cola{}
+keeps every server below capacity (hottest at \numrhoSatCola) and has \numtoSatCola{} cache timeouts per
+read, the same as CH with shedding (\numtoSatCHshed), with fewer database reads (\numdbSatCola/s
+against \numdbSatCHshed/s). CH-BL with per-proxy tracking and shedding has fewer
+(\numtoSatCHBLshed) but serves stale data. At 24k requests/s and $\alpha=0.99$, \cola{} has
+\numtoLoadCola{} cache timeouts per read, against \numtoLoadCH{} for plain CH. 
+In the saturated configurations, replication alone did not control cache timeouts;
+adding shedding did, for \cola{} as for CH.
+
+\begin{figure}[t]
+\centering
+\evalfig[0.85\columnwidth]{fig_saturation.pdf}
+\caption{Cache timeouts per 100 reads under saturation. Replication alone does not reduce them, and shedding does.}
+\Description{Bar chart of cache timeouts per 100 reads. At alpha 1.2: CH 23, CoLA without shedding 33, CoLA 4. At 24k requests per second: CH 10, CoLA without shedding 11, CoLA 0.1.}
+\label{fig:saturation}
+\end{figure}
+
+\section{Related Work}\label{sec:related}
+\paragraph{Consistent hashing algorithms.} Since consistent hashing~\cite{karger97} and rendezvous
+hashing~\cite{thaler98}, work has focused on lookup speed and memory: Jump~\cite{lamping14},
+Maglev~\cite{eisenbud16}, AnchorHash~\cite{anchor21}, DxHash~\cite{dx24}, MementoHash~\cite{memento24},
+BinomialHash~\cite{binomial25}, JumpBackHash~\cite{jumpback25} and LRH~\cite{lrh25}. Their papers
+evaluate the algorithms in isolation, over uniform keys; \S\ref{sec:motivation} shows that in a
+running cache none of them addresses skew, which dominates.
+\paragraph{Load-aware routing.} CH-BL~\cite{mirrokni18,chen21} and choice-based
+grouping~\cite{nasir15,nasir16} bound load but assume that a key on several servers is harmless,
+which holds for immutable content and for operators that merge partial results. D-HASH~\cite{dhash26}
+spreads the reads of promoted hot keys over a primary and an alternate Redis node while sending all
+writes to the primary; its authors note that the alternate may serve outdated data and target
+services that tolerate eventual consistency. We quantify this effect for deployed routers and remove
+it.
+\paragraph{Skew and staleness in data systems.} Distributed databases handle skew by repartitioning.
+E-Store~\cite{estore14} moves hot tuples between partitions and Clay~\cite{clay16} moves groups of
+co-accessed tuples; both change ownership but keep one copy of each tuple. Anna~\cite{anna18,anna19}
+selectively replicates hot keys in a key--value store and merges replicas without coordination. Mid-tier
+database caches such as MTCache~\cite{mtcache04} are kept current by the database's replication
+stream, which a look-aside cache does not have. Probabilistically bounded staleness~\cite{pbs12}
+predicts how stale partial-quorum reads are; our model (\S\ref{sec:model}) does the same for
+load-aware routing in front of a database.
+\paragraph{Coherent replication of hot data.} Pegasus~\cite{pegasus20} keeps a coherence directory
+in a programmable top-of-rack switch through which all requests pass. DistCache~\cite{distcache19}
+routes with two choices over two cache layers and updates both copies with a two-phase protocol in
+the network. NetCache~\cite{netcache17} and SwitchKV~\cite{switchkv16} cache or route hot keys in the
+switch. \cola{} achieves coherence for hot-key spreading without a switch, with independent
+proxies and stock memcached, and borrows Pegasus's replica selection.
+\paragraph{Production caches.} Facebook's memcache uses leases and replicated pools whose deletes
+are broadcast~\cite{nishtala13}; mcrouter's \texttt{AllSyncRoute} sends a request, such as a
+delete, to every child route of a static configuration~\cite{mcrouter}; EVCache writes to all zones~\cite{evcache}. These replica sets are static,
+not load-dependent. Slicer~\cite{slicer16} distributes versioned shard assignments from a central
+controller, as \cola{}'s plans do, but for application shards rather than cache replicas.
+Memcached's meta protocol can set an item's CAS to an external version (\texttt{E} flag), which
+supports cross-pool version checks~\cite{memcachedmeta}; \cola{} uses CAS-guarded updates in the
+same spirit and adds replica sets that change with load.
+\paragraph{Cache consistency.} Facebook has measured the anomalies of its
+caches~\cite{lu15} and later built Polaris to monitor cache inconsistency; its description shows races between fills and
+invalidations that version checks alone cannot resolve once a newer version is
+evicted~\cite{polaris22}. The IQ framework gives strong consistency for a single cache with
+leases~\cite{ghandeharizadeh14}. Recent work finds that even a
+minimal version check for consistency can eliminate most of the cost benefits of a
+cache~\cite{mao25}; \cola{}
+confines its checks to the hot set. We are not aware of a formal
+verification of a look-aside protocol with multi-server reads.
+
+\section{Discussion and Limitations}\label{sec:discussion}
+\paragraph{Comparison testbed.} The comparison ran mainly in containers on one laptop (\S\ref{sec:testbedA}).
+Only the steady state and the crash were repeated on physical machines; they agreed, but the
+tight-store and finite-capacity experiments ran only in containers. In those experiments clients
+hold 512 connections and overloaded servers never drop requests whose client has timed out, so
+systems with admission control would degrade more gently. The live tier had 8--32 servers; claims
+about $10^4$ servers come from microbenchmarks. The comparison used one proxy, whose load window would see
+only its share of the traffic in a multi-proxy deployment, and did not model TTLs or key churn over
+time.
+
+\paragraph{Baselines not evaluated.} Pegasus and DistCache keep replicas coherent in a programmable
+switch; we compare against Pegasus's replica selection in software but not against the switch-based
+systems themselves, and not against D-HASH or production proxies (Envoy, mcrouter) running unmodified.
+Our CH-BL, D-Choices and PKG are reimplementations from the papers.
+
+\paragraph{Testbed and workloads.} Our cache servers charge 0.5\,ms per operation and saturate at about 2{,}000 operations/s, far below
+real memcached. A delete that finds nothing costs as much as a hit, which penalizes whole-set
+invalidation more than production memcached would. Staleness and coherence also hold on real
+memcached (RQ1), but \cola{}'s cost results have not yet been measured on it. All 16 cache servers share one host and the proxies two, so network effects
+between racks are not captured. We replay the first 5\,M requests of two Twitter clusters; longer
+traces and other clusters may differ. Each configuration has one or two runs, so differences inside their 95\% confidence intervals should not be read as significant, and
+single-run results (one proxy) are indicative only.
+
+\paragraph{Alternatives.} The following comparison is analytical; we did not
+measure these alternatives. Fill leases prevent installing a value older than a concurrent delete, but they do not tell
+a writer which servers hold copies, which is the problem here. \emph{Short TTLs on spread copies} bound how long a stale copy is served. To make staleness rare, the TTL must be shorter than the time between writes of a hot key, which
+turns its copies into periodic refill misses on the hot keys that are being spread. \emph{Updating every
+candidate in place} instead of deleting makes whole-set invalidation cost $2c$ cache operations on
+every write, including writes of the cold keys that make up most of the traffic; \cola{} confines
+updates to $U$. \emph{Broadcasting every invalidation} to all $N$ servers is coherent for any
+routing, at $N$ operations per write (16 on our testbed), against at most \numopsCola{} for \cola{} in the core configuration.
+\emph{Pinning each key's reads and writes to one proxy} would make per-proxy tracking complete, but
+moves the hot spot from the cache server to that proxy.
+
+\paragraph{Deployment assumptions.} Freshness assumes that every invalidation or update a write
+needs succeeds before the write is acknowledged. Our prototype retries a failed delete three times,
+then acknowledges and keeps retrying in the background, so a server that stays unreachable without
+leaving the view could serve a stale copy; we observed no stale read in any \cola{} or whole-set run.
+Safety under plan changes assumes that a plan reaches every proxy
+within $G-g$ (2\,s) and that clocks run at similar rates; a proxy that loses contact with the
+controller falls back to home-only reads, which cannot be stale. We argued plan-change safety by hand and did not model-check it. Membership changes are handled as restarts;
+invalidating both the old and the new candidate sets during a transition would avoid relying on empty
+restarts. \cola{}'s coherence mechanism is independent of how the hot set and replica counts are
+chosen; we use Pegasus's rule, and a per-key choice of update versus delete is a natural extension.
+
+\section{Conclusion}
+Across ten key-to-server mappings, every consistent scheme moved only the keys it must and none
+balanced skewed requests; in a cache tier the recent minimal-memory schemes showed no advantage over a
+well-configured ring. Load-aware routing balances skew, but in front of a mutable database it serves
+stale reads at rates a simple model predicts, on emulated servers and on real memcached.
+Invalidating every server a key may occupy restores coherence but costs more database reads than not
+balancing at all. \cola{} spreads only a small hot set that all proxies agree on, updates its copies
+in place and sheds cold-key reads under overload. On Zipf workloads it had no stale read and read
+\numzipfAdvLo--\numzipfAdvHi\% less from the database than the best coherent alternative, at a cost
+of a few milliseconds of tail latency; it gains nothing when skew is low.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}

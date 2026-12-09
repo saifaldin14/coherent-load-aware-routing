@@ -1,0 +1,13 @@
+\begin{tabular}{lcccc|ccccc}
+\toprule
+ & \multicolumn{4}{c|}{6\,000 requests/s} & \multicolumn{5}{c}{8\,000 requests/s} \\
+Scheme & hit ratio & typ.\ p99 ms & timeouts \% & store req/s & hit ratio & typ.\ p99 ms & timeouts \% & store req/s & max/mean \\
+\midrule
+Ring (v=100) & 0.842 \scriptsize$\pm$0.014 & 21.5 \scriptsize$\pm$1.8 & 1.0 \scriptsize$\pm$1.6 & 1250 \scriptsize$\pm$74 & 0.678 \scriptsize$\pm$0.058 & 35.7 \scriptsize$\pm$4.8 & 18.0 \scriptsize$\pm$5.8 & 2898 \scriptsize$\pm$433 & 2.17 \\
+Maglev & 0.837 \scriptsize$\pm$0.026 & 23.2 \scriptsize$\pm$6.9 & 1.6 \scriptsize$\pm$2.6 & 1279 \scriptsize$\pm$149 & 0.714 \scriptsize$\pm$0.020 & 33.6 \scriptsize$\pm$1.2 & 14.1 \scriptsize$\pm$1.8 & 2629 \scriptsize$\pm$154 & 2.21 \\
+Memento & 0.838 \scriptsize$\pm$0.040 & 21.6 \scriptsize$\pm$7.8 & 1.7 \scriptsize$\pm$3.9 & 1276 \scriptsize$\pm$230 & 0.712 \scriptsize$\pm$0.068 & 36.9 \scriptsize$\pm$4.8 & 14.7 \scriptsize$\pm$7.3 & 2639 \scriptsize$\pm$505 & 2.09 \\
+CH-BL ($\varepsilon$=0.05) & 0.788 \scriptsize$\pm$0.006 & 18.0 \scriptsize$\pm$1.8 & 0.1 \scriptsize$\pm$0.1 & 1553 \scriptsize$\pm$41 & 0.761 \scriptsize$\pm$0.035 & 21.0 \scriptsize$\pm$3.0 & 3.0 \scriptsize$\pm$4.2 & 2286 \scriptsize$\pm$272 & 1.05 \\
+CH-BL ($\varepsilon$=0.25) & 0.829 \scriptsize$\pm$0.006 & 18.2 \scriptsize$\pm$2.2 & 0.1 \scriptsize$\pm$0.1 & 1322 \scriptsize$\pm$37 & 0.812 \scriptsize$\pm$0.016 & 20.4 \scriptsize$\pm$5.1 & 1.2 \scriptsize$\pm$2.1 & 1890 \scriptsize$\pm$117 & 1.25 \\
+RJ-CH ($\varepsilon$=0.25) & 0.832 \scriptsize$\pm$0.010 & 17.7 \scriptsize$\pm$0.9 & 0.2 \scriptsize$\pm$0.6 & 1310 \scriptsize$\pm$61 & 0.804 \scriptsize$\pm$0.032 & 26.0 \scriptsize$\pm$21.4 & 2.8 \scriptsize$\pm$4.1 & 1947 \scriptsize$\pm$250 & 1.25 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,43 @@
+=== RUN   TestProtocolChecker
+    check_test.go:514: D, 2 readers, 1 writer, 1 eviction: no violation in all 20424 interleavings (+200000 random)
+    check_test.go:514: U, 2 readers, 1 writer, 1 eviction: no violation in all 49342 interleavings (+200000 random)
+    check_test.go:514: U, 1 reader, 2 writers, 1 eviction: no violation in all 15019 interleavings (+200000 random)
+    check_test.go:514: D, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:514: U, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:514: mixed U/D writers, 2 readers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:514: R2, 2 readers (one per replica), 1 writer, 1 eviction: no violation in all 961991 interleavings (+200000 random)
+    check_test.go:514: R2, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:514: coherent load-aware routing (d=2), 2 readers (one per candidate), 1 writer, 1 eviction: no violation in all 42037 interleavings (+200000 random)
+    check_test.go:514: coherent load-aware routing (d=2), 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:512: as deployed: load-aware routing invalidating only the primary: violation after all 6 interleavings (+0 random): r2 read v0 after v1 was acknowledged
+          r1 start
+          r1 -> s0 mg k
+          w1 -> db db S v1
+          w1 -> s0 md k
+          r2 start
+          r2 -> s1 mg k
+    check_test.go:512: mutation: update overwrites placeholder: violation after 0 exhaustive + 54 random interleavings: r2 read v1 after v2 was acknowledged
+          w2 -> db db S v2
+          r1 start
+          w2 -> s0 mg k
+          w1 -> db db S v1
+          r1 -> s0 mg k
+          w1 -> s0 mg k
+          w1 -> s0 ms k C1 v1
+          r2 start
+          r2 -> s0 mg k
+          r1 -> db db G
+          r1 -> s0 ms k C1 v2
+    check_test.go:512: mutation: acknowledge before invalidation: violation after all 4 interleavings (+0 random): r2 read v0 after v1 was acknowledged
+          r1 start
+          r1 -> s0 mg k
+          r1 -> db db G
+          r1 -> s0 ms k C1 v0
+          w1 -> db db S v1
+          r2 start
+          r2 -> s0 mg k
+          w1 -> s0 md k
+--- PASS: TestProtocolChecker (423.73s)
+PASS
+ok  	chash/cmd/sproxy	424.130s
+FULLDONE

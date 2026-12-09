@@ -1,0 +1,136 @@
+// Command tracetool analyses samples of the public Twitter cache traces
+// (Yang et al., OSDI'20). It writes the empirical value-size distribution used
+// by the synthetic workload and checks that the synthetic Zipfian skew is
+// realistic by fitting the same rank-frequency exponent to both.
+package main
+
+import (
+	"encoding/csv"
+	"flag"
+	"fmt"
+	"log"
+	"math"
+	"math/rand"
+	"os"
+	"sort"
+	"strings"
+
+	"chash/internal/stats"
+	"chash/workload"
+)
+
+// fitAlpha fits log(freq) = c - alpha*log(rank) over ranks 1..top.
+func fitAlpha(counts []int, top int) float64 {
+	sort.Sort(sort.Reverse(sort.IntSlice(counts)))
+	if top > len(counts) {
+		top = len(counts)
+	}
+	var sx, sy, sxx, sxy float64
+	n := 0.0
+	for i := 0; i < top; i++ {
+		if counts[i] == 0 {
+			break
+		}
+		x := math.Log(float64(i + 1))
+		y := math.Log(float64(counts[i]))
+		sx, sy, sxx, sxy = sx+x, sy+y, sxx+x*x, sxy+x*y
+		n++
+	}
+	return -(n*sxy - sx*sy) / (n*sxx - sx*sx)
+}
+
+// topShare is the fraction of requests that go to the most popular 1% of keys.
+func topShare(counts []int, total int) float64 {
+	sort.Sort(sort.Reverse(sort.IntSlice(counts)))
+	k := len(counts) / 100
+	if k == 0 {
+		k = 1
+	}
+	s := 0
+	for _, c := range counts[:k] {
+		s += c
+	}
+	return float64(s) / float64(total)
+}
+
+func main() {
+	traces := flag.String("traces", "data/twitter/cluster12.sample.csv,data/twitter/cluster34.sample.csv,data/twitter/cluster52.sample.csv", "trace samples")
+	sizesOut := flag.String("sizes-out", "data/value_sizes_cluster34.txt", "write value sizes of this cluster")
+	sizesFrom := flag.String("sizes-from", "cluster34", "cluster whose value sizes are written")
+	out := flag.String("out", "results/trace_validation.csv", "validation table")
+	flag.Parse()
+
+	fh, err := os.Create(*out)
+	if err != nil {
+		log.Fatal(err)
+	}
+	w := csv.NewWriter(fh)
+	_ = w.Write([]string{"source", "requests", "distinct_keys", "read_ratio", "value_p50", "value_p90", "value_p99", "value_mean", "alpha_fit_top1000", "alpha_fit_top10000", "top1pct_share"})
+	for _, path := range strings.Split(*traces, ",") {
+		recs, err := workload.ReadTrace(path, 0)
+		if err != nil {
+			log.Fatal(err)
+		}
+		freq := map[string]int{}
+		reads := 0
+		var sizes []float64
+		for _, r := range recs {
+			freq[r.Key]++
+			if r.Op == "get" || r.Op == "gets" {
+				reads++
+			}
+			if r.ValueSize > 0 {
+				sizes = append(sizes, float64(r.ValueSize))
+			}
+		}
+		counts := make([]int, 0, len(freq))
+		for _, c := range freq {
+			counts = append(counts, c)
+		}
+		name := strings.TrimSuffix(path[strings.LastIndex(path, "/")+1:], ".sample.csv")
+		mean := 0.0
+		for _, s := range sizes {
+			mean += s
+		}
+		mean /= float64(len(sizes))
+		_ = w.Write([]string{name, fmt.Sprint(len(recs)), fmt.Sprint(len(freq)), fmt.Sprintf("%.4f", float64(reads)/float64(len(recs))),
+			fmt.Sprint(stats.Percentile(sizes, 0.5)), fmt.Sprint(stats.Percentile(sizes, 0.9)), fmt.Sprint(stats.Percentile(sizes, 0.99)),
+			fmt.Sprintf("%.1f", mean), fmt.Sprintf("%.3f", fitAlpha(append([]int(nil), counts...), 1000)),
+			fmt.Sprintf("%.3f", fitAlpha(append([]int(nil), counts...), 10000)), fmt.Sprintf("%.3f", topShare(counts, len(recs)))})
+		if name == *sizesFrom {
+			sf, err := os.Create(*sizesOut)
+			if err != nil {
+				log.Fatal(err)
+			}
+			// Keep an evenly strided subsample of at most 50k sizes.
+			stride := len(sizes)/50000 + 1
+			fmt.Fprintf(sf, "# non-zero value sizes from %s (every %d-th of %d samples)\n", path, stride, len(sizes))
+			for i := 0; i < len(sizes); i += stride {
+				fmt.Fprintf(sf, "%d\n", int(sizes[i]))
+			}
+			sf.Close()
+		}
+		log.Printf("%s: %d requests, %d keys", name, len(recs), len(freq))
+
+		// Synthetic comparison: same number of requests and distinct keys.
+		for _, alpha := range []float64{0.6, 0.9, 0.99, 1.2} {
+			z := workload.NewZipf(len(freq), alpha)
+			rng := rand.New(rand.NewSource(1))
+			sc := make([]int, len(freq))
+			for i := 0; i < len(recs); i++ {
+				sc[z.Next(rng)]++
+			}
+			nz := []int{}
+			for _, c := range sc {
+				if c > 0 {
+					nz = append(nz, c)
+				}
+			}
+			_ = w.Write([]string{fmt.Sprintf("zipf%.2f-like-%s", alpha, name), fmt.Sprint(len(recs)), fmt.Sprint(len(nz)), "", "", "", "", "",
+				fmt.Sprintf("%.3f", fitAlpha(append([]int(nil), nz...), 1000)), fmt.Sprintf("%.3f", fitAlpha(append([]int(nil), nz...), 10000)),
+				fmt.Sprintf("%.3f", topShare(nz, len(recs)))})
+		}
+	}
+	w.Flush()
+	fh.Close()
+}

@@ -1,0 +1,13 @@
+\begin{tabular}{lc|ccc|ccc}
+\toprule
+ & & \multicolumn{3}{c|}{crash} & \multicolumn{3}{c}{burst (3 crashes)} \\
+Scheme & store load \% & worst p50 ms & worst p99 ms & slow s & worst p50 ms & worst p99 ms & slow s \\
+\midrule
+Modulo & 68 & 1018 \scriptsize$\pm$203 & 1244 \scriptsize$\pm$191 & 14.0 \scriptsize$\pm$1.8 & 1245 \scriptsize$\pm$251 & 1457 \scriptsize$\pm$247 & 15.6 \scriptsize$\pm$1.1 \\
+Ring (v=100) & 71 & 57 \scriptsize$\pm$141 & 201 \scriptsize$\pm$212 & 1.6 \scriptsize$\pm$2.6 & 271 \scriptsize$\pm$378 & 472 \scriptsize$\pm$419 & 6.6 \scriptsize$\pm$4.8 \\
+Maglev & 70 & 39 \scriptsize$\pm$70 & 181 \scriptsize$\pm$161 & 1.8 \scriptsize$\pm$2.5 & 354 \scriptsize$\pm$513 & 621 \scriptsize$\pm$513 & 7.8 \scriptsize$\pm$3.8 \\
+Memento & 69 & 25 \scriptsize$\pm$52 & 220 \scriptsize$\pm$231 & 1.8 \scriptsize$\pm$2.5 & 1002 \scriptsize$\pm$1253 & 1230 \scriptsize$\pm$1261 & 9.2 \scriptsize$\pm$4.8 \\
+CH-BL ($\varepsilon$=0.25) & 77 & 43 \scriptsize$\pm$67 & 191 \scriptsize$\pm$130 & 1.6 \scriptsize$\pm$2.1 & 287 \scriptsize$\pm$383 & 503 \scriptsize$\pm$363 & 6.6 \scriptsize$\pm$1.9 \\
+RJ-CH ($\varepsilon$=0.25) & 76 & 12 \scriptsize$\pm$9 & 152 \scriptsize$\pm$106 & 2.0 \scriptsize$\pm$2.3 & 239 \scriptsize$\pm$275 & 444 \scriptsize$\pm$279 & 5.8 \scriptsize$\pm$1.6 \\
+\bottomrule
+\end{tabular}

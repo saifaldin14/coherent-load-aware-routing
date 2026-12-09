@@ -1,0 +1,24 @@
+\begin{tabular}{lccccccccc}
+\toprule
+Scheme & keys N=8 & keys N=16 & keys N=32 & req $\alpha$=.6 & req .9 & req .99 & req 1.2 & spill \% & copies \\
+\midrule
+Modulo & 1.012 \scriptsize$\pm$0.003 & 1.022 \scriptsize$\pm$0.007 & 1.037 \scriptsize$\pm$0.017 & 1.08 & 1.85 & 2.47 & 4.51 & -- & -- \\
+Ring (v=10) & 1.615 \scriptsize$\pm$0.009 & 1.652 \scriptsize$\pm$0.026 & 1.712 \scriptsize$\pm$0.013 & 1.66 & 2.12 & 2.67 & 4.58 & -- & -- \\
+Ring (v=100) & 1.226 \scriptsize$\pm$0.011 & 1.125 \scriptsize$\pm$0.020 & 1.153 \scriptsize$\pm$0.022 & 1.13 & 1.69 & 2.18 & 3.89 & -- & -- \\
+Ring (v=500) & 1.059 \scriptsize$\pm$0.010 & 1.094 \scriptsize$\pm$0.024 & 1.107 \scriptsize$\pm$0.014 & 1.11 & 1.65 & 2.13 & 3.86 & -- & -- \\
+HRW & 1.012 \scriptsize$\pm$0.003 & 1.020 \scriptsize$\pm$0.005 & 1.033 \scriptsize$\pm$0.006 & 1.09 & 1.80 & 2.35 & 4.23 & -- & -- \\
+Maglev & 1.018 \scriptsize$\pm$0.006 & 1.020 \scriptsize$\pm$0.003 & 1.038 \scriptsize$\pm$0.017 & 1.06 & 1.70 & 2.21 & 3.97 & -- & -- \\
+Anchor & 1.012 \scriptsize$\pm$0.005 & 1.023 \scriptsize$\pm$0.006 & 1.038 \scriptsize$\pm$0.009 & 1.09 & 1.73 & 2.28 & 4.24 & -- & -- \\
+Dx & 1.011 \scriptsize$\pm$0.004 & 1.022 \scriptsize$\pm$0.006 & 1.033 \scriptsize$\pm$0.012 & 1.09 & 1.67 & 2.14 & 3.83 & -- & -- \\
+Memento & 1.011 \scriptsize$\pm$0.010 & 1.021 \scriptsize$\pm$0.006 & 1.037 \scriptsize$\pm$0.014 & 1.06 & 1.63 & 2.10 & 3.87 & -- & -- \\
+Memento-Binomial & 1.012 \scriptsize$\pm$0.004 & 1.025 \scriptsize$\pm$0.010 & 1.039 \scriptsize$\pm$0.016 & 1.10 & 1.77 & 2.33 & 4.22 & -- & -- \\
+Memento-JumpBack & 1.008 \scriptsize$\pm$0.004 & 1.020 \scriptsize$\pm$0.004 & 1.035 \scriptsize$\pm$0.006 & 1.07 & 1.68 & 2.17 & 3.92 & -- & -- \\
+LRH (C=4) & 1.104 \scriptsize$\pm$0.008 & 1.076 \scriptsize$\pm$0.012 & 1.097 \scriptsize$\pm$0.016 & 1.12 & 1.73 & 2.23 & 3.99 & -- & -- \\
+CH-BL ($\varepsilon$=0.05) & 1.226 \scriptsize$\pm$0.011 & 1.125 \scriptsize$\pm$0.020 & 1.153 \scriptsize$\pm$0.022 & 1.03 & 1.05 & 1.05 & 1.05 & 26.4 & 1.43 \\
+CH-BL ($\varepsilon$=0.25) & 1.226 \scriptsize$\pm$0.011 & 1.125 \scriptsize$\pm$0.020 & 1.153 \scriptsize$\pm$0.022 & 1.11 & 1.24 & 1.25 & 1.25 & 12.3 & 1.14 \\
+CH-BL ($\varepsilon$=1) & 1.226 \scriptsize$\pm$0.011 & 1.125 \scriptsize$\pm$0.020 & 1.153 \scriptsize$\pm$0.022 & 1.13 & 1.68 & 1.95 & 1.99 & 1.6 & 1.02 \\
+RJ-CH ($\varepsilon$=0.05) & 1.009 \scriptsize$\pm$0.005 & 1.025 \scriptsize$\pm$0.007 & 1.040 \scriptsize$\pm$0.013 & 1.02 & 1.05 & 1.05 & 1.05 & 25.7 & 1.41 \\
+RJ-CH ($\varepsilon$=0.25) & 1.009 \scriptsize$\pm$0.005 & 1.025 \scriptsize$\pm$0.007 & 1.040 \scriptsize$\pm$0.013 & 1.08 & 1.24 & 1.25 & 1.25 & 11.6 & 1.13 \\
+RJ-CH ($\varepsilon$=1) & 1.009 \scriptsize$\pm$0.005 & 1.025 \scriptsize$\pm$0.007 & 1.040 \scriptsize$\pm$0.013 & 1.08 & 1.72 & 1.95 & 1.99 & 2.0 & 1.02 \\
+\bottomrule
+\end{tabular}

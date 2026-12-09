@@ -1,0 +1,33 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# compiled Go binaries
+/chash/bin/
+/chash/controller
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.blg
+*.bbl
+
+# private working files (kept locally, not published)
+/proposal.tex
+/proposal.pdf
+/paper/Ali_CS654_Consistent_Hashing_Look-Aside_Caches.pdf
+/paper/paper.tex
+/paper/paper.pdf
+/paper/research_proposal.tex
+/paper/research_proposal.pdf
+/paper/GUIDE.md
+/paper/phase*.md
+/paper/related_work_matrix.md
+/chash/report/main.tex
+/chash/report/main.pdf
+/chash/report/sections/

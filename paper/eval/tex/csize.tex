@@ -1,0 +1,14 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Routing & Invalidation & Stale/$10^6$ & Hit & DB reads/s & p99 (ms) & Max $\rho$ & Inv./write \\
+\midrule
+CH-BL & local tracking & 2,259 $\pm$ 1,248 & 0.657 $\pm$ 0.015 & 6,105 $\pm$ 322 & 20.7 $\pm$ 3.3 & 1.02 $\pm$ 0.09 & 1.64 $\pm$ 0.45 \\
+ & whole candidate set, c=2 & 0 $\pm$ 0 & 0.644 $\pm$ 0.021 & 6,337 $\pm$ 388 & 21.4 $\pm$ 1.6 & 1.05 $\pm$ 0.18 & 2.00 $\pm$ 0.00 \\
+ & whole candidate set & 0 $\pm$ 0 & 0.620 $\pm$ 0.001 & 6,772 $\pm$ 20 & 21.8 $\pm$ 0.0 & 1.10 $\pm$ 0.15 & 3.00 $\pm$ 0.00 \\
+ & whole candidate set, c=4 & 0 $\pm$ 0 & 0.590 $\pm$ 0.020 & 7,308 $\pm$ 124 & 22.1 $\pm$ 0.0 & 1.15 $\pm$ 0.29 & 4.00 $\pm$ 0.00 \\
+D-Choices & local tracking & 0 $\pm$ 0 & 0.604 $\pm$ 0.026 & 7,058 $\pm$ 560 & 16.3 $\pm$ 7.3 & 0.86 $\pm$ 0.01 & 2.00 $\pm$ 0.00 \\
+ & whole candidate set, c=2 & 0 $\pm$ 0 & 0.605 $\pm$ 0.017 & 7,038 $\pm$ 428 & 14.3 $\pm$ 15.9 & 0.86 $\pm$ 0.02 & 2.00 $\pm$ 0.00 \\
+ & whole candidate set & 0 $\pm$ 0 & 0.600 $\pm$ 0.021 & 7,147 $\pm$ 393 & 17.9 $\pm$ 10.6 & 0.93 $\pm$ 0.00 & 3.00 $\pm$ 0.00 \\
+ & whole candidate set, c=4 & 0 $\pm$ 0 & 0.574 $\pm$ 0.001 & 7,595 $\pm$ 32 & 21.2 $\pm$ 0.0 & 0.99 $\pm$ 0.01 & 4.00 $\pm$ 0.00 \\
+\bottomrule
+\end{tabular}

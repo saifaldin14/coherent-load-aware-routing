@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Paper testbed on the rift cluster (run on the front-end node, e.g. baron).
+#
+#   bash paper_cluster.sh start   # start every service (detached), print addresses
+#   bash paper_cluster.sh stop    # stop everything started by "start"
+#
+# Layout (private 192.168.42.x network):
+#   FRONT  : membership, backing store (+ PostgreSQL if PG is set), controller, bench
+#   CACHE  : NCACHE cache servers (IDs 0..NCACHE-1; the highest IDs serve as gutter)
+#   PROXY_HOSTS : PPH selective proxies per host
+# Binaries come from $BIN (a directory on the shared home). PIDs are kept in
+# /tmp/chash-paper/pids on each host.
+set -u
+BIN=${BIN:-$HOME/chash-mh/bin}
+CACHE=${CACHE:-192.168.42.104}
+PROXY_HOSTS=${PROXY_HOSTS:-"192.168.42.103"}
+PPH=${PPH:-4}
+NCACHE=${NCACHE:-17}
+STORE_SVC=${STORE_SVC:-5ms}
+STORE_CONC=${STORE_CONC:-32}
+PG=${PG:-}
+FRONT=$(hostname -I | cut -d' ' -f1)
+SSH="ssh -n -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
+D=/tmp/chash-paper
+
+stop_host() { # host
+  $SSH "$1" "test -f $D/pids && kill \$(cat $D/pids) 2>/dev/null; rm -f $D/pids" || true
+}
+
+case "${1:-}" in
+stop)
+  for h in $CACHE $PROXY_HOSTS; do stop_host "$h"; done
+  stop_host "$FRONT"
+  echo stopped
+  ;;
+start)
+  mkdir -p $D
+  : > $D/pids
+  bg() { name=$1; shift; setsid "$@" > "$D/$name.log" 2>&1 < /dev/null & echo $! >> $D/pids; }
+  bg membership "$BIN/membership" -listen :9100 -timeout 1500ms
+  bg backend "$BIN/backend" -listen :9200 -service "$STORE_SVC" -concurrency "$STORE_CONC" ${PG:+-pg "$PG"}
+  sleep 1
+  PCLI="" PADM=""
+  for h in $PROXY_HOSTS; do
+    cmd="mkdir -p $D; : > $D/pids;"
+    for ((i = 0; i < PPH; i++)); do
+      cmd="$cmd setsid $BIN/sproxy -listen :$((9000 + 10 * i)) -admin :$((9001 + 10 * i)) -membership $FRONT:9100 -backend $FRONT:9200 > $D/sproxy$i.log 2>&1 < /dev/null & echo \$! >> $D/pids;"
+      PCLI="$PCLI${PCLI:+,}$h:$((9000 + 10 * i))"
+      PADM="$PADM${PADM:+,}$h:$((9001 + 10 * i))"
+    done
+    $SSH "$h" "$cmd"
+  done
+  bg controller "$BIN/controller" -admin :9400 -membership "$FRONT:9100" -proxies "$PADM"
+  cmd="mkdir -p $D; : > $D/pids; IP=\$(hostname -I | cut -d' ' -f1);"
+  cmd="$cmd for i in \$(seq 0 $((NCACHE - 1))); do setsid $BIN/cacheserver -id \$i -listen :\$((9300 + 2 * i)) -admin :\$((9301 + 2 * i)) -advertise \$IP:\$((9300 + 2 * i)) -advertise-admin \$IP:\$((9301 + 2 * i)) -membership $FRONT:9100 > $D/cache\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids; done"
+  $SSH "$CACHE" "$cmd"
+  sleep 2
+  echo "PROXIES=$PCLI"
+  echo "PROXY_ADMINS=$PADM"
+  echo "FRONT=$FRONT"
+  ;;
+*)
+  echo "usage: $0 start|stop" >&2
+  exit 2
+  ;;
+esac

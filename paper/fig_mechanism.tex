@@ -1,0 +1,62 @@
+% Mechanism figure: (a) how load-aware routing serves stale data, (b) how CoLA prevents it.
+% Requires: tikz with libraries arrows.meta, calc, shapes.geometric.
+\definecolor{ok}{HTML}{0072B2}\definecolor{bad}{HTML}{D55E00}\definecolor{gr}{HTML}{009E73}\colorlet{dk}{black!60}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >={Stealth[length=4pt]},
+  proxy/.style={draw=#1, fill=#1!12, rounded corners=2pt, minimum width=12mm, minimum height=5mm, line width=0.6pt},
+  srv/.style={draw=black!55, fill=white, rounded corners=1.5pt, minimum width=12mm, minimum height=9mm, line width=0.6pt, align=center},
+  db/.style={draw=black!55, fill=black!6, cylinder, shape border rotate=90, aspect=0.25, minimum width=11mm, minimum height=7mm},
+  copy/.style={rounded corners=1pt, inner sep=1.5pt, font=\sffamily\tiny\bfseries, text=white},
+  step/.style={circle, fill=#1, text=white, inner sep=0.5pt, font=\sffamily\tiny\bfseries, minimum size=8.5pt},
+  lbl/.style={font=\sffamily\tiny, text=black!75, align=left},
+]
+% ------------------------------------------------------------------ (a)
+\begin{scope}
+  \node[font=\sffamily\scriptsize\bfseries, anchor=west] at (-0.6, 3.15) {(a) Load-aware routing};
+  \node[proxy=bad] (pr) at (0.0, 1.75) {Proxy 1};
+  \node[proxy=dk] (pw) at (2.75, 1.75) {Proxy 2};
+  \node[srv] (s2) at (0.0, 0.3) {S2};
+  \node[srv] (s1) at (1.5, 0.3) {S1\\[-1pt]\tiny (home of $k$)};
+  \node[db]  (d)  at (3.0, 0.3) {DB};
+  \node[copy, fill=bad] at ([yshift=-5.6mm]s2.center) {$k$=v0 (stale)};
+  \node[copy, fill=gr]  at ([yshift=-5.6mm]s1.center) {$k$ deleted};
+  \draw[->, bad, line width=0.6pt] ([xshift=-2.5mm]pr.south) -- node[step=bad, pos=0.45]{1} ([xshift=-2.5mm]s2.north);
+  \draw[->, bad, line width=1.2pt] ([xshift=2.5mm]pr.south) -- node[step=bad, pos=0.45]{4} ([xshift=2.5mm]s2.north);
+  \draw[->, black!65, line width=0.6pt] (pw.south east) -- node[step=black!65, pos=0.5]{2} (d.north);
+  \draw[->, black!65, line width=0.6pt, dashed] (pw.south west) -- node[step=black!65, pos=0.5]{3} (s1.north east);
+  \node[lbl, anchor=north west, text width=45mm] at (-0.6, -0.5) {%
+    \textcolor{bad}{\textbf{1}} S1 is busy, so a read of $k$ is sent to S2, which fills v0.
+    \textbf{2} A write commits v1 to the database, then
+    \textbf{3} deletes $k$ only on its home server S1.
+    \textcolor{bad}{\textbf{4}} Reads sent to S2 now return \textcolor{bad}{\textbf{stale v0}} until it is evicted.};
+\end{scope}
+% ------------------------------------------------------------------ (b)
+\begin{scope}[xshift=5.4cm]
+  \node[font=\sffamily\scriptsize\bfseries, anchor=west] at (-0.6, 3.15) {(b) CoLA};
+  \node[draw=ok, fill=ok!10, rounded corners=2pt, minimum width=16mm, minimum height=5mm, line width=0.6pt] (ctl) at (1.6, 2.6) {Controller};
+  \node[proxy=ok] (pr) at (0.75, 1.75) {Proxy 1};
+  \node[proxy=ok] (pw) at (2.9, 1.75) {Proxy 2};
+  \node[srv] (s2) at (0.0, 0.3) {S2};
+  \node[srv] (s1) at (1.5, 0.3) {S1\\[-1pt]\tiny (home of $k$)};
+  \node[db]  (d)  at (3.0, 0.3) {DB};
+  \node[copy, fill=gr] at ([yshift=-5.6mm]s2.center) {$k$=v1};
+  \node[copy, fill=gr] at ([yshift=-5.6mm]s1.center) {$k$=v1};
+  \draw[->, ok, line width=0.6pt] (ctl.south west) -- (pr.north east);
+  \draw[->, ok, line width=0.6pt] (ctl.south east) -- (pw.north west);
+  \node[lbl, text=ok, anchor=west] at (2.5, 2.6) {plan $e$: $k\mapsto\{$S1, S2$\}$};
+  % write: database, then a bus to every copy
+  \draw[->, black!65, line width=0.6pt] ([xshift=2mm]pw.south) -- ([xshift=2mm]pw.south |- d.north);
+  \draw[gr, line width=0.9pt] ([xshift=-3mm]pw.south) |- (-0.1, 1.0);
+  \draw[->, gr, line width=0.9pt] (-0.1, 1.0) -- (-0.1, 0.75);
+  \draw[->, gr, line width=0.9pt] (1.62, 1.0) -- (1.62, 0.75);
+  \node[lbl, text=gr, anchor=south east, font=\sffamily\tiny\bfseries] at (2.5, 1.02) {update every copy};
+  % reads (load-aware among the plan's copies)
+  \draw[->, ok, line width=0.7pt] ([xshift=-3mm]pr.south) -- node[lbl, text=ok, left, pos=0.35]{reads} (0.25, 0.75);
+  \draw[->, ok, line width=0.7pt] ([xshift=2mm]pr.south) -- (1.3, 0.75);
+  \node[lbl, anchor=north west, text width=48mm] at (-0.6, -0.5) {%
+    Every proxy uses the same plan, so readers and writers agree on $k$'s copies.
+    A write commits to the database, then installs v1 on \emph{every} copy (version-guarded CAS) before it is acknowledged.
+    Only hot keys are spread; new copies are write-only for a grace period.};
+\end{scope}
+\end{tikzpicture}

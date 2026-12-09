@@ -1,0 +1,16 @@
+\begin{tabular}{lccccccc}
+\toprule
+Scheme & keys moved \% & req.\ moved \% & hit dip (pp) & recovery s & peak backend/s & extra backend (k) & p99 trans.\ ms \\
+\midrule
+Modulo & 93.7 & 94.5 & 28.4 \scriptsize$\pm$3.7 & 10.6 \scriptsize$\pm$1.4 & 3827 \scriptsize$\pm$246 & 11.7 & 97.4 \scriptsize$\pm$98.2 \\
+Ring (v=100) & 18.7 & 17.8 & 14.3 \scriptsize$\pm$6.5 & 3.8 \scriptsize$\pm$1.6 & 2764 \scriptsize$\pm$468 & 5.2 & 84.9 \scriptsize$\pm$129.0 \\
+HRW & 18.7 & 21.6 & 19.0 \scriptsize$\pm$5.2 & 4.4 \scriptsize$\pm$1.9 & 3137 \scriptsize$\pm$418 & 6.0 & 184.1 \scriptsize$\pm$264.8 \\
+Maglev & 19.2 & 19.9 & 16.9 \scriptsize$\pm$3.5 & 4.4 \scriptsize$\pm$1.4 & 2934 \scriptsize$\pm$242 & 5.7 & 33.2 \scriptsize$\pm$0.5 \\
+Anchor & 18.8 & 17.4 & 14.3 \scriptsize$\pm$6.4 & 4.4 \scriptsize$\pm$3.2 & 2758 \scriptsize$\pm$478 & 5.2 & 36.2 \scriptsize$\pm$4.9 \\
+Dx & 18.7 & 17.7 & 14.5 \scriptsize$\pm$6.0 & 4.6 \scriptsize$\pm$3.1 & 2749 \scriptsize$\pm$421 & 5.2 & 35.6 \scriptsize$\pm$2.9 \\
+Memento & 18.8 & 18.7 & 15.9 \scriptsize$\pm$6.3 & 3.6 \scriptsize$\pm$1.1 & 2863 \scriptsize$\pm$475 & 5.8 & 38.6 \scriptsize$\pm$11.9 \\
+CH-BL ($\varepsilon$=0.25) & 18.7 & 17.8 & 13.7 \scriptsize$\pm$3.2 & 3.8 \scriptsize$\pm$1.6 & 2865 \scriptsize$\pm$212 & 4.9 & 39.7 \scriptsize$\pm$16.9 \\
+RJ-CH ($\varepsilon$=0.25) & 18.8 & 17.1 & 14.9 \scriptsize$\pm$1.7 & 4.0 \scriptsize$\pm$1.5 & 2957 \scriptsize$\pm$107 & 5.1 & 98.9 \scriptsize$\pm$130.6 \\
+LRH (C=4) & 18.8 & 16.1 & 13.3 \scriptsize$\pm$2.2 & 4.0 \scriptsize$\pm$1.2 & 2670 \scriptsize$\pm$135 & 5.8 & 33.6 \scriptsize$\pm$1.3 \\
+\bottomrule
+\end{tabular}

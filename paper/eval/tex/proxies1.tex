@@ -1,0 +1,17 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Routing & Invalidation & Stale/$10^6$ & Hit & DB reads/s & p99 (ms) & Max $\rho$ & Inv./write \\
+\midrule
+CoLA (hot set) & update + shedding & 0 & 0.778 & 3,947 & 20.6 & 0.86 & 1.58 \\
+ & update, no shedding & 0 & 0.736 & 4,703 & 32.8 & 0.96 & 1.70 \\
+ & delete, no shedding & 0 & 0.694 & 5,435 & 21.1 & 0.96 & 1.32 \\
+CH-BL & as deployed & 99,414 & 0.715 & 5,079 & 16.5 & 0.97 & 1.00 \\
+ & local tracking & 0 & 0.645 & 6,315 & 21.4 & 1.03 & 1.92 \\
+ & whole candidate set & 0 & 0.618 & 6,805 & 21.9 & 1.11 & 3.00 \\
+D-Choices & as deployed & 325,929 & 0.705 & 5,256 & 9.0 & 0.77 & 1.00 \\
+ & local tracking & 0 & 0.609 & 6,975 & 10.2 & 0.86 & 2.00 \\
+ & whole candidate set & 0 & 0.607 & 6,993 & 11.7 & 0.92 & 3.00 \\
+PKG & as deployed & 325,484 & 0.705 & 5,259 & 8.8 & 0.77 & 1.00 \\
+ & whole candidate set & 0 & 0.609 & 6,967 & 10.2 & 0.86 & 2.00 \\
+\bottomrule
+\end{tabular}

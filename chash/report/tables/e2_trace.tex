@@ -1,0 +1,16 @@
+\begin{tabular}{lcccccc}
+\toprule
+Scheme & req/s & hit ratio & p50 ms & typical p99 ms & backend req/s & load max/mean \\
+\midrule
+Modulo & 7996 & 0.459 \scriptsize$\pm$0.002 & 10.52 & 20.2 \scriptsize$\pm$7.3 & 4517 \scriptsize$\pm$21 & 1.46 \scriptsize$\pm$0.12 \\
+Ring (v=100) & 8013 & 0.457 \scriptsize$\pm$0.002 & 10.47 & 19.3 \scriptsize$\pm$5.7 & 4536 \scriptsize$\pm$35 & 1.45 \scriptsize$\pm$0.19 \\
+HRW & 8010 & 0.462 \scriptsize$\pm$0.003 & 10.42 & 20.3 \scriptsize$\pm$7.0 & 4503 \scriptsize$\pm$39 & 1.44 \scriptsize$\pm$0.17 \\
+Maglev & 7995 & 0.461 \scriptsize$\pm$0.002 & 10.85 & 39.8 \scriptsize$\pm$47.3 & 4599 \scriptsize$\pm$259 & 1.36 \scriptsize$\pm$0.10 \\
+Anchor & 8008 & 0.459 \scriptsize$\pm$0.001 & 10.34 & 20.0 \scriptsize$\pm$6.8 & 4522 \scriptsize$\pm$22 & 1.39 \scriptsize$\pm$0.10 \\
+Dx & 8010 & 0.460 \scriptsize$\pm$0.003 & 10.74 & 28.9 \scriptsize$\pm$11.8 & 4514 \scriptsize$\pm$13 & 1.41 \scriptsize$\pm$0.16 \\
+Memento & 7972 & 0.461 \scriptsize$\pm$0.003 & 10.38 & 22.5 \scriptsize$\pm$7.8 & 4489 \scriptsize$\pm$13 & 1.43 \scriptsize$\pm$0.08 \\
+CH-BL ($\varepsilon$=0.25) & 8002 & 0.453 \scriptsize$\pm$0.003 & 10.46 & 26.1 \scriptsize$\pm$11.0 & 4563 \scriptsize$\pm$58 & 1.21 \scriptsize$\pm$0.03 \\
+RJ-CH ($\varepsilon$=0.25) & 7997 & 0.458 \scriptsize$\pm$0.003 & 10.52 & 24.7 \scriptsize$\pm$8.4 & 4521 \scriptsize$\pm$14 & 1.21 \scriptsize$\pm$0.02 \\
+LRH (C=4) & 8012 & 0.459 \scriptsize$\pm$0.004 & 11.57 & 46.7 \scriptsize$\pm$68.4 & 4517 \scriptsize$\pm$17 & 1.43 \scriptsize$\pm$0.12 \\
+\bottomrule
+\end{tabular}
