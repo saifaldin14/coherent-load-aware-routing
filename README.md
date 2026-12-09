@@ -22,4 +22,6 @@ bash scripts/smoke.sh        # about 3 minutes on one machine: CH-BL as deployed
 bash scripts/make_paper.sh   # regenerate every number, table and figure from results/ and build the paper
 ```
 
-The Twitter trace samples in `chash/data/twitter/` come from the Twitter cache traces (twitter/cache-trace), released under CC BY 4.0.
+## Licence
+
+The code and documentation are released under the MIT licence (`LICENSE`). The Twitter trace samples in `chash/data/twitter/` come from the Twitter cache traces (twitter/cache-trace), released under CC BY 4.0.

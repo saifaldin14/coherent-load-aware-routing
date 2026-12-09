@@ -5,6 +5,7 @@ authors:
   - family-names: "Ali"
     given-names: "Saif Al-Din"
     affiliation: "University of Waterloo"
+license: MIT
 version: "0.1.0"
 date-released: "2026-12-08"
 keywords:
