@@ -2,8 +2,8 @@
 \toprule
 Routing & Invalidation & Stale/$10^6$ & Hit & DB reads/s & p99 (ms) & Max $\rho$ & Inv./write \\
 \midrule
-CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.755 $\pm$ 0.017 & 4,361 $\pm$ 303 & 24.1 $\pm$ 19.5 & 0.86 $\pm$ 0.06 & 1.39 $\pm$ 1.75 \\
- & update, no shedding & 0 $\pm$ 0 & 0.737 $\pm$ 0.018 & 4,696 $\pm$ 266 & 27.6 $\pm$ 61.8 & 0.97 $\pm$ 0.14 & 1.52 $\pm$ 0.22 \\
+CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.760 $\pm$ 0.139 & 4,281 $\pm$ 2,513 & 23.0 $\pm$ 8.9 & 0.86 $\pm$ 0.02 & 1.46 $\pm$ 1.22 \\
+ & update, no shedding & 0 $\pm$ 0 & 0.746 $\pm$ 0.025 & 4,531 $\pm$ 434 & 27.6 $\pm$ 61.0 & 0.94 $\pm$ 0.00 & 1.53 $\pm$ 0.96 \\
  & delete, no shedding & 0 $\pm$ 0 & 0.691 $\pm$ 0.070 & 5,499 $\pm$ 1,171 & 18.0 $\pm$ 43.5 & 0.92 $\pm$ 0.06 & 1.99 $\pm$ 1.77 \\
 CH-BL & as deployed & 86,879 $\pm$ 162,881 & 0.714 $\pm$ 0.040 & 5,105 $\pm$ 679 & 16.9 $\pm$ 1.6 & 0.96 $\pm$ 0.14 & 1.00 $\pm$ 0.00 \\
  & local tracking & 2,259 $\pm$ 1,248 & 0.657 $\pm$ 0.015 & 6,105 $\pm$ 322 & 20.7 $\pm$ 3.3 & 1.02 $\pm$ 0.09 & 1.64 $\pm$ 0.45 \\

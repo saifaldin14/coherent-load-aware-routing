@@ -110,6 +110,7 @@ Quick start:
 Scripts:
 - `scripts/paper_cluster.sh`, `scripts/paper_local.sh`: start the testbed (cluster or local).
 - `scripts/paper_queue_coh.sh`, `paper_queue_cola.sh`, `paper_queue_shed.sh`: coherence experiments (exp `stale`), CoLA with shedding, and shedding baselines.
+- `scripts/paper_queue_ttl.sh`, `merge_ttl_rerun.py`: rerun of every CoLA run with the replica-TTL fix and the merge that replaces the old rows (kept in `results/paper/pre_ttl_fix/`).
 - `scripts/coh_analyze.py`, `coh_figs.py`, `coh_numbers.py` (tested by `test_coh_analyze.py`): tables, figures (one shared style, fixed colour per scheme) and LaTeX number macros.
 - `scripts/paper_queue*.sh`, `scripts/paper_analyze.py`: earlier hot-key experiments (supporting results).
 

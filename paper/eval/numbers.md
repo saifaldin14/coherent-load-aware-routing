@@ -9,8 +9,8 @@
 | `\numstaleLocalEight` | 4,171 | CH-BL local tracking, stale per million, 8 proxies |
 | `\numstaleCHBLsat` | 36% | CH-BL as deployed, alpha 1.2 |
 | `\numstaleDCsat` | 56% | D-Choices as deployed, alpha 1.2 |
-| `\numdbCola` | 4,361 | DB reads/s, core, cola |
-| `\numpnnCola` | 24 | p99 ms, core, cola |
+| `\numdbCola` | 4,281 | DB reads/s, core, cola |
+| `\numpnnCola` | 23 | p99 ms, core, cola |
 | `\numdbCH` | 6,014 | DB reads/s, core, memento |
 | `\numpnnCH` | 22 | p99 ms, core, memento |
 | `\numdbCHBL` | 6,105 | DB reads/s, core, chbl-e0.25 |
@@ -23,14 +23,15 @@
 | `\numpnnCHshed` | 19 | p99 ms, core, memento+shed |
 | `\numdbCHBLshed` | 6,066 | DB reads/s, core, chbl-e0.25+shed |
 | `\numpnnCHBLshed` | 18 | p99 ms, core, chbl-e0.25+shed |
-| `\numcolaVsCH` | 27% | CoLA DB reads below CH, core |
-| `\numcolaVsCHBL` | 29% | CoLA DB reads below CH-BL local tracking, core |
+| `\numcolaVsCH` | 29% | CoLA DB reads below CH, core |
+| `\numcolaVsCHBL` | 30% | CoLA DB reads below CH-BL local tracking, core |
 | `\numdbBestCoh` | 6,005 | DB reads/s of the best coherent baseline, core (memento+shed) |
-| `\numcolaVsBestCoh` | 27% | CoLA DB reads below the best coherent baseline, core |
+| `\numcolaVsBestCoh` | 29% | CoLA DB reads below the best coherent baseline, core |
 | `\numpnnMinCoh` | 14 | lowest p99 ms among coherent baselines, core (dchoices+coh2) |
+| `\numpnnCoreGap` | 9 | p99 ms CoLA pays over the fastest coherent baseline, core |
 | `\numdbAblDel` | 5,499 | DB reads/s, core, pegasus (no shedding) |
 | `\numpnnAblDel` | 18 | p99 ms, core, pegasus (no shedding) |
-| `\numdbAblUpd` | 4,696 | DB reads/s, core, pegasus+upd (no shedding) |
+| `\numdbAblUpd` | 4,531 | DB reads/s, core, pegasus+upd (no shedding) |
 | `\numpnnAblUpd` | 28 | p99 ms, core, pegasus+upd (no shedding) |
 | `\numrhoCola` | 0.86 | max server load / capacity, core, cola |
 | `\numhitCola` | 0.76 | hit ratio, core, cola |
@@ -39,23 +40,23 @@
 | `\numrhoCHBLwhole` | 1.10 | max server load / capacity, core, chbl-e0.25+coh |
 | `\numhitCHBLwhole` | 0.62 | hit ratio, core, chbl-e0.25+coh |
 | `\numwritesVsCHLo` | 23 | min % CoLA below CH across write ratios |
-| `\numwritesVsCHHi` | 31 | max % CoLA below CH across write ratios |
+| `\numwritesVsCHHi` | 33 | max % CoLA below CH across write ratios |
 | `\numwritesVsCHBLLo` | 16 | min % CoLA below CHBL across write ratios |
-| `\numwritesVsCHBLHi` | 30 | max % CoLA below CHBL across write ratios |
+| `\numwritesVsCHBLHi` | 31 | max % CoLA below CHBL across write ratios |
 | `\numwritesVsCohLo` | 23 | min % CoLA below Coh across write ratios |
-| `\numwritesVsCohHi` | 30 | max % CoLA below Coh across write ratios |
-| `\numtoSatCola` | 4.2% | timeouts, Sat, cola |
+| `\numwritesVsCohHi` | 31 | max % CoLA below Coh across write ratios |
+| `\numtoSatCola` | 4.5% | timeouts, Sat, cola |
 | `\numrhoSatCola` | 0.89 | max load, Sat, cola |
-| `\numdbSatCola` | 8,158 | DB reads/s, Sat, cola |
+| `\numdbSatCola` | 8,163 | DB reads/s, Sat, cola |
 | `\numtoSatCH` | 22.9% | timeouts, Sat, memento |
 | `\numrhoSatCH` | 2.77 | max load, Sat, memento |
 | `\numdbSatCH` | 8,687 | DB reads/s, Sat, memento |
 | `\numtoSatCHBL` | 9.6% | timeouts, Sat, chbl-e0.25 |
 | `\numrhoSatCHBL` | 1.19 | max load, Sat, chbl-e0.25 |
 | `\numdbSatCHBL` | 9,258 | DB reads/s, Sat, chbl-e0.25 |
-| `\numtoSatNoShed` | 32.7% | timeouts, Sat, pegasus+upd |
-| `\numrhoSatNoShed` | 2.47 | max load, Sat, pegasus+upd |
-| `\numdbSatNoShed` | 8,009 | DB reads/s, Sat, pegasus+upd |
+| `\numtoSatNoShed` | 32.1% | timeouts, Sat, pegasus+upd |
+| `\numrhoSatNoShed` | 2.37 | max load, Sat, pegasus+upd |
+| `\numdbSatNoShed` | 8,181 | DB reads/s, Sat, pegasus+upd |
 | `\numtoSatCHshed` | 4.2% | timeouts, Sat, memento+shed |
 | `\numrhoSatCHshed` | 0.90 | max load, Sat, memento+shed |
 | `\numdbSatCHshed` | 8,771 | DB reads/s, Sat, memento+shed |
@@ -64,7 +65,7 @@
 | `\numdbSatCHBLshed` | 9,922 | DB reads/s, Sat, chbl-e0.25+shed |
 | `\numtoLoadCola` | 0.1% | timeouts, Load, cola |
 | `\numrhoLoadCola` | 0.87 | max load, Load, cola |
-| `\numdbLoadCola` | 5,825 | DB reads/s, Load, cola |
+| `\numdbLoadCola` | 5,725 | DB reads/s, Load, cola |
 | `\numtoLoadCH` | 9.6% | timeouts, Load, memento |
 | `\numrhoLoadCH` | 1.70 | max load, Load, memento |
 | `\numdbLoadCH` | 8,273 | DB reads/s, Load, memento |
@@ -73,7 +74,7 @@
 | `\numdbLoadCHBL` | 9,094 | DB reads/s, Load, chbl-e0.25 |
 | `\numtoLoadNoShed` | 11.2% | timeouts, Load, pegasus+upd |
 | `\numrhoLoadNoShed` | 1.47 | max load, Load, pegasus+upd |
-| `\numdbLoadNoShed` | 7,713 | DB reads/s, Load, pegasus+upd |
+| `\numdbLoadNoShed` | 7,721 | DB reads/s, Load, pegasus+upd |
 | `\numtoLoadCHshed` | 0.0% | timeouts, Load, memento+shed |
 | `\numrhoLoadCHshed` | 0.87 | max load, Load, memento+shed |
 | `\numdbLoadCHshed` | 8,020 | DB reads/s, Load, memento+shed |
@@ -85,20 +86,20 @@
 | `\numtrRdCHBLdep` | 1,199 | trace:c34: CH-BL as deployed, stale/1e6 |
 | `\numtrRdCHBL` | 27 | trace:c34: CH-BL local tracking, stale/1e6 |
 | `\numtrRdDCdep` | 10,358 | trace:c34: D-Choices as deployed, stale/1e6 |
-| `\numtrRdColaVsCH` | 0.2% | trace:c34: absolute difference between CoLA's and CH's DB reads |
+| `\numtrRdColaVsCH` | 0.1% | trace:c34: absolute difference between CoLA's and CH's DB reads |
 | `\numtrRdRhoCola` | 0.85 | trace:c34: CoLA max load |
 | `\numtrRdRhoCH` | 1.11 | trace:c34: CH max load |
 | `\numtrWrCHBLdep` | 211 | trace:c7: CH-BL as deployed, stale/1e6 |
 | `\numtrWrCHBL` | 59 | trace:c7: CH-BL local tracking, stale/1e6 |
 | `\numtrWrDCdep` | 16,337 | trace:c7: D-Choices as deployed, stale/1e6 |
 | `\numtrWrColaVsCH` | 0.0% | trace:c7: absolute difference between CoLA's and CH's DB reads |
-| `\numtrWrRhoCola` | 0.46 | trace:c7: CoLA max load |
+| `\numtrWrRhoCola` | 0.45 | trace:c7: CoLA max load |
 | `\numtrWrRhoCH` | 0.47 | trace:c7: CH max load |
-| `\numloadVsLo` | 19 | min % CoLA DB requests below the best coherent baseline, 16k-24k |
+| `\numloadVsLo` | 21 | min % CoLA DB requests below the best coherent baseline, 16k-24k |
 | `\numloadVsHi` | 25 | max % CoLA DB requests below the best coherent baseline, 16k-24k |
 | `\numopsCola` | 2.9 | CoLA cache operations per write, upper bound (deletes + 2 x updates), core |
 | `\numzipfAdvLo` | 6 | min % CoLA DB reads below the best coherent baseline, all Zipf configurations |
-| `\numzipfAdvHi` | 37 | max % CoLA DB reads below the best coherent baseline, all Zipf configurations |
+| `\numzipfAdvHi` | 40 | max % CoLA DB reads below the best coherent baseline, all Zipf configurations |
 | `\numpnnGapMax` | 11 | max p99 ms CoLA above the fastest coherent baseline, all Zipf configurations |
 | `\nummcRuns` | 24 | runs against real memcached |
 | `\nummcReps` | 3 | repetitions per configuration, real memcached |

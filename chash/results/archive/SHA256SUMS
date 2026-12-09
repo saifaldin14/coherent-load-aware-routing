@@ -1,1 +1,2 @@
 dedd888b7811e20aac0c6fb3e7b87aa855c11d6421a76f51b6854119954aabed  chash-paper-20261208.tgz  (baron:/tmp/chash-paper res/ + queue logs, archived 2026-12-08 15:00 EST; verified on baron, rift and locally)
+36d36553d921cda607cbb763be43c8d5f6a23e4a164e60f4a3b0bcdccf2a0c1d  chash-paper-ttl-20261208.tgz  (baron:/tmp/chash-paper res_ttl/ + queue_ttl.log: rerun of the cola and pegasus+upd runs with the TTL fix, archived 2026-12-09 06:35 EST)

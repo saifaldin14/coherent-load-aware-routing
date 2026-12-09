@@ -101,6 +101,8 @@ put("colaVsBestCoh", lower(mean(core, "cola", "db_reads"), bc), "{:.0f}\\%",
     "CoLA DB reads below the best coherent baseline, core")
 pm = coherent(core).groupby("spec").p99_ms.mean()
 put("pnnMinCoh", pm.min() if len(pm) else np.nan, "{:.0f}", f"lowest p99 ms among coherent baselines, core ({pm.idxmin() if len(pm) else ''})")
+put("pnnCoreGap", mean(core, "cola", "p99_ms") - pm.min() if len(pm) else np.nan, "{:.0f}",
+    "p99 ms CoLA pays over the fastest coherent baseline, core")
 for sp, nm in (("pegasus", "Del"), ("pegasus+upd", "Upd")):
     put(f"dbAbl{nm}", mean(core, sp, "db_reads"), "{:,.0f}", f"DB reads/s, core, {sp} (no shedding)")
     put(f"pnnAbl{nm}", mean(core, sp, "p99_ms"), "{:.0f}", f"p99 ms, core, {sp} (no shedding)")

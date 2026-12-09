@@ -57,6 +57,8 @@ script.
     bash scripts/paper_queue_coh.sh     # staleness: routers x invalidation modes x proxies, write ratio, traces, skew, load, c
     bash scripts/paper_queue_cola.sh    # CoLA (with overload shedding) in the same configurations
     bash scripts/paper_queue_shed.sh    # shedding baselines (CH and CH-BL with the same shedding)
+    bash scripts/paper_queue_ttl.sh     # rerun of all CoLA runs (cola, pegasus+upd) with the replica-TTL fix
+    python3 scripts/merge_ttl_rerun.py <res_ttl dir> results/paper   # replaces those rows; old rows go to results/paper/pre_ttl_fix/
 
 Before a campaign, print and review its exact schedule (no cluster contact):
 

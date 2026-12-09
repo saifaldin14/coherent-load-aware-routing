@@ -72,7 +72,7 @@ the best coherent baseline, at up to \numpnnGapMax\,ms of extra p99 latency.
 \centering
 \evalfig[0.92\textwidth]{fig_headline.pdf}
 \caption{Deployed load-aware routers return stale data, and \cola{} is coherent with the fewest database reads (16 servers, 4 proxies, 10\% writes).}
-\Description{Two horizontal bar charts. Left: share of reads that return stale data: CH-BL as deployed 8.7 percent, D-Choices as deployed 30 percent, CH-BL with per-proxy tracking 0.2 percent, consistent hashing with shedding and CoLA none. Right: database reads per second: CoLA lowest at about 4,400.}
+\Description{Two horizontal bar charts. Left: share of reads that return stale data: CH-BL as deployed 8.7 percent, D-Choices as deployed 30 percent, CH-BL with per-proxy tracking 0.2 percent, consistent hashing with shedding and CoLA none. Right: database reads per second: CoLA lowest at about 4,300.}
 \label{fig:headline}
 \end{figure*}
 Most large web services read through a tier of in-memory cache servers that sits beside the
@@ -735,16 +735,16 @@ happens when the tier saturates (RQ5). The emulated tier measures performance tr
 \begin{figure*}[t]
 \centering
 \evalfig[0.9\textwidth]{fig_load.pdf}
-\caption{Database requests and p99 as offered load grows (6\% writes). \cola{} makes the fewest requests; dashed lines are stale schemes.}
-\Description{Two line charts versus offered load 16k to 24k requests per second for seven schemes. Database requests: CoLA lowest at every load, 3.6k to 6.4k; the others between 4.3k and 9.6k. p99: CoLA 18 to 22 ms; D-Choices with tracking and CH with shedding lower.}
+\caption{Database requests and p99 as offered load grows (6\% writes). \cola{}, with or without shedding, makes the fewest requests; dashed lines are stale schemes.}
+\Description{Two line charts versus offered load 16k to 24k requests per second for seven schemes. Database requests: CoLA lowest at every load, 3.6k to 6.3k, tied with CoLA without shedding at 16k; the others between 4.3k and 9.6k. p99: CoLA 18 to 22 ms; D-Choices with tracking and CH with shedding lower.}
 \label{fig:load}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
 \evalfig[0.9\textwidth]{fig_writes.pdf}
-\caption{Database reads and p99 as the write ratio grows (20k req/s). \cola{} reads least at every ratio; dashed lines are stale schemes.}
-\Description{Two line charts versus write ratio 1 to 20 percent for seven schemes. Database reads: CoLA lowest at every ratio, from about 3,000 to 5,300; CH, CH with shedding and CH-BL variants higher. p99: CoLA 17 to 24 ms, CH with shedding 15 to 19 ms, stale CH-BL variants lowest at low write ratios.}
+\caption{Database reads and p99 as the write ratio grows (20k req/s). \cola{}, with or without shedding, reads least at every ratio; dashed lines are stale schemes.}
+\Description{Two line charts versus write ratio 1 to 20 percent for seven schemes. Database reads: CoLA and CoLA without shedding lowest at every ratio, CoLA from about 3,000 to 5,200; CH, CH with shedding and CH-BL variants higher. p99: CoLA 16 to 23 ms, CH with shedding 15 to 19 ms, stale CH-BL variants lowest at low write ratios.}
 \label{fig:writes}
 \end{figure*}
 
@@ -772,12 +772,6 @@ system under test collapsed; such runs are kept and flagged. All raw results are
 checksum, the later runs (all \cola{} and shedding runs) also record their configuration, seed and
 binary hashes, and every number in this section is generated from the archive by a script. The
 experiments were not preregistered.
-
-\paragraph{Evaluated implementation.} The performance runs used a prototype in which in-place
-updates did not reset the replica TTL, which weakens the retirement rule of Table~\ref{tab:life}.
-The corrected prototype resets it. We estimate, but have not measured, that the correction adds at
-most one refill per replica copy per TTL (60\,s), under 0.5\% of \cola{}'s database reads; a local
-smoke test of the corrected prototype again shows no stale read.
 
 \paragraph{Metrics.} Our primary metric is database reads per second; we do not claim savings in
 total resources, since \cola{} adds cache operations. The hit ratio is hits over reads at the
@@ -826,7 +820,7 @@ consistent with the extra compare-and-swap round trips, though we did not isolat
 requests/s (6\% writes; Figure~\ref{fig:load}), \cola{} makes \numloadVsLo--\numloadVsHi\% fewer
 database requests than the best coherent baseline, consistent hashing with shedding at every load.
 
-In the core configuration \cola{} trades about 10\,ms of p99 for about a quarter
+In the core configuration \cola{} trades about \numpnnCoreGap\,ms of p99 for \numcolaVsBestCoh{}
 fewer database reads.
 
 
@@ -865,7 +859,7 @@ adding shedding did, for \cola{} as for CH.
 \centering
 \evalfig[0.85\columnwidth]{fig_saturation.pdf}
 \caption{Cache timeouts per 100 reads under saturation. Replication alone does not reduce them, and shedding does.}
-\Description{Bar chart of cache timeouts per 100 reads. At alpha 1.2: CH 23, CoLA without shedding 33, CoLA 4. At 24k requests per second: CH 10, CoLA without shedding 11, CoLA 0.1.}
+\Description{Bar chart of cache timeouts per 100 reads. At alpha 1.2: CH 23, CoLA without shedding 32, CoLA 4.5. At 24k requests per second: CH 10, CoLA without shedding 11, CoLA 0.1.}
 \label{fig:saturation}
 \end{figure}
 

@@ -1,0 +1,13 @@
+exp,spec,workload,alpha,rate,read,n,proxies,event,rep,spread_share,updates_per_write,key_bypass_share,update_conflicts_per_s,coalesced_per_s,pk_N,pk_D,pk_U,pk_R
+main,pegasus+upd,zipf,0.99,16000,0.94,16,4,none,0,0,0.641387,0,47.2451,0,0,0,0,0
+main,pegasus+upd,zipf,0.99,20000,0.94,16,4,none,0,0,0.587836,0,103.668,0,0,0,0,0
+main,pegasus+upd,zipf,0.99,24000,0.94,16,4,none,0,0,0.609341,0,239.722,0,0,0,0,0
+main,pegasus+upd,zipf,0.99,16000,0.94,16,4,none,1,0,0.539613,0,39.5542,0,0,0,0,0
+main,pegasus+upd,zipf,0.99,20000,0.94,16,4,none,1,0,0.474107,0,78.1018,0,0,0,0,0
+main,pegasus+upd,zipf,0.99,24000,0.94,16,4,none,1,0,0.215068,0,25.262,0,0,0,0,0
+main,cola,zipf,0.99,16000,0.94,16,4,none,0,0,0.562515,0,41.5316,0,0,0,0,0
+main,cola,zipf,0.99,20000,0.94,16,4,none,0,0,0.51462,0,83.825,0,0,0,0,0
+main,cola,zipf,0.99,24000,0.94,16,4,none,0,0,0.74919,0,201.37,0,0,0,0,0
+main,cola,zipf,0.99,16000,0.94,16,4,none,1,0,0.544327,0,42.3569,0,0,0,0,0
+main,cola,zipf,0.99,20000,0.94,16,4,none,1,0,0.631686,0,105.924,0,0,0,0,0
+main,cola,zipf,0.99,24000,0.94,16,4,none,1,0,0.630704,0,172.681,0,0,0,0,0
