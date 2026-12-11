@@ -1016,6 +1016,43 @@ func (c *ctl) stats() string {
 	return "J " + string(b)
 }
 
+// planDump lists the current plan for diagnosis: each hot key's servers, its
+// read share per server, its estimated writes/s, whether its writes update
+// copies in place, and each server's measured load.
+func (c *ctl) planDump() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	type entry struct {
+		H       string    `json:"h"`
+		Servers []int     `json:"s"`
+		Reads   []float64 `json:"r"`
+		Writes  float64   `json:"w"`
+		Upd     bool      `json:"upd"`
+	}
+	out := struct {
+		Plan  []entry            `json:"plan"`
+		Load  map[string]float64 `json:"load"`
+		Gets  map[string]float64 `json:"gets"`
+		Theta map[string]float32 `json:"theta"`
+	}{Load: map[string]float64{}, Gets: map[string]float64{}, Theta: map[string]float32{}}
+	for h, a := range c.plan {
+		w := 0.0
+		if ks := c.keys[h]; ks != nil {
+			w = ks.writes
+		}
+		out.Plan = append(out.Plan, entry{H: strconv.FormatUint(h, 10), Servers: a.Servers, Reads: a.Reads, Writes: w, Upd: c.upd[h]})
+	}
+	for s, l := range c.load {
+		out.Load[strconv.Itoa(s)] = math.Round(l)
+		out.Gets[strconv.Itoa(s)] = math.Round(c.gets[s])
+	}
+	for s, t := range c.theta {
+		out.Theta[strconv.Itoa(s)] = t
+	}
+	b, _ := json.Marshal(out)
+	return "J " + string(b)
+}
+
 func (c *ctl) setParam(kv string) error {
 	k, v, ok := strings.Cut(kv, "=")
 	if !ok {
@@ -1126,6 +1163,8 @@ func (c *ctl) handleAdmin(conn net.Conn) {
 			c.mu.Unlock()
 		case f[0] == "STATS":
 			resp = c.stats()
+		case f[0] == "PLANDUMP":
+			resp = c.planDump()
 		default:
 			resp = "E unknown command"
 		}

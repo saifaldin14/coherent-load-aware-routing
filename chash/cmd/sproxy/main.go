@@ -432,22 +432,11 @@ func (p *sproxy) cacheDelete(id int, key string) error {
 		return p.withConnT(p.poolFor(id), 10*p.cacheTimeout, func(c *proto.Conn) error { return mc.Delete(c, key) })
 	}
 	err := del()
-	if err == nil {
-		return nil
-	}
-	// Keep trying in the background so the old copy goes away, backing off
-	// (0.2 s, 0.4 s, ... 12.8 s) so retries do not add to an overload.
-	go func() {
-		for i := 0; i < 7; i++ {
-			time.Sleep(200 * time.Millisecond << i)
-			p.mu.RLock()
-			gone := id >= maxServers || !p.inView[id]
-			p.mu.RUnlock()
-			if gone || del() == nil {
-				return
-			}
-		}
-	}()
+	// No background retries: the write that needed this delete is reported as
+	// failed and never acknowledged, so the copy is not stale with respect to
+	// any acknowledged write, and the next acknowledged write of the key
+	// removes it. Retries would only queue more deletes on a server that is
+	// already behind (a server still executes a delete whose client gave up).
 	return err
 }
 
