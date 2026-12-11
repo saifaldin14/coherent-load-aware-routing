@@ -5,7 +5,7 @@
 #   setsid -f bash paper_queue_v2_all.sh > /tmp/chash-paper/queue_v2.log 2>&1 < /dev/null
 set -u
 cd ~/chash-mh
-export BIN=${BIN:-~/chash-mh/bin6}
+export BIN=${BIN:-~/chash-mh/bin7}
 export OUT=${OUT:-/tmp/chash-paper/res_v2}
 H=~/chash-mh/paper_cluster.sh
 V=192.168.42.103; E=192.168.42.102; C=192.168.42.104

@@ -423,21 +423,23 @@ func (p *sproxy) cacheFill(pl *pool, id int, key string, val []byte, cas uint64,
 // crashed server restarts empty).
 func (p *sproxy) cacheDelete(id int, key string) error {
 	p.c.invalidations.Add(1)
+	// Cache servers never reject deletes, they queue them, so a delete waits
+	// up to 10 cache timeouts for its reply instead of being retried after
+	// one: a busy server's queue is longer than the read timeout, and each
+	// premature retry would add another queued delete.
 	del := func() error {
 		p.count(id)
-		return p.withConn(p.poolFor(id), func(c *proto.Conn) error { return mc.Delete(c, key) })
+		return p.withConnT(p.poolFor(id), 10*p.cacheTimeout, func(c *proto.Conn) error { return mc.Delete(c, key) })
 	}
-	var err error
-	for attempt := 0; attempt < 2; attempt++ {
-		if err = del(); err == nil {
-			return nil
-		}
+	err := del()
+	if err == nil {
+		return nil
 	}
 	// Keep trying in the background so the old copy goes away, backing off
-	// (0.1 s, 0.2 s, ... 6.4 s) so retries do not add to an overload.
+	// (0.2 s, 0.4 s, ... 12.8 s) so retries do not add to an overload.
 	go func() {
 		for i := 0; i < 7; i++ {
-			time.Sleep(100 * time.Millisecond << i)
+			time.Sleep(200 * time.Millisecond << i)
 			p.mu.RLock()
 			gone := id >= maxServers || !p.inView[id]
 			p.mu.RUnlock()
