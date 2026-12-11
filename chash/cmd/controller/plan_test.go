@@ -56,3 +56,32 @@ func TestQuietPeriodAfterReset(t *testing.T) {
 		t.Fatalf("restarted controller issued version %d <= %d", p3.Ver, p2.Ver)
 	}
 }
+
+// TestUpdateKeysLimitsWriteRate checks CoLA's per-key choice: hot keys with
+// at most upd_wmax writes/s are updated in place, hotter-written keys are
+// invalidated, and other modes keep updating every written hot key.
+func TestUpdateKeysLimitsWriteRate(t *testing.T) {
+	hot := []policy.HotKey{{H: 1, Writes: 0}, {H: 2, Writes: 5}, {H: 3, Writes: 10}, {H: 4, Writes: 50}}
+	got := updateKeys("cola", hot, 10)
+	if got[1] || !got[2] || !got[3] || got[4] {
+		t.Fatalf("cola, wmax 10: %v, want keys 2 and 3", got)
+	}
+	if got := updateKeys("cola", hot, 0); !got[4] || got[1] {
+		t.Fatalf("cola, no limit: %v, want every written key", got)
+	}
+	if got := updateKeys("sel2", hot, 10); !got[4] {
+		t.Fatalf("other modes are unchanged: %v", got)
+	}
+}
+
+// TestSheddingThreshold checks that the threshold rises under persistent
+// overload and decays once the load is clearly below the cap.
+func TestSheddingThreshold(t *testing.T) {
+	const mu, capL = 2000.0, 1800.0
+	if got := nextTheta("cola", 2000, capL, 3, 0, mu); got <= 0 {
+		t.Fatalf("persistent overload: threshold %v, want it to rise", got)
+	}
+	if got := nextTheta("cola", 1500, capL, 0, 10, mu); got >= 10 {
+		t.Fatalf("below the cap: threshold %v, want it to decay", got)
+	}
+}

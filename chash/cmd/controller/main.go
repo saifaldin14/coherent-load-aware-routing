@@ -77,6 +77,12 @@ type ctl struct {
 	// such copy has expired (replicaTTL + planGrace), replicas are published
 	// write-only. MODE ... cold=1 clears it when every cache was just emptied.
 	quietUntil time.Time
+	// updWmax: in CoLA, a hot key is updated in place only while it has at
+	// most updWmax writes/s; more frequently written keys are invalidated.
+	// An in-place update costs two sequential round trips per copy and
+	// conflicts with concurrent writers of the same key, so for keys written
+	// this often it adds load where a delete would not. 0 disables the limit.
+	updWmax float64
 	// allUntil: for planGrace after a start or reset, plans tell writers to
 	// maintain every server, because proxies that have not yet received the
 	// new plan may still read replicas of the forgotten plan.
@@ -463,11 +469,7 @@ func (c *ctl) step() {
 	// In-place updates cover the same hot set (64 keys per server) in every
 	// mode that uses them, including the strengthened Pegasus baseline.
 	if v2(mode) || mode == "updonly" || mode == "pegasus-upd" || mode == "cola" {
-		for _, k := range hot {
-			if k.Writes > 0 {
-				c.upd[k.H] = true
-			}
-		}
+		c.upd = updateKeys(mode, hot, c.updWmax)
 	}
 	if mode == "pegasus" || mode == "pegasus-upd" || mode == "cola" {
 		// Pegasus replicates the n log n hottest keys.
@@ -728,20 +730,7 @@ func (c *ctl) step() {
 					continue
 				}
 			}
-			switch {
-			case L > capL && (c.over[s] >= 3 || t > 0):
-				// CoLA (and the shedding baselines) let shedding reach the hottest
-				// keys when nothing else relieves the server.
-				thetaMax := 1e4
-				if mode == "cola" || mode == "shedonly" {
-					thetaMax = 1e9
-				}
-				t = float32(math.Min(math.Max(float64(t)*1.3, theta0), thetaMax))
-			case L < capL-0.05*o.Mu:
-				if t *= 0.8; t < theta0/2 {
-					t = 0
-				}
-			}
+			t = nextTheta(mode, L, capL, c.over[s], t, o.Mu)
 			c.theta[s] = t
 		}
 	}
@@ -856,6 +845,44 @@ func (c *ctl) wirePlanLocked(now time.Time) wirePlan {
 		}
 	}
 	return wp
+}
+
+// nextTheta is one step of a server's shedding threshold. It rises (x1.3)
+// after the server's load L has stayed above capL for 3 periods, and decays
+// once the load is clearly below the cap. (Holding the threshold when the
+// excess exceeds the reads still served was tried and raised timeouts at
+// alpha = 1.2 from 4% to 24%, so the threshold rises whenever overload persists.)
+func nextTheta(mode string, L, capL float64, over int, t float32, mu float64) float32 {
+	const theta0 = 1.0
+	switch {
+	case L > capL && (over >= 3 || t > 0):
+		// CoLA (and the shedding baselines) let shedding reach the hottest
+		// keys when nothing else relieves the server.
+		thetaMax := 1e4
+		if mode == "cola" || mode == "shedonly" {
+			thetaMax = 1e9
+		}
+		t = float32(math.Min(math.Max(float64(t)*1.3, theta0), thetaMax))
+	case L < capL-0.05*mu:
+		if t *= 0.8; t < theta0/2 {
+			t = 0
+		}
+	}
+	return t
+}
+
+// updateKeys picks the hot keys whose writes update copies in place. In
+// CoLA's modes a key qualifies only while it has at most wmax writes/s (wmax
+// <= 0: no limit); more frequently written keys are invalidated instead.
+func updateKeys(mode string, hot []policy.HotKey, wmax float64) map[uint64]bool {
+	limit := (mode == "pegasus-upd" || mode == "cola") && wmax > 0
+	out := map[uint64]bool{}
+	for _, k := range hot {
+		if k.Writes > 0 && (!limit || k.Writes <= wmax) {
+			out[k.H] = true
+		}
+	}
+	return out
 }
 
 // v2 reports whether mode uses the write-aware design (sel2, sel3).
@@ -1013,6 +1040,8 @@ func (c *ctl) setParam(kv string) error {
 		c.admK = x
 	case "fill_time":
 		c.fillTime = x
+	case "upd_wmax":
+		c.updWmax = x
 	case "cold":
 		if x != 0 {
 			c.quietUntil = time.Time{}
@@ -1119,8 +1148,9 @@ func main() {
 	width := flag.Int("sketch-width", 1<<18, "count-min sketch width (must match proxies)")
 	ratesEvery := flag.Int("rates-every", 5, "push the merged sketch every this many periods")
 	replicaTTL := flag.Duration("replica-ttl", 60*time.Second, "TTL of replica copies (proxies' replica_ttl)")
+	updWmax := flag.Float64("upd-wmax", 0, "CoLA: update a hot key in place only while it has at most this many writes/s (0: no limit)")
 	flag.Parse()
-	c := &ctl{mode: "off", membershipAddr: *membership, admK: 1, fillTime: 0.006, period: *period, tau: *tau, width: *width, ratesEvery: *ratesEvery, replicaTTL: *replicaTTL,
+	c := &ctl{mode: "off", membershipAddr: *membership, admK: 1, fillTime: 0.006, period: *period, tau: *tau, width: *width, ratesEvery: *ratesEvery, replicaTTL: *replicaTTL, updWmax: *updWmax,
 		o: policy.Online{Mu: *mu, Target: *target, ShedCap: *shedCap, Timeout: timeout.Seconds()}}
 	c.resetLocked()
 	if *proxies != "" {
