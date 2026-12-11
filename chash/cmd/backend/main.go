@@ -8,6 +8,10 @@
 // Values carry a version in their first 8 bytes (little endian). A write
 // stores max(current, new) version, so the database always holds the newest
 // acknowledged write and clients can detect stale cache reads.
+//
+// With VERSIONING assign the store instead orders writes itself: each write
+// of a key gets the next version in commit order, which is written into the
+// value's prefix and returned in the reply ("O <ver>").
 package main
 
 import (
@@ -64,6 +68,15 @@ func (v *versions) put(k string, ver uint64) {
 	sh.mu.Unlock()
 }
 
+// next assigns the key's next version (commit order) and returns it.
+func (v *versions) next(k string) uint64 {
+	sh := &v.shards[v.shard(k)]
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+	sh.m[k]++
+	return sh.m[k]
+}
+
 func (v *versions) reset() {
 	for i := range v.shards {
 		v.shards[i].mu.Lock()
@@ -100,6 +113,8 @@ type backend struct {
 	vers *versions
 	pg   *pgxpool.Pool
 	pgQ  atomic.Int64 // requests waiting for or holding a PostgreSQL connection
+	// assign: the store assigns versions in commit order (VERSIONING assign).
+	assign atomic.Bool
 }
 
 // value builds an n-byte value whose first 8 bytes hold ver.
@@ -138,6 +153,17 @@ func (b *backend) pgSet(key string, val []byte) error {
 		"INSERT INTO kv(k, ver, v) VALUES($1, $2, $3) ON CONFLICT (k) DO UPDATE SET ver=EXCLUDED.ver, v=EXCLUDED.v WHERE kv.ver < EXCLUDED.ver",
 		key, int64(Version(val)), val)
 	return err
+}
+
+// pgSetAssign stores val under the next version of key and returns it.
+func (b *backend) pgSetAssign(key string, val []byte) (uint64, error) {
+	b.pgQ.Add(1)
+	defer b.pgQ.Add(-1)
+	var ver int64
+	err := b.pg.QueryRow(context.Background(),
+		"INSERT INTO kv(k, ver, v) VALUES($1, 1, $2) ON CONFLICT (k) DO UPDATE SET ver=kv.ver+1, v=EXCLUDED.v RETURNING ver",
+		key, val).Scan(&ver)
+	return uint64(ver), err
 }
 
 func (b *backend) workVT() {
@@ -212,17 +238,36 @@ func (b *backend) handle(c net.Conn) {
 			if err == nil {
 				b.requests.Add(1)
 				b.sets.Add(1)
+				assign := b.assign.Load()
+				var ver uint64
 				if b.pg != nil {
-					if perr := b.pgSet(f[1], buf); perr != nil {
+					var perr error
+					if assign {
+						ver, perr = b.pgSetAssign(f[1], buf)
+					} else {
+						perr = b.pgSet(f[1], buf)
+					}
+					if perr != nil {
 						err = pc.WriteLine("E " + perr.Error())
 						break
 					}
 				} else {
 					b.work()
-					b.vers.put(f[1], Version(buf))
+					if assign {
+						ver = b.vers.next(f[1])
+					} else {
+						b.vers.put(f[1], Version(buf))
+					}
 				}
-				err = pc.WriteLine("O")
+				if assign {
+					err = pc.WriteLine("O " + strconv.FormatUint(ver, 10))
+				} else {
+					err = pc.WriteLine("O")
+				}
 			}
+		case len(f) == 2 && f[0] == "VERSIONING": // VERSIONING assign|client
+			b.assign.Store(f[1] == "assign")
+			err = pc.WriteLine("O")
 		case len(f) == 1 && f[0] == "RESETVERSIONS":
 			b.vers.reset()
 			err = pc.WriteLine("O")
@@ -236,7 +281,7 @@ func (b *backend) handle(c net.Conn) {
 			if b.pg != nil {
 				m["waiting"] = max(0, b.pgQ.Load()-int64(b.pg.Config().MaxConns))
 			}
-			js, _ := json.Marshal(m)
+			js, _ := json.Marshal(proto.AddResource(m))
 			err = pc.WriteLine("J " + string(js))
 		case len(f) == 2 && f[0] == "CONC":
 			n, cerr := strconv.Atoi(f[1])

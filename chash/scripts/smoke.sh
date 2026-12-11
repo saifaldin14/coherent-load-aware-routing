@@ -5,6 +5,7 @@
 # Expect: CH-BL as deployed reports stale reads; the others report 0.
 #   bash scripts/smoke.sh            # results in /tmp/chash-smoke
 #   MEMCACHED=1 KEYS=1000000 bash scripts/smoke.sh   # against real memcached (needs >= 8 MB per server)
+#   BENCH_ARGS='-db-versions assign' bash scripts/smoke.sh   # the store orders writes (commit order)
 set -eu
 cd "$(dirname "$0")/.."
 BIN=/tmp/chbin
@@ -21,7 +22,8 @@ sleep 3
 "$BIN/bench" -exp smoke -out "$OUT" -sizes data/value_sizes_cluster34.txt \
   -proxies 127.0.0.1:9000,127.0.0.1:9010 -proxy-admins 127.0.0.1:9001,127.0.0.1:9011 \
   -keys ${KEYS:-100000} -ns 8 -cache-svc 500us -workers 128 -warm 10 -dur 10 -tau 10 \
-  -specs chbl-e0.25+naive,chbl-e0.25,memento,cola -alphas 0.99 -reads 0.9 -rates ${RATES:-3000} -reps ${REPS:-1}
+  -specs chbl-e0.25+naive,chbl-e0.25,memento,cola -alphas 0.99 -reads 0.9 -rates ${RATES:-3000} -reps ${REPS:-1} \
+  ${BENCH_ARGS:-}
 python3 - "$OUT/smoke_summary.csv" <<'PY'
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1])))

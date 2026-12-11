@@ -71,7 +71,12 @@ type ctl struct {
 	// addedAt records when a server joined a key's replica set. A new replica
 	// is published write-only (in Retired) for planGrace before readers may
 	// use it, so that every proxy invalidates it before any proxy fills it.
-	addedAt        map[uint64]map[int]time.Time
+	addedAt map[uint64]map[int]time.Time
+	// quietUntil: after a start or a reset the controller has forgotten which
+	// servers may still hold replica copies (the retired sets). Until every
+	// such copy has expired (replicaTTL + planGrace), replicas are published
+	// write-only. MODE ... cold=1 clears it when every cache was just emptied.
+	quietUntil     time.Time
 	theta          map[int]float32
 	over           map[int]int // consecutive periods above the shedding cap
 	under          map[int]int // consecutive periods below the release level
@@ -105,6 +110,7 @@ func (c *ctl) resetLocked() {
 	c.tailAge, c.adm = map[int]float64{}, map[int]float32{}
 	c.pkChoice, c.pkMix = map[uint64]policy.Choice{}, map[string]int{}
 	c.tick, c.lastCost, c.adopted = 0, 0, 0
+	c.quietUntil = time.Now().Add(c.replicaTTL + planGrace)
 }
 
 // ------------------------------------------------------------ membership
@@ -756,17 +762,55 @@ func (c *ctl) step() {
 		}
 	}
 
-	c.ver++
+	wp := c.wirePlanLocked(now)
+	planJSON, _ := json.Marshal(wp)
+	var ratesBin []byte
+	if (shed || admit) && c.tick%c.ratesEvery == 0 {
+		ratesBin = c.rates.Encode()
+	}
+	c.tick++
+	c.mu.Unlock()
+
+	for _, a := range proxies {
+		wg.Add(1)
+		go func(a string) {
+			defer wg.Done()
+			if ratesBin != nil {
+				if err := push(a, "RATES", ratesBin); err != nil {
+					log.Printf("rates %s: %v", a, err)
+				}
+			}
+			if err := push(a, "PLAN", planJSON); err != nil {
+				log.Printf("plan %s: %v", a, err)
+			}
+		}(a)
+	}
+	wg.Wait()
+}
+
+// wirePlanLocked builds the next plan for the proxies and advances its
+// version. A replica is published write-only (in Retired) while it is new
+// (planGrace) and during the quiet period after a start or reset, so every
+// writer maintains it before any reader may fill it.
+func (c *ctl) wirePlanLocked(now time.Time) wirePlan {
+	// Versions follow the wall clock (ms) and grow by at least one per plan,
+	// so a restarted controller (whose clock has moved on) never reuses one.
+	c.ver = max(c.ver+1, int(time.Now().UnixMilli()))
 	wp := wirePlan{Ver: c.ver, Hot: map[string]wireHot{}, Retired: map[string][]int{}, Theta: map[string]float32{}}
 	for h, a := range c.plan {
 		hs := strconv.FormatUint(h, 10)
 		if len(a.Reads) != len(a.Servers) {
+			if now.Before(c.quietUntil) && len(a.Servers) > 1 {
+				wp.Hot[hs] = wireHot{S: a.Servers[:1], W: []float64{1}}
+				wp.Retired[hs] = append(wp.Retired[hs], a.Servers[1:]...)
+				continue
+			}
 			wp.Hot[hs] = wireHot{S: a.Servers, W: a.Reads}
 			continue
 		}
 		wh := wireHot{S: []int{a.Servers[0]}, W: []float64{a.Reads[0]}}
 		for i, s := range a.Servers[1:] {
-			if t, ok := c.addedAt[h][s]; ok && now.Sub(t) < planGrace {
+			if t, ok := c.addedAt[h][s]; (ok && now.Sub(t) < planGrace) || now.Before(c.quietUntil) {
 				wp.Retired[hs] = append(wp.Retired[hs], s) // write-only until readable
 				continue
 			}
@@ -805,29 +849,7 @@ func (c *ctl) step() {
 			wp.NoFill = append(wp.NoFill, s)
 		}
 	}
-	planJSON, _ := json.Marshal(wp)
-	var ratesBin []byte
-	if (shed || admit) && c.tick%c.ratesEvery == 0 {
-		ratesBin = c.rates.Encode()
-	}
-	c.tick++
-	c.mu.Unlock()
-
-	for _, a := range proxies {
-		wg.Add(1)
-		go func(a string) {
-			defer wg.Done()
-			if ratesBin != nil {
-				if err := push(a, "RATES", ratesBin); err != nil {
-					log.Printf("rates %s: %v", a, err)
-				}
-			}
-			if err := push(a, "PLAN", planJSON); err != nil {
-				log.Printf("plan %s: %v", a, err)
-			}
-		}(a)
-	}
-	wg.Wait()
+	return wp
 }
 
 // v2 reports whether mode uses the write-aware design (sel2, sel3).
@@ -957,7 +979,7 @@ func (c *ctl) stats() string {
 		"pk_mix":      c.pkMix,
 		"update_keys": len(c.upd), "bypass_keys": len(c.byp), "nofill_servers": countTrue(c.nofill),
 	}
-	b, _ := json.Marshal(m)
+	b, _ := json.Marshal(proto.AddResource(m))
 	return "J " + string(b)
 }
 
@@ -985,6 +1007,10 @@ func (c *ctl) setParam(kv string) error {
 		c.admK = x
 	case "fill_time":
 		c.fillTime = x
+	case "cold":
+		if x != 0 {
+			c.quietUntil = time.Time{}
+		}
 	case "period":
 		d, err := time.ParseDuration(v)
 		if err != nil {

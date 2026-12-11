@@ -48,6 +48,11 @@ type server struct {
 	rejected atomic.Int64
 	svc      time.Duration
 	nextFree time.Time
+	// opCost scales svc per operation (OPCOST admin command); empty means
+	// every operation costs svc. Keys: mg, ms, md (delete of a present key),
+	// md_absent (delete of a missing key).
+	opCost   map[string]float64
+	opCostOn atomic.Bool
 }
 
 // serveTime blocks for the request's queueing delay plus service time. With
@@ -55,7 +60,7 @@ type server struct {
 // the bound is rejected at once and consumes no service time: it models a
 // server that sheds work its clients have already given up on, so overload
 // does not leave an ever-growing backlog behind.
-func (s *server) serveTime(mayReject bool) bool {
+func (s *server) serveTime(mayReject bool, op string) bool {
 	s.svcMu.Lock()
 	if s.svc <= 0 {
 		s.svcMu.Unlock()
@@ -71,7 +76,11 @@ func (s *server) serveTime(mayReject bool) bool {
 		s.rejected.Add(1)
 		return false
 	}
-	finish := start.Add(s.svc)
+	cost := s.svc
+	if m, ok := s.opCost[op]; ok {
+		cost = time.Duration(float64(s.svc) * m)
+	}
+	finish := start.Add(cost)
 	s.nextFree = finish
 	s.svcMu.Unlock()
 	time.Sleep(time.Until(finish))
@@ -106,8 +115,15 @@ func (s *server) handleData(c net.Conn) {
 		f := strings.Fields(line)
 		s.ops.Add(1)
 		meta := len(f) > 0 && len(f[0]) == 2 && f[0][0] == 'm'
+		op := ""
+		if meta {
+			op = f[0]
+			if op == "md" && len(f) >= 2 && s.opCostOn.Load() && !s.cache.Has(f[1]) {
+				op = "md_absent"
+			}
+		}
 		// Deletes are never rejected: a lost invalidation would leave a stale copy.
-		if !s.serveTime(meta && f[0] != "md") {
+		if !s.serveTime(meta && f[0] != "md", op) {
 			if f[0] == "ms" && len(f) >= 3 {
 				n, _ := strconv.Atoi(f[2])
 				if buf, err = pc.ReadPayload(n+2, buf); err != nil {
@@ -186,7 +202,7 @@ func (s *server) stats() string {
 		"inflight": s.inflight.Load(), "max_queue": s.maxQ.Swap(s.inflight.Load()),
 		"items": items, "bytes": used, "capacity": capB, "tail_age": s.cache.TailAge(), "crashed": s.crashed.Load(),
 	}
-	b, _ := json.Marshal(m)
+	b, _ := json.Marshal(proto.AddResource(m))
 	return "J " + string(b)
 }
 
@@ -230,6 +246,23 @@ func (s *server) handleAdmin(c net.Conn) {
 			s.svc = time.Duration(us) * time.Microsecond
 			s.nextFree = time.Time{}
 			s.svcMu.Unlock()
+		case f[0] == "OPCOST": // OPCOST [op=multiplier ...]; no arguments resets
+			costs := map[string]float64{}
+			for _, kv := range f[1:] {
+				k, v, _ := strings.Cut(kv, "=")
+				x, err := strconv.ParseFloat(v, 64)
+				if err != nil || x < 0 {
+					resp = "E bad OPCOST " + kv
+					break
+				}
+				costs[k] = x
+			}
+			if resp == "O" {
+				s.svcMu.Lock()
+				s.opCost = costs
+				s.opCostOn.Store(len(costs) > 0)
+				s.svcMu.Unlock()
+			}
 		case f[0] == "MAXQ" && len(f) == 2:
 			us, _ := strconv.Atoi(f[1])
 			s.svcMu.Lock()

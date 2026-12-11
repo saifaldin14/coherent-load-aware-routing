@@ -270,7 +270,7 @@ type counters struct {
 	invalidations, invalidationErrors, replicaReads, planned atomic.Int64
 	busy, leaseGiveUp, keyBypass, updates, updateConflicts   atomic.Int64
 	spreadReads                                              atomic.Int64
-	admRejected, coalesced                                   atomic.Int64
+	admRejected, coalesced, writeFailures                    atomic.Int64
 }
 
 type sproxy struct {
@@ -305,6 +305,7 @@ type sproxy struct {
 	// the home server and writes invalidate every member, since replicas
 	// added by newer plans are unknown.
 	planAt    atomic.Int64
+	planMu    sync.Mutex // serialises plan installation (version check and store)
 	planGrace time.Duration
 	// Test hooks (protocol checker): in-memory connections, fills in the
 	// reader's goroutine, and a callback after the database commit.
@@ -443,6 +444,31 @@ func (p *sproxy) cacheDelete(id int, key string) error {
 		}
 	}()
 	return err
+}
+
+// backendWrite sends a write to the backing store and returns its reply line.
+func (p *sproxy) backendWrite(line string, payload []byte) (string, error) {
+	p.c.backendCalls.Add(1)
+	c, err := p.backend.get(time.Second)
+	if err != nil {
+		return "", err
+	}
+	_ = c.C.SetDeadline(time.Now().Add(p.backendTimeout))
+	c.W.WriteString(line)
+	c.W.Write(payload)
+	var resp string
+	if err = c.Flush(); err == nil {
+		if resp, err = c.ReadLine(); err == nil {
+			if len(resp) > 0 && resp[0] == 'E' {
+				err = fmt.Errorf("backend: %s", resp)
+			} else {
+				p.backend.put(c)
+				return resp, nil
+			}
+		}
+	}
+	c.Close()
+	return "", err
 }
 
 func (p *sproxy) backendCall(line string, payload []byte, dst []byte) ([]byte, error) {
@@ -599,10 +625,29 @@ func (p *sproxy) route(h uint64, rng *rand.Rand) (int, *hotKey) {
 	return r.Lookup(h), nil
 }
 
-// planStale reports whether the current plan is older than planGrace.
+// installPlan adopts pl unless it is not newer than the current plan: a
+// delayed or duplicated older plan must neither replace a newer one nor
+// refresh the time the proxy last heard from the controller.
+func (p *sproxy) installPlan(pl *Plan) bool {
+	p.planMu.Lock()
+	defer p.planMu.Unlock()
+	if cur := p.plan.Load(); cur != nil && pl.Ver <= cur.Ver {
+		return false
+	}
+	p.plan.Store(pl)
+	p.planAt.Store(time.Now().UnixNano())
+	return true
+}
+
+// planStale reports whether the proxy has no plan it may trust: none received
+// yet (for example after a restart) or one older than planGrace. Either way
+// it does not know the replica sets other proxies may read from.
 func (p *sproxy) planStale() bool {
+	if p.planGrace <= 0 {
+		return false
+	}
 	at := p.planAt.Load()
-	return at != 0 && p.planGrace > 0 && time.Since(time.Unix(0, at)) > p.planGrace
+	return at == 0 || time.Since(time.Unix(0, at)) > p.planGrace
 }
 
 // copies lists every server that may hold key h (for invalidation).
@@ -805,8 +850,17 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 	p.cms.Add(h)
 	p.topk.Offer(h, true, p.cms.Estimate(h))
 	p.c.sets.Add(1)
-	if _, err := p.backendCall(line, payload, nil); err != nil {
+	resp, err := p.backendWrite(line, payload)
+	if err != nil {
 		return err
+	}
+	// A store that orders writes itself returns the version it assigned
+	// ("O <ver>"); the payload carries it from here on, so in-place updates
+	// compare and install the store's version.
+	if v, ok := strings.CutPrefix(resp, "O "); ok && len(payload) >= 8 {
+		if ver, perr := strconv.ParseUint(strings.TrimSpace(v), 10, 64); perr == nil {
+			binary.LittleEndian.PutUint64(payload, ver)
+		}
 	}
 	if p.onCommit != nil {
 		p.onCommit()
@@ -846,6 +900,10 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 			upd[s] = true
 		}
 	}
+	// failed records a copy that may still hold an older version: its server
+	// stays in the view but neither the update nor the delete succeeded. Such
+	// a write is reported as failed, so it is never acknowledged.
+	var failed atomic.Bool
 	var wg sync.WaitGroup
 	for _, s := range cs {
 		wg.Add(1)
@@ -878,12 +936,26 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 			}
 			if p.cacheDelete(s, key) != nil {
 				p.c.invalidationErrors.Add(1)
+				p.mu.RLock()
+				gone := s >= maxServers || !p.inView[s]
+				p.mu.RUnlock()
+				if !gone {
+					failed.Store(true)
+				}
 			}
 		})
 	}
 	wg.Wait()
+	if failed.Load() {
+		p.c.writeFailures.Add(1)
+		return errInvalidation
+	}
 	return nil
 }
+
+// errInvalidation reports a committed write whose cache maintenance did not
+// finish, so it must not be acknowledged (some copy may still be old).
+var errInvalidation = errors.New("write committed but cache maintenance failed; not acknowledged")
 
 var errPlaceholder = errors.New("update: lease placeholder")
 
@@ -1057,11 +1129,20 @@ func (p *sproxy) handleClient(conn net.Conn) {
 			if buf, err = pc.ReadPayload(n, buf); err != nil {
 				return
 			}
+			var before uint64
+			if len(buf) >= 8 {
+				before = binary.LittleEndian.Uint64(buf)
+			}
 			if werr := p.write(f[1], line+"\n", buf); werr != nil {
 				err = pc.WriteLine("E " + werr.Error())
 				break
 			}
-			err = pc.WriteLine("O")
+			if len(buf) >= 8 && binary.LittleEndian.Uint64(buf) != before {
+				// The store assigned the version: tell the client which one.
+				err = pc.WriteLine("O " + strconv.FormatUint(binary.LittleEndian.Uint64(buf), 10))
+			} else {
+				err = pc.WriteLine("O")
+			}
 		default:
 			err = pc.WriteLine("E bad request")
 		}
@@ -1265,7 +1346,7 @@ func (p *sproxy) resetStats() {
 	for _, x := range []*atomic.Int64{&c.gets, &c.sets, &c.hits, &c.misses, &c.backendCalls, &c.cacheErrors,
 		&c.bypass, &c.failover, &c.gutterOps, &c.leaseOther, &c.fillsRejected, &c.invalidations,
 		&c.invalidationErrors, &c.replicaReads, &c.planned, &c.busy, &c.leaseGiveUp,
-		&c.keyBypass, &c.updates, &c.updateConflicts, &c.admRejected, &c.coalesced, &c.spreadReads} {
+		&c.keyBypass, &c.updates, &c.updateConflicts, &c.admRejected, &c.coalesced, &c.spreadReads, &c.writeFailures} {
 		x.Store(0)
 	}
 }
@@ -1282,7 +1363,7 @@ func (p *sproxy) stats() string {
 		"invalidation_errors": c.invalidationErrors.Load(), "replica_reads": c.replicaReads.Load(),
 		"planned_reads": c.planned.Load(), "busy": c.busy.Load(), "lease_give_up": c.leaseGiveUp.Load(),
 		"key_bypass": c.keyBypass.Load(), "updates": c.updates.Load(), "update_conflicts": c.updateConflicts.Load(),
-		"adm_rejected": c.admRejected.Load(), "coalesced": c.coalesced.Load(), "spread_reads": c.spreadReads.Load(), "members": p.members,
+		"adm_rejected": c.admRejected.Load(), "coalesced": c.coalesced.Load(), "spread_reads": c.spreadReads.Load(), "write_failures": c.writeFailures.Load(), "members": p.members,
 	}
 	p.mu.RUnlock()
 	if pl := p.plan.Load(); pl != nil {
@@ -1304,7 +1385,7 @@ func (p *sproxy) stats() string {
 	if ch := p.choices.Load(); ch != nil {
 		m["head_keys"] = len(*ch)
 	}
-	b, _ := json.Marshal(m)
+	b, _ := json.Marshal(proto.AddResource(m))
 	return "J " + string(b)
 }
 
@@ -1495,9 +1576,8 @@ func (p *sproxy) handleAdmin(conn net.Conn) {
 					resp = "E " + err.Error()
 				} else if err := pl.compile(); err != nil {
 					resp = "E " + err.Error()
-				} else {
-					p.plan.Store(pl)
-					p.planAt.Store(time.Now().UnixNano())
+				} else if !p.installPlan(pl) {
+					resp = "E old plan"
 				}
 			} else if rt, err := sketch.DecodeRates(buf); err != nil {
 				resp = "E " + err.Error()

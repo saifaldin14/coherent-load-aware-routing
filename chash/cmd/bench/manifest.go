@@ -41,7 +41,7 @@ func openManifest(path string, e *env) *manifestLog {
 	return &manifestLog{f: f, env: map[string]any{
 		"host": host, "args": os.Args, "go": runtime.Version(), "binaries_sha256": bins,
 		"warm_s": e.warm, "dur_s": e.dur, "cache_svc": e.cacheSvc.String(), "cache_timeout": e.cacheTimeout.String(),
-		"workers": e.workers, "max_stall": e.maxStall.String(),
+		"workers": e.workers, "max_stall": e.maxStall.String(), "min_size": e.minSize, "opcost": e.opCost, "db_versions": e.dbVersions,
 	}}
 }
 

@@ -34,7 +34,10 @@ type Generator interface {
 }
 
 // SizeDist is an empirical value-size distribution stored as a sorted sample.
-type SizeDist struct{ sizes []int }
+type SizeDist struct {
+	sizes []int
+	min   int // lower bound applied to every size (0 = none)
+}
 
 // LoadSizes reads one size per line (e.g. data/value_sizes_cluster34.txt).
 func LoadSizes(path string) (*SizeDist, error) {
@@ -61,6 +64,17 @@ func LoadSizes(path string) (*SizeDist, error) {
 	}
 	sort.Ints(out)
 	return &SizeDist{sizes: out}, nil
+}
+
+// WithMin returns a copy in which every size is at least n bytes. The load
+// generator uses n = 8 so every value can carry its 8-byte version prefix and
+// every read can be checked for freshness.
+func (d *SizeDist) WithMin(n int) *SizeDist {
+	out := &SizeDist{sizes: make([]int, len(d.sizes)), min: n}
+	for i, v := range d.sizes {
+		out.sizes[i] = max(v, n)
+	}
+	return out
 }
 
 // FixedSizes returns a degenerate distribution.
@@ -196,6 +210,7 @@ func NewReplay(recs []TraceRecord, sizes *SizeDist, salt string) *Replay {
 		if size == 0 {
 			size = sizes.ForKey(h)
 		}
+		size = max(size, sizes.min)
 		g.reqs = append(g.reqs, Request{Key: key, H: h, Op: op, Size: size, Rank: -1})
 	}
 	return g

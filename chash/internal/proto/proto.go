@@ -43,6 +43,7 @@ func NewConn(c net.Conn) *Conn {
 	if tc, ok := c.(*net.TCPConn); ok {
 		_ = tc.SetNoDelay(true)
 	}
+	c = countingConn{c}
 	return &Conn{C: c, R: bufio.NewReaderSize(c, 16<<10), W: bufio.NewWriterSize(c, 16<<10)}
 }
 

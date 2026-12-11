@@ -216,6 +216,9 @@ func cacheExec(c *lru.LRU) func(req []byte) ([]byte, int, string, bool) {
 type versionDB struct {
 	mu  sync.Mutex
 	ver map[string]uint64
+	// assign: the store numbers writes itself in commit order and replies
+	// "O <ver>" (database-assigned versions).
+	assign bool
 }
 
 func (d *versionDB) exec() func(req []byte) ([]byte, int, string, bool) {
@@ -247,6 +250,10 @@ func (d *versionDB) exec() func(req []byte) ([]byte, int, string, bool) {
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		if f[0] == "S" {
+			if d.assign {
+				d.ver[f[1]]++
+				return []byte(fmt.Sprintf("O %d\n", d.ver[f[1]])), used, desc, true
+			}
 			if v := binary.LittleEndian.Uint64(payload); v > d.ver[f[1]] {
 				d.ver[f[1]] = v
 			}

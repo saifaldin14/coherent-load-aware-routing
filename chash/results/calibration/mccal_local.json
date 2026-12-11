@@ -1,0 +1,47 @@
+{
+  "host": "laptop (Apple Silicon, macOS)",
+  "memcached": "1.6.46, -t 1 -m 256",
+  "client": "mccal, 32 connections, same host",
+  "value_size": 109,
+  "keys": 100000,
+  "ops": 200000,
+  "date": "2026-12-10",
+  "results": [
+    {
+      "op": "get_hit",
+      "ops_per_s": 161220.3682827487,
+      "service_us": 6.202690210000001,
+      "single_conn_latency_us": 19.48316875
+    },
+    {
+      "op": "get_miss_lease",
+      "ops_per_s": 157692.5946473417,
+      "service_us": 6.341451875,
+      "single_conn_latency_us": 19.7117542
+    },
+    {
+      "op": "set",
+      "ops_per_s": 159516.166156687,
+      "service_us": 6.268957084999999,
+      "single_conn_latency_us": 21.27382915
+    },
+    {
+      "op": "cas_update",
+      "ops_per_s": 86751.65736080987,
+      "service_us": 11.527157295,
+      "single_conn_latency_us": 38.1324021
+    },
+    {
+      "op": "delete_present",
+      "ops_per_s": 160959.5280344719,
+      "service_us": 6.212741875,
+      "single_conn_latency_us": 18.6491604
+    },
+    {
+      "op": "delete_absent",
+      "ops_per_s": 155966.54396601891,
+      "service_us": 6.41163146,
+      "single_conn_latency_us": 22.0968854
+    }
+  ]
+}

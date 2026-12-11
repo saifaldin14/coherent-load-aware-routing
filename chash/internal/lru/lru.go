@@ -165,6 +165,13 @@ func (c *LRU) MetaSet(key string, val []byte, cas uint64, ttl int) string {
 	return "HD"
 }
 
+// Has reports whether key holds a live item (no LRU update).
+func (c *LRU) Has(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.liveLocked(key, time.Now().UnixNano()) != nil
+}
+
 func (c *LRU) MetaDelete(key string) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()

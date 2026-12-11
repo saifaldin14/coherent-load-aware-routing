@@ -138,6 +138,7 @@ type env struct {
 	nkeys                          int
 	cacheFrac                      float64
 	sizes                          *workload.SizeDist
+	minSize                        int
 	traces                         map[string][]workload.TraceRecord
 	traceMax                       int
 	workers                        int
@@ -145,6 +146,8 @@ type env struct {
 	outDir                         string
 	maxStall                       time.Duration
 	cacheSvc                       time.Duration
+	opCost                         string // per-operation service-time multipliers, e.g. md_absent=0.25
+	dbVersions                     string // client: the load generator numbers writes; assign: the store does, in commit order
 	backendConc                    int
 	backendMode                    string
 	cacheTimeout                   time.Duration
@@ -154,6 +157,7 @@ type env struct {
 	extraW                         *csv.Writer
 	admK                           float64
 	pollCaches                     bool
+	overheadW                      *csv.Writer
 	controllerTarget, controllerSC float64
 }
 
@@ -272,6 +276,7 @@ type second struct {
 	mu                                  sync.Mutex
 	sent, done, hits, miss, err, writes int64
 	stale, checked                      int64
+	unchecked, malformed, writeErr      int64 // reads not checked; checked reads too short to hold a version; failed writes
 	hist                                *stats.Hist
 }
 
@@ -395,7 +400,7 @@ func (e *env) worker(addr string, jobs <-chan job, res *loadResult, c *proto.Con
 		if c == nil {
 			var err error
 			if c, err = proto.Dial(addr, 5*time.Second); err != nil {
-				e.record(res, j, 'E', false, false)
+				e.record(res, j, 'E', false, false, false)
 				c = nil
 				continue
 			}
@@ -404,6 +409,7 @@ func (e *env) worker(addr string, jobs <-chan job, res *loadResult, c *proto.Con
 		var kind byte = 'E'
 		var err error
 		var ver, before uint64
+		var reply string
 		check := j.req.Size >= 8
 		if j.req.Op == workload.Get {
 			if check {
@@ -427,6 +433,7 @@ func (e *env) worker(addr string, jobs <-chan job, res *loadResult, c *proto.Con
 			var line string
 			if line, err = c.ReadLine(); err == nil && len(line) > 0 {
 				kind = line[0]
+				reply = line
 				if kind == 'H' || kind == 'M' {
 					var n int
 					if n, err = proto.ParseLen(line); err == nil {
@@ -442,8 +449,15 @@ func (e *env) worker(addr string, jobs <-chan job, res *loadResult, c *proto.Con
 		}
 		stale := false
 		if kind == 'O' && check {
+			if v, ok := strings.CutPrefix(reply, "O "); ok {
+				// The store assigned this write's version (commit order).
+				if sv, perr := strconv.ParseUint(strings.TrimSpace(v), 10, 64); perr == nil {
+					ver = sv
+				}
+			}
 			vt.commit(j.req.Key, j.req.H, ver)
 		}
+		malformed := (kind == 'H' || kind == 'M') && check && len(buf) < 8
 		if (kind == 'H' || kind == 'M') && check && len(buf) >= 8 {
 			stale = binary.LittleEndian.Uint64(buf) < before
 			if stale && debugStale.Add(1) <= 20 && os.Getenv("STALE_DEBUG") != "" {
@@ -451,7 +465,7 @@ func (e *env) worker(addr string, jobs <-chan job, res *loadResult, c *proto.Con
 					binary.LittleEndian.Uint64(buf), before, vt.get(j.req.Key, j.req.H))
 			}
 		}
-		e.record(res, j, kind, check && (kind == 'H' || kind == 'M'), stale)
+		e.record(res, j, kind, check && (kind == 'H' || kind == 'M') && !malformed, stale, malformed)
 	}
 	if c != nil {
 		c.Close()
@@ -460,7 +474,7 @@ func (e *env) worker(addr string, jobs <-chan job, res *loadResult, c *proto.Con
 
 var debugStale atomic.Int64
 
-func (e *env) record(res *loadResult, j job, kind byte, checked, stale bool) {
+func (e *env) record(res *loadResult, j job, kind byte, checked, stale, malformed bool) {
 	if !j.intended.After(res.t0) {
 		return
 	}
@@ -486,6 +500,14 @@ func (e *env) record(res *loadResult, j job, kind byte, checked, stale bool) {
 		if stale {
 			s.stale++
 		}
+	} else if kind == 'H' || kind == 'M' {
+		s.unchecked++
+	}
+	if malformed {
+		s.malformed++
+	}
+	if kind != 'H' && kind != 'M' && kind != 'O' && j.req.Op != workload.Get {
+		s.writeErr++
 	}
 	if kind == 'H' || kind == 'M' || kind == 'O' {
 		s.done++
@@ -668,6 +690,7 @@ type poll struct {
 	proxy                 map[string]float64
 	ctl                   map[string]any
 	cacheOps              map[int]float64
+	cacheRes              map[string]float64 // resource counters summed over cache servers
 	at                    time.Time
 	backendReq, backendGS [2]float64
 }
@@ -694,8 +717,9 @@ func sumProxyStats(addrs []string) map[string]float64 {
 	return out
 }
 
-func (e *env) cacheOps(ids []int) map[int]float64 {
+func (e *env) cacheOps(ids []int) (map[int]float64, map[string]float64) {
 	out := map[int]float64{}
+	res := map[string]float64{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, id := range ids {
@@ -705,12 +729,19 @@ func (e *env) cacheOps(ids []int) map[int]float64 {
 			m := jsonCall(e.byID[id].admin, "STATS")
 			mu.Lock()
 			out[id] = num(m, "ops")
+			for _, k := range resourceKeys {
+				res[k] += num(m, k)
+			}
+			res["bytes"] += num(m, "bytes")
 			mu.Unlock()
 		}(id)
 	}
 	wg.Wait()
-	return out
+	return out, res
 }
+
+// resourceKeys are the per-process counters every component reports.
+var resourceKeys = []string{"cpu_s", "rss_bytes", "net_in", "net_out"}
 
 func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 	sp := parseSpec(c.spec)
@@ -754,6 +785,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 		}
 		adminCall(pa, "OPT "+strings.Join(opts, " "))
 	}
+	adminCall(e.backend, "VERSIONING "+e.dbVersions)
 	if e.backendMode != "pg" {
 		adminCall(e.backend, fmt.Sprintf("CONC %d", e.backendConc))
 		adminCall(e.backend, "MODE "+e.backendMode)
@@ -786,6 +818,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 		for _, nd := range e.nodes {
 			adminCall(nd.admin, fmt.Sprintf("SVC %d", e.cacheSvc.Microseconds()))
 			adminCall(nd.admin, fmt.Sprintf("MAXQ %d", int64(e.maxQFrac*float64(e.cacheTimeout.Microseconds()))))
+			adminCall(nd.admin, strings.TrimSpace("OPCOST "+strings.ReplaceAll(e.opCost, ",", " ")))
 		}
 	}
 	vt := newVersionTable()
@@ -803,7 +836,9 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 				adminPayload(e.controller, "FIXED", e.pkOraclePlan(c, syn, rates, float64(perServer), mu))
 			}
 		}
-		adminCall(e.controller, fmt.Sprintf("MODE %s mu=%g tau=%g timeout=%g target=%g shedcap=%g adm_k=%g", sp.ctlMode, mu, e.tau,
+		// cold=1: every cache server was emptied above (CAP), so no replica copy
+		// from an earlier run can exist and the controller needs no quiet period.
+		adminCall(e.controller, fmt.Sprintf("MODE %s mu=%g tau=%g timeout=%g target=%g shedcap=%g adm_k=%g cold=1", sp.ctlMode, mu, e.tau,
 			e.cacheTimeout.Seconds(), e.controllerTarget, e.controllerSC, e.admK))
 	}
 
@@ -848,7 +883,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 			}
 		}()
 		if e.pollCaches {
-			pl.cacheOps = e.cacheOps(members)
+			pl.cacheOps, pl.cacheRes = e.cacheOps(members)
 		}
 		wg.Wait()
 		pollMu.Lock()
@@ -894,6 +929,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 	base := []string{c.exp, c.spec, c.workload, f(c.alpha), f(c.rate), f(c.read), strconv.Itoa(c.n), strconv.Itoa(c.proxies), c.event, strconv.Itoa(c.rep)}
 	all := stats.NewHist()
 	var hits, miss, errs, done, writes, staleN, checked, sent int64
+	var unchecked, malformed, writeErr int64
 	for t := 0; t < e.dur; t++ {
 		s := res.secs[t]
 		all.Merge(s.hist)
@@ -904,6 +940,9 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 		writes += s.writes
 		staleN += s.stale
 		checked += s.checked
+		unchecked += s.unchecked
+		malformed += s.malformed
+		writeErr += s.writeErr
 		sent += s.sent
 		p0, ok0 := byT[t]
 		p1, ok1 := byT[t+1]
@@ -989,7 +1028,8 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 		f(dbRate), f(dbReads), f(all.Quantile(0.5)/1000), f(all.Quantile(0.99)/1000), f(all.Quantile(0.999)/1000),
 		f(timeoutShare), f(d("bypass")/math.Max(1, gets)), f(d("failover")), f(d("invalidations")/math.Max(1, d("sets"))),
 		f(d("lease_give_up")), f(d("fills_rejected")), i64(staleN), i64(checked), f(staleRate),
-		f(maxRho), f(meanRho), f(avg(rkSum)), f(avg(exSum)), f(avg(ssSum)), f(res.maxLag.Seconds()*1000)))
+		f(maxRho), f(meanRho), f(avg(rkSum)), f(avg(exSum)), f(avg(ssSum)), f(res.maxLag.Seconds()*1000),
+		i64(unchecked), i64(malformed), i64(writeErr)))
 	sumW.Flush()
 	if e.extraW != nil {
 		mix := map[string]float64{}
@@ -1005,6 +1045,55 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 			f(d("key_bypass")/math.Max(1, gets)), f(d("update_conflicts")), f(d("coalesced")),
 			f(mix["N"]), f(mix["D"]), f(mix["U"]), f(mix["R"])))
 		e.extraW.Flush()
+	}
+	if e.overheadW != nil {
+		// Resource use over the measurement window: CPU in cores, network in
+		// MB/s (in + out), memory in MB at the end, cache operations per request.
+		delta := func(a, b map[string]float64, k string) float64 {
+			if a == nil || b == nil {
+				return math.NaN()
+			}
+			return (b[k] - a[k]) / span
+		}
+		anyMap := func(m map[string]any) map[string]float64 {
+			if m == nil {
+				return nil
+			}
+			out := map[string]float64{}
+			for _, k := range append(resourceKeys, "bytes") {
+				out[k] = num(m, k)
+			}
+			return out
+		}
+		comps := []struct {
+			name        string
+			first, last map[string]float64
+		}{
+			{"proxy", first.proxy, last.proxy}, {"cache", first.cacheRes, last.cacheRes},
+			{"ctl", anyMap(first.ctl), anyMap(last.ctl)}, {"db", anyMap(first.backend), anyMap(last.backend)},
+		}
+		row := append([]string{}, base...)
+		for _, cp := range comps {
+			mem := math.NaN()
+			if cp.last != nil {
+				mem = cp.last["rss_bytes"] / 1e6
+			}
+			row = append(row, f(delta(cp.first, cp.last, "cpu_s")),
+				f((delta(cp.first, cp.last, "net_in")+delta(cp.first, cp.last, "net_out"))/1e6), f(mem))
+		}
+		cacheBytes, opsPerReq := math.NaN(), math.NaN()
+		if last.cacheRes != nil {
+			cacheBytes = last.cacheRes["bytes"] / 1e6
+		}
+		if first.cacheOps != nil && last.cacheOps != nil && done > 0 {
+			var ops float64
+			for _, id := range members {
+				ops += last.cacheOps[id] - first.cacheOps[id]
+			}
+			opsPerReq = ops / span / (float64(done) / float64(e.dur))
+		}
+		_ = e.overheadW.Write(append(row, f(cacheBytes), f(opsPerReq)))
+		e.overheadW.Flush()
 	}
 	log.Printf("  hit=%.3f db=%.0f/s p99=%.1fms timeouts=%.2f%% bypass=%.2f%% stale=%d/%d maxRho=%.2f extra=%.1f",
 		hr, dbRate, all.Quantile(0.99)/1000, 100*timeoutShare, 100*d("bypass")/math.Max(1, gets), staleN, checked, maxRho, avg(exSum))
@@ -1066,6 +1155,9 @@ func main() {
 	reps := flag.Int("reps", 3, "repetitions")
 	wls := flag.String("workloads", "zipf", "zipf and/or trace:<name>=<path>")
 	sizesPath := flag.String("sizes", "data/value_sizes_cluster34.txt", "value-size distribution")
+	flag.StringVar(&e.opCost, "opcost", "", "per-operation service-time multipliers for the emulated cache servers, e.g. md_absent=0.25,mg=1 (empty: every operation costs -cache-svc)")
+	flag.StringVar(&e.dbVersions, "db-versions", "client", "who orders writes: client (version numbers from the load generator) or assign (the store assigns them in commit order)")
+	minSize := flag.Int("min-size", 8, "smallest value size; 8 lets every value carry its version so every read is checked")
 	proxies := flag.String("proxies", "127.0.0.1:9000", "proxy client addresses")
 	proxyAdmins := flag.String("proxy-admins", "127.0.0.1:9001", "proxy admin addresses (same order)")
 	flag.StringVar(&e.controller, "controller", "127.0.0.1:9400", "controller admin address")
@@ -1104,6 +1196,8 @@ func main() {
 	if e.sizes, err = workload.LoadSizes(*sizesPath); err != nil {
 		log.Fatal(err)
 	}
+	e.minSize = *minSize
+	e.sizes = e.sizes.WithMin(*minSize)
 	e.traces = map[string][]workload.TraceRecord{}
 	var wlNames []string
 	for _, w := range splitList(*wls) {
@@ -1200,11 +1294,14 @@ func main() {
 		"throughput", "error_share", "hit", "db_rate", "db_reads", "p50_ms", "p99_ms", "p999_ms", "timeout_share",
 		"bypass_share", "failovers_per_s", "invalidations_per_write", "lease_giveup_per_s", "fills_rejected_per_s",
 		"stale", "checked", "stale_per_million", "max_rho", "mean_rho", "replicated_keys", "extra_replicas",
-		"shedding_servers", "max_lag_ms"))
+		"shedding_servers", "max_lag_ms", "unchecked", "malformed", "write_errors"))
 	e.manifest = openManifest(filepath.Join(e.outDir, *exp+"_manifest.jsonl"), e)
 	e.extraW, _ = openCSV(filepath.Join(e.outDir, *exp+"_extra.csv"), append(append([]string{}, hdr...),
 		"spread_share", "updates_per_write", "key_bypass_share", "update_conflicts_per_s", "coalesced_per_s",
 		"pk_N", "pk_D", "pk_U", "pk_R"))
+	e.overheadW, _ = openCSV(filepath.Join(e.outDir, *exp+"_overhead.csv"), append(append([]string{}, hdr...),
+		"proxy_cpu", "proxy_net_mbps", "proxy_rss_mb", "cache_cpu", "cache_net_mbps", "cache_rss_mb",
+		"ctl_cpu", "ctl_net_mbps", "ctl_rss_mb", "db_cpu", "db_net_mbps", "db_rss_mb", "cache_data_mb", "cache_ops_per_request"))
 	for _, c := range sched {
 		if done[c.key()] {
 			continue

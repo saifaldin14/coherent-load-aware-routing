@@ -119,3 +119,41 @@ func TestStalePlanFallsBack(t *testing.T) {
 		t.Fatalf("stale plan: invalidate %v, want all members", c)
 	}
 }
+
+// TestPlanOrderingAndRestart checks that a proxy without a plan (just
+// started) invalidates every member and reads from the home, and that an
+// older or repeated plan is rejected without refreshing the plan's age.
+func TestPlanOrderingAndRestart(t *testing.T) {
+	ids := []int{0, 1, 2, 3}
+	p := &sproxy{view: map[int]string{0: "a", 1: "b", 2: "c", 3: "d"}, planGrace: time.Second, spread: newSpreadMap()}
+	r, _ := router.New("memento", ids, router.Options{})
+	p.r, p.kind, p.scheme = r, kindPlan, "plan"
+	p.setMembersLocked()
+	h := hashing.String("hot")
+	if c := p.copies(h); len(c) != 4 {
+		t.Fatalf("no plan yet: invalidate %v, want all members", c)
+	}
+	mk := func(ver int) *Plan {
+		pl := &Plan{Ver: ver, Hot: map[string]*hotKey{}}
+		if err := pl.compile(); err != nil {
+			t.Fatal(err)
+		}
+		return pl
+	}
+	if !p.installPlan(mk(10)) {
+		t.Fatal("first plan rejected")
+	}
+	at := p.planAt.Load()
+	time.Sleep(time.Millisecond)
+	for _, v := range []int{9, 10} {
+		if p.installPlan(mk(v)) {
+			t.Fatalf("plan %d accepted after plan 10", v)
+		}
+	}
+	if p.plan.Load().Ver != 10 || p.planAt.Load() != at {
+		t.Fatal("an old plan replaced the current one or refreshed its age")
+	}
+	if !p.installPlan(mk(11)) {
+		t.Fatal("newer plan rejected")
+	}
+}
