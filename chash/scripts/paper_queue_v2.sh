@@ -40,6 +40,13 @@ PROX=$COLA,pegasus,chbl-e0.25+naive,chbl-e0.25,chbl-e0.25+coh,dchoices+naive,dch
 TR=$COLA,memento,memento+shed,chbl-e0.25+naive,chbl-e0.25,dchoices+naive
 LOAD=$COLA,pegasus,memento,memento+shed,dchoices,chbl-e0.25,chbl-e0.25+shed
 
+# EXCLUDE (a regular expression) drops schemes from every list, e.g.
+# EXCLUDE='^(cola|pegasus.*)$' runs the baselines only; a later run without it
+# adds the missing rows (bench skips runs already recorded).
+keep() { echo "$1" | tr ',' '\n' | grep -Ev "${EXCLUDE:-^$}" | paste -sd, -; }
+CORE=$(keep $CORE); WR=$(keep $WR); SAT=$(keep $SAT); PROX=$(keep $PROX); TR=$(keep $TR); LOAD=$(keep $LOAD)
+echo "CORE=$CORE"; echo "LOAD=$LOAD"
+
 headline() {
   bench stale "$P8C" "$P8A" -specs $CORE -alphas 0.99 -reads 0.9 -rates 20000 -reps $1 -nproxies 4
   bench stale "$P8C" "$P8A" -specs $WR -alphas 0.99 -reads 0.8,0.95,0.99 -rates 20000 -reps $1 -nproxies 4

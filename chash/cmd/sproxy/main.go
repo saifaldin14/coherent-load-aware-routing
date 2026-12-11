@@ -1288,8 +1288,15 @@ func (p *sproxy) configure(scheme string, minVer int) error {
 	}
 	p.setMembersLocked()
 	p.events = nil
-	p.plan.Store(nil)
-	p.planAt.Store(0)
+	// CONFIG is the experiment harness's reconfiguration, issued after every
+	// cache server was emptied, so no replica exists anywhere: an empty plan
+	// is accurate and trusted until the controller's first plan. (A proxy
+	// process that starts without CONFIG has no plan and falls back to
+	// home-only reads and all-server invalidation; see planStale.)
+	empty := &Plan{}
+	_ = empty.compile()
+	p.plan.Store(empty)
+	p.planAt.Store(time.Now().UnixNano())
 	p.rates.Store(nil)
 	p.choices.Store(nil)
 	p.spread.reset()
