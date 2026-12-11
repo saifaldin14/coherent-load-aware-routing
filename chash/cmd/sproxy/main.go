@@ -428,14 +428,16 @@ func (p *sproxy) cacheDelete(id int, key string) error {
 		return p.withConn(p.poolFor(id), func(c *proto.Conn) error { return mc.Delete(c, key) })
 	}
 	var err error
-	for attempt := 0; attempt < 3; attempt++ {
+	for attempt := 0; attempt < 2; attempt++ {
 		if err = del(); err == nil {
 			return nil
 		}
 	}
+	// Keep trying in the background so the old copy goes away, backing off
+	// (0.1 s, 0.2 s, ... 6.4 s) so retries do not add to an overload.
 	go func() {
-		for i := 0; i < 100; i++ {
-			time.Sleep(100 * time.Millisecond)
+		for i := 0; i < 7; i++ {
+			time.Sleep(100 * time.Millisecond << i)
 			p.mu.RLock()
 			gone := id >= maxServers || !p.inView[id]
 			p.mu.RUnlock()
@@ -921,22 +923,12 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 				if p.cacheUpdate(s, key, payload, updTTL[s]) == nil {
 					return
 				}
-				// Fallback: delete, retrying until it succeeds or the server
-				// leaves the view (bounded), before the write is acknowledged.
-				deadline := time.Now().Add(2 * time.Second)
-				for time.Now().Before(deadline) {
-					p.count(s)
-					if p.withConnT(p.poolFor(s), 10*p.cacheTimeout, func(c *proto.Conn) error { return mc.Delete(c, key) }) == nil {
-						return
-					}
-					p.mu.RLock()
-					gone := s >= maxServers || !p.inView[s]
-					p.mu.RUnlock()
-					if gone {
-						return
-					}
-					time.Sleep(5 * time.Millisecond)
-				}
+				// The update failed (for example the server rejected it as
+				// busy): fall through to the ordinary invalidation, one delete
+				// with bounded retries. Deletes are never rejected, so retrying
+				// them in a tight loop would pile work onto a server that is
+				// already overloaded; if the delete fails too, the write is
+				// reported as failed below.
 			}
 			if p.cacheDelete(s, key) != nil {
 				p.c.invalidationErrors.Add(1)

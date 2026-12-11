@@ -6,7 +6,7 @@
 #   setsid -f bash paper_queue_v2.sh > /tmp/chash-paper/queue_v2.log 2>&1 < /dev/null
 set -u
 cd ~/chash-mh
-export BIN=${BIN:-~/chash-mh/bin5}
+export BIN=${BIN:-~/chash-mh/bin6}
 H=~/chash-mh/paper_cluster.sh
 OUT=${OUT:-/tmp/chash-paper/res_v2}
 T=${TRACES:-/tmp/sa29ali-traces}
