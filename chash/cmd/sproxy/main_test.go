@@ -157,3 +157,21 @@ func TestPlanOrderingAndRestart(t *testing.T) {
 		t.Fatal("newer plan rejected")
 	}
 }
+
+// TestAllFlagInvalidatesEveryMember checks that a plan with All set (sent
+// right after a controller start or reset) makes writes maintain every server.
+func TestAllFlagInvalidatesEveryMember(t *testing.T) {
+	ids := []int{0, 1, 2, 3}
+	p := &sproxy{view: map[int]string{0: "a", 1: "b", 2: "c", 3: "d"}, planGrace: time.Second, spread: newSpreadMap()}
+	r, _ := router.New("memento", ids, router.Options{})
+	p.r, p.kind, p.scheme = r, kindPlan, "plan"
+	p.setMembersLocked()
+	pl := &Plan{Ver: 1, Hot: map[string]*hotKey{}, All: true}
+	if err := pl.compile(); err != nil {
+		t.Fatal(err)
+	}
+	p.installPlan(pl)
+	if c := p.copies(hashing.String("k")); len(c) != 4 {
+		t.Fatalf("all flag: invalidate %v, want every member", c)
+	}
+}

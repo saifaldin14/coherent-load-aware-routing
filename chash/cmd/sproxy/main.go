@@ -110,6 +110,7 @@ type Plan struct {
 	Byp     []string           `json:"byp"`     // write-dominated keys that are not cached
 	NoFill  []int              `json:"nofill"`  // overloaded servers: reads do not fill on a miss
 	Adm     map[string]float32 `json:"adm"`     // server id -> admission threshold (sketch units)
+	All     bool               `json:"all"`     // writers maintain every server (controller just started or reset)
 
 	hot     map[uint64]*hotKey
 	retired map[uint64][]int
@@ -699,6 +700,9 @@ func (p *sproxy) copies(h uint64) []int {
 		add(p.spread.get(h))
 	case kindPlan:
 		if p.planStale() {
+			add(members)
+		}
+		if pl := p.plan.Load(); pl != nil && pl.All {
 			add(members)
 		}
 		if pl := p.plan.Load(); pl != nil {

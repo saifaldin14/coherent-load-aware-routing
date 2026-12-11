@@ -22,6 +22,9 @@ func TestQuietPeriodAfterReset(t *testing.T) {
 	c.addedAt[h] = map[int]time.Time{7: now.Add(-time.Hour)} // old enough to be readable
 
 	p1 := c.wirePlanLocked(now)
+	if !p1.All {
+		t.Fatal("right after a reset, plans must tell writers to maintain every server")
+	}
 	if got := p1.Hot[hs].S; len(got) != 1 || got[0] != 3 {
 		t.Fatalf("quiet period: readable set %v, want home only", got)
 	}
@@ -33,6 +36,9 @@ func TestQuietPeriodAfterReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	p2 := c.wirePlanLocked(now)
+	if p2.All {
+		t.Fatal("after cold=1 the all-servers period must end")
+	}
 	if got := p2.Hot[hs].S; len(got) != 2 {
 		t.Fatalf("after cold=1: readable set %v, want both servers", got)
 	}

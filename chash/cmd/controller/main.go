@@ -76,7 +76,11 @@ type ctl struct {
 	// servers may still hold replica copies (the retired sets). Until every
 	// such copy has expired (replicaTTL + planGrace), replicas are published
 	// write-only. MODE ... cold=1 clears it when every cache was just emptied.
-	quietUntil     time.Time
+	quietUntil time.Time
+	// allUntil: for planGrace after a start or reset, plans tell writers to
+	// maintain every server, because proxies that have not yet received the
+	// new plan may still read replicas of the forgotten plan.
+	allUntil       time.Time
 	theta          map[int]float32
 	over           map[int]int // consecutive periods above the shedding cap
 	under          map[int]int // consecutive periods below the release level
@@ -111,6 +115,7 @@ func (c *ctl) resetLocked() {
 	c.pkChoice, c.pkMix = map[uint64]policy.Choice{}, map[string]int{}
 	c.tick, c.lastCost, c.adopted = 0, 0, 0
 	c.quietUntil = time.Now().Add(c.replicaTTL + planGrace)
+	c.allUntil = time.Now().Add(planGrace)
 }
 
 // ------------------------------------------------------------ membership
@@ -270,6 +275,7 @@ type wirePlan struct {
 	Upd     []string           `json:"upd,omitempty"`
 	Byp     []string           `json:"byp,omitempty"`
 	NoFill  []int              `json:"nofill,omitempty"`
+	All     bool               `json:"all,omitempty"` // writers maintain every server (after a controller start or reset)
 }
 
 type wireHot struct {
@@ -796,7 +802,7 @@ func (c *ctl) wirePlanLocked(now time.Time) wirePlan {
 	// Versions follow the wall clock (ms) and grow by at least one per plan,
 	// so a restarted controller (whose clock has moved on) never reuses one.
 	c.ver = max(c.ver+1, int(time.Now().UnixMilli()))
-	wp := wirePlan{Ver: c.ver, Hot: map[string]wireHot{}, Retired: map[string][]int{}, Theta: map[string]float32{}}
+	wp := wirePlan{Ver: c.ver, Hot: map[string]wireHot{}, Retired: map[string][]int{}, Theta: map[string]float32{}, All: now.Before(c.allUntil)}
 	for h, a := range c.plan {
 		hs := strconv.FormatUint(h, 10)
 		if len(a.Reads) != len(a.Servers) {
@@ -1010,6 +1016,7 @@ func (c *ctl) setParam(kv string) error {
 	case "cold":
 		if x != 0 {
 			c.quietUntil = time.Time{}
+			c.allUntil = time.Time{}
 		}
 	case "period":
 		d, err := time.ParseDuration(v)
