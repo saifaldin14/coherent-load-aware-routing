@@ -1,0 +1,660 @@
+TLC2 Version 2026.12.06.053005 (rev: ee917f6)
+Running breadth-first search Model-Checking with fp 115 and seed 3112751550472483837 with 8 workers on 8 cores with 1820MB heap and 64MB offheap memory [pid: 32763] (Mac OS X 14.5 aarch64, Eclipse Adoptium 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /Users/saifal-dinali/Desktop/Projects/School Projects/CS654/Project/paper/spec/LookAsideDynamic.tla
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/Naturals.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/FiniteSets.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/TLC.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/_TLCTrace.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/Sequences.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/TLCExt.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-2174459396771610222/Integers.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module LookAsideDynamic
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module LookAsideDynamic
+Starting... (2026-12-11 21:33:32)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-11 21:33:32.
+Progress(12) at 2026-12-11 21:33:35: 161,196 states generated (161,196 s/min), 42,241 distinct states found (42,241 ds/min), 24,803 states left on queue.
+Progress(17) at 2026-12-11 21:34:35: 12,070,612 states generated (11,909,416 s/min), 2,001,877 distinct states found (1,959,636 ds/min), 848,558 states left on queue.
+Progress(18) at 2026-12-11 21:35:35: 21,314,814 states generated (9,244,202 s/min), 3,330,589 distinct states found (1,328,712 ds/min), 1,291,446 states left on queue.
+Progress(19) at 2026-12-11 21:36:35: 29,859,358 states generated (8,544,544 s/min), 4,574,484 distinct states found (1,243,895 ds/min), 1,727,030 states left on queue.
+Progress(20) at 2026-12-11 21:37:35: 44,434,191 states generated (14,574,833 s/min), 6,489,547 distinct states found (1,915,063 ds/min), 2,242,241 states left on queue.
+Progress(21) at 2026-12-11 21:38:35: 58,329,850 states generated (13,895,659 s/min), 8,238,629 distinct states found (1,749,082 ds/min), 2,624,107 states left on queue.
+Progress(21) at 2026-12-11 21:39:35: 72,728,858 states generated (14,399,008 s/min), 10,143,959 distinct states found (1,905,330 ds/min), 3,165,974 states left on queue.
+Error: Invariant FreshRead is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 0
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 2: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
+/\ changes = 0
+/\ planAge = (p1 :> 1 @@ p2 :> 1)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 3: <Ctl line 306, col 61 to line 306, col 72 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]} @@
+  p2 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]} )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
+/\ changes = 0
+/\ planAge = (p1 :> 1 @@ p2 :> 1)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 4: <Ctl line 306, col 6 to line 306, col 15 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
+/\ changes = 1
+/\ planAge = (p1 :> 1 @@ p2 :> 1)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 5: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] )
+/\ changes = 1
+/\ planAge = (p1 :> 2 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 6: <Deliver(p1) line 110, col 3 to line 117, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1]} @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] )
+/\ changes = 1
+/\ planAge = (p1 :> 0 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 7: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 2
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] )
+/\ changes = 1
+/\ planAge = (p1 :> 1 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 8: <Ctl line 306, col 20 to line 306, col 27 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@
+  p2 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 9: <Deliver(p2) line 110, col 3 to line 117, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 10: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "mg")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 11: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "dbFill")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 1
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 2] ]
+
+State 12: <RDb(r1) line 204, col 3 to line 208, col 64 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "fill")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 1
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 2] ]
+
+State 13: <WCommit(w1) line 230, col 3 to line 236, col 97 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {"home"})
+/\ rpc = (r1 :> "fill")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 1
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 2] ]
+
+State 14: <WCopy(w1) line 241, col 3 to line 253, col 20 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "fill")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 1
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 2] ]
+
+State 15: <RFill(r1) line 211, col 3 to line 219, col 70 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "done")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 16: <RNext(r1) line 222, col 3 to line 225, col 70 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 17: <WAck(w1) line 266, col 3 to line 270, col 20 of module LookAsideDynamic>
+/\ ackVer = 1
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 18: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDynamic>
+/\ ackVer = 1
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 2)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "mg")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 1)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 19: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynamic>
+/\ ackVer = 1
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 2)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "done")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = (p1 :> {[role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0]} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 1)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+76232995 states generated, 10534425 distinct states found, 3211249 states left on queue.
+The depth of the complete state graph search is 21.
+Finished in 06min 20s at (2026-12-11 21:39:52)
+Trace exploration spec path: ./LookAsideDynamic_TTrace_1797042811.tla

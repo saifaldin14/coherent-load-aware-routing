@@ -2,24 +2,30 @@
 # Rebuild every paper number, table and figure from the archived results, then
 # the PDFs. With SYNC=1 it first copies the result CSVs and run manifests from
 # the cluster front end (baron, via rift).
-#   bash scripts/make_paper.sh          # from archived results/paper/
+#   bash scripts/make_paper.sh          # from results/paper_v2/
 #   SYNC=1 bash scripts/make_paper.sh   # refresh from the cluster first
+# The coherence numbers come from campaign v2 (registered in paper/GUIDE.md);
+# the archived v1 rows stay in results/paper/ and are not used.
 set -eu
 cd "$(dirname "$0")/.."
-RES=results/paper
+RES=results/paper_v2
 PAPER=../paper
 if [ "${SYNC:-0}" = 1 ]; then
-  for f in stale_summary stale_extra stale_seconds main_summary main_extra; do
-    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res/$f.csv'" > "$RES/$f.csv"
-  done
-  for f in stale main; do
-    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res/${f}_manifest.jsonl 2>/dev/null'" > "$RES/${f}_manifest.jsonl" || true
+  mkdir -p "$RES"
+  for e in stale main; do
+    for f in summary extra seconds overhead; do
+      ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v2/${e}_$f.csv 2>/dev/null'" > "$RES/${e}_$f.csv" || true
+      [ -s "$RES/${e}_$f.csv" ] || rm -f "$RES/${e}_$f.csv"
+    done
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v2/${e}_manifest.jsonl 2>/dev/null'" > "$RES/${e}_manifest.jsonl" || true
+    [ -s "$RES/${e}_manifest.jsonl" ] || rm -f "$RES/${e}_manifest.jsonl"
   done
 fi
 python3 scripts/test_coh_analyze.py
 python3 scripts/coh_analyze.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_figs.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_numbers.py "$RES" "$PAPER"
+python3 scripts/tla_table.py "$PAPER" > /dev/null
 # Part I (comparison of mappings): tables from scripts/analyze.py, then figures and numbers.
 python3 scripts/analyze.py > /dev/null
 for t in e1_balance:e1 e3_remap:remap e3_all:e3 e4_cost:e4 rjch_validation:rjval e2_alpha099:e2 \

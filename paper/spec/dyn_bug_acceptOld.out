@@ -1,0 +1,33 @@
+TLC2 Version 2026.12.06.053005 (rev: ee917f6)
+Running Random Simulation with seed 25129068388937853 with 8 workers on 8 cores with 1820MB heap and 64MB offheap memory [pid: 91687] (Mac OS X 14.5 aarch64, Eclipse Adoptium 21.0.13.1 64bit).
+Parsing file /Users/saifal-dinali/Desktop/Projects/School Projects/CS654/Project/paper/spec/LookAsideDynamic.tla
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/Naturals.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/FiniteSets.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/TLC.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/_TLCTrace.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/Sequences.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/TLCExt.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-7904197115787206008/Integers.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module LookAsideDynamic
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module LookAsideDynamic
+Starting... (2026-12-11 10:56:46)
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-11 10:56:46.
+Progress: 41110656 states checked, 470238 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 83773510 states checked, 958269 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 117227179 states checked, 1340935 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 154482353 states checked, 1767083 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 189084427 states checked, 2162923 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 226241127 states checked, 2587929 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 264746888 states checked, 3028396 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 301492346 states checked, 3448702 traces generated (trace length: mean=54, var(x)=676, sd=26)
+Progress: 339850813 states checked, 3887461 traces generated (trace length: mean=54, var(x)=676, sd=26)

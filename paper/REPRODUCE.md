@@ -1,7 +1,9 @@
 # Reproducing the paper
 
-Everything quoted in the paper (`vldb.tex`) is generated from archived results; no number
-is typed by hand. Each experiment run appends one line to
+Every experimental number in the coherence part of the paper (`vldb.tex`) is a macro generated
+from archived results or TLC and checker outputs. A few Part I numbers (the RJ-CH reproduction
+percentages and the count of repeated runs) and the configuration parameters (service time, grace
+periods, TTLs) are typed; `CLAIMS.md` gives their source. Each experiment run appends one line to
 `<exp>_manifest.jsonl` with its configuration, arrival seed, outcome, timing,
 host, command line, and the SHA-256 of every binary involved.
 
@@ -21,7 +23,7 @@ proxies), and runs 10-second experiments. Expected output:
     memento                        0    ~0.78       ~570
     cola                           0    ~0.83       ~440
 
-CH-BL as deployed serves stale reads, local tracking still does with two
+CH-BL with primary-only invalidation serves stale reads, local tracking still does with two
 proxies, and CoLA is coherent with the fewest database reads.
 
 ### 1b. Against real memcached (>= 1.6)
@@ -40,11 +42,13 @@ least 8 MB per server, hence 10^6 keys). The emulated service time is ignored.
 
     cd chash
     go test ./...                                     # unit tests and the interleaving checker
-    CHECK_FULL=1 go test -run ProtocolChecker ./cmd/sproxy   # exhaustive + 200k random (~7 min)
+    CHECK_FULL=1 go test -run ProtocolChecker -v ./cmd/sproxy > ../paper/spec/go_checker_full.txt
     cd ../paper/spec
     java -cp tla2tools.jar tlc2.TLC -deadlock -config ok_lb_coherent.cfg LookAside.tla
+    BFS=1 bash run_dyn.sh               # plan changes and failures (LookAsideDynamic.tla), all dyn_*.cfg
 
-Every `ok_*.cfg` must pass; every `bug_*.cfg` must report a FreshRead violation.
+Every `ok_*.cfg` and `dyn_ok_*.cfg` must pass; every `bug_*.cfg` and `dyn_bug_*.cfg` must report a
+FreshRead violation. `scripts/tla_table.py` turns the `.out` files into the paper's TLC table.
 
 ## 3. Full evaluation (cluster)
 
@@ -54,11 +58,11 @@ proxies on two hosts). `paper_cluster.sh`
 starts and stops all services; host addresses are at the top of each queue
 script.
 
-    bash scripts/paper_queue_coh.sh     # staleness: routers x invalidation modes x proxies, write ratio, traces, skew, load, c
-    bash scripts/paper_queue_cola.sh    # CoLA (with overload shedding) in the same configurations
-    bash scripts/paper_queue_shed.sh    # shedding baselines (CH and CH-BL with the same shedding)
-    bash scripts/paper_queue_ttl.sh     # rerun of all CoLA runs (cola, pegasus+upd) with the replica-TTL fix
-    python3 scripts/merge_ttl_rerun.py <res_ttl dir> results/paper   # replaces those rows; old rows go to results/paper/pre_ttl_fix/
+    bash scripts/paper_queue_v2.sh      # campaign v2 (registered in advance): every scheme and configuration,
+                                        # 5 runs each, then the headline configurations to 10
+
+The earlier queues (`paper_queue_coh.sh`, `_cola`, `_shed`, `_ttl`) produced the archived v1 results
+in `results/paper/`, which the paper no longer uses.
 
 Before a campaign, print and review its exact schedule (no cluster contact):
 
@@ -91,7 +95,7 @@ reproduction of the RJ-CH full-bin experiment.
 ## 4. Rebuild numbers, tables, figures and PDFs
 
     cd chash
-    bash scripts/make_paper.sh          # from results/paper/
+    bash scripts/make_paper.sh          # from results/paper_v2/
     SYNC=1 bash scripts/make_paper.sh   # copy fresh results from the cluster first
 
 This runs the analysis regression tests, then writes

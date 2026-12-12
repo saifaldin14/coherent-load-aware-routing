@@ -18,7 +18,7 @@ Quick start (Go 1.24, Python 3 with pandas, matplotlib and scipy):
 
 ```
 cd chash
-bash scripts/smoke.sh        # about 3 minutes on one machine: CH-BL as deployed is stale, CoLA is coherent
+bash scripts/smoke.sh        # about 3 minutes on one machine: CH-BL with primary-only invalidation is stale, CoLA is coherent
 bash scripts/make_paper.sh   # regenerate every number, table and figure from results/ and build the paper
 ```
 

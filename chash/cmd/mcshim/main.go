@@ -156,7 +156,7 @@ func (s *shim) handleAdmin(c net.Conn) {
 			s.resetStats()
 		case f[0] == "RESETSTATS":
 			s.resetStats()
-		case f[0] == "SVC" || f[0] == "MAXQ":
+		case f[0] == "SVC" || f[0] == "MAXQ" || f[0] == "OPCOST":
 			// Real speed: the emulated service time does not apply.
 		case f[0] == "CRASH":
 			s.crashed.Store(true)

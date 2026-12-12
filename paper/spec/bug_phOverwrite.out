@@ -1,0 +1,359 @@
+TLC2 Version 2026.12.06.053005 (rev: ee917f6)
+Running breadth-first search Model-Checking with fp 28 and seed -5610226643505517270 with 6 workers on 8 cores with 5461MB heap and 64MB offheap memory [pid: 93960] (Mac OS X 14.5 aarch64, Eclipse Adoptium 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /Users/saifal-dinali/Desktop/Projects/School Projects/CS654/Project/paper/spec/LookAside.tla
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/Naturals.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/FiniteSets.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/_TLCTrace.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/Sequences.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/TLC.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/TLCExt.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-13072945559671758050/Integers.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module LookAside
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module LookAside
+Starting... (2026-12-08 07:53:09)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-08 07:53:09.
+Progress(15) at 2026-12-08 07:53:12: 1,116,356 states generated (1,116,356 s/min), 444,050 distinct states found (444,050 ds/min), 223,580 states left on queue.
+Error: Invariant FreshRead is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 0 @@ r2 :> 0)
+/\ verCtr = 0
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "idle" @@ r2 :> "idle")
+/\ casCtr = 0
+/\ ackVer = 0
+/\ wpc = (w1 :> "idle" @@ w2 :> "idle")
+/\ rcas = (r1 :> 0 @@ r2 :> 0)
+/\ wver = (w1 :> 0 @@ w2 :> 0)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 0
+/\ wdel = (w1 :> TRUE @@ w2 :> TRUE)
+
+State 2: <RStart(r1) line 72, col 3 to line 77, col 86 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 0
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "mg" @@ r2 :> "idle")
+/\ casCtr = 0
+/\ ackVer = 0
+/\ wpc = (w1 :> "idle" @@ w2 :> "idle")
+/\ rcas = (r1 :> 0 @@ r2 :> 0)
+/\ wver = (w1 :> 0 @@ w2 :> 0)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 0
+/\ wdel = (w1 :> TRUE @@ w2 :> TRUE)
+
+State 3: <WStart(w1) line 120, col 3 to line 126, col 86 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 1
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "mg" @@ r2 :> "idle")
+/\ casCtr = 0
+/\ ackVer = 0
+/\ wpc = (w1 :> "commit" @@ w2 :> "idle")
+/\ rcas = (r1 :> 0 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 0)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 0
+/\ wdel = (w1 :> FALSE @@ w2 :> TRUE)
+
+State 4: <WStart(w2) line 120, col 3 to line 126, col 86 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "mg" @@ r2 :> "idle")
+/\ casCtr = 0
+/\ ackVer = 0
+/\ wpc = (w1 :> "commit" @@ w2 :> "commit")
+/\ rcas = (r1 :> 0 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 0
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 5: <WCommit(w2) line 129, col 3 to line 137, col 84 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "mg" @@ r2 :> "idle")
+/\ casCtr = 0
+/\ ackVer = 0
+/\ wpc = (w1 :> "commit" @@ w2 :> "copies")
+/\ rcas = (r1 :> 0 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {} @@ w2 :> {s1, s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 6: <WCopy(w2) line 141, col 3 to line 151, col 71 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "mg" @@ r2 :> "idle")
+/\ casCtr = 0
+/\ ackVer = 0
+/\ wpc = (w1 :> "commit" @@ w2 :> "upd")
+/\ rcas = (r1 :> 0 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {} @@ w2 :> {s1, s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 7: <RGet(r1) line 80, col 3 to line 95, col 81 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 1
+/\ ackVer = 0
+/\ wpc = (w1 :> "commit" @@ w2 :> "upd")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = (s1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ s2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ wtodo = (w1 :> {} @@ w2 :> {s1, s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 8: <WCommit(w1) line 129, col 3 to line 137, col 84 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = ( w1 :> [k |-> "none", v |-> 0, c |-> 0] @@
+  w2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 1
+/\ ackVer = 0
+/\ wpc = (w1 :> "copies" @@ w2 :> "upd")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = (s1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ s2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ wtodo = (w1 :> {s1, s2} @@ w2 :> {s1, s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 9: <WCopy(w1) line 141, col 3 to line 151, col 71 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 1
+/\ ackVer = 0
+/\ wpc = (w1 :> "upd" @@ w2 :> "upd")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = (s1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ s2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ wtodo = (w1 :> {s1, s2} @@ w2 :> {s1, s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 10: <WUpd(w1) line 155, col 3 to line 174, col 84 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 2
+/\ ackVer = 0
+/\ wpc = (w1 :> "copies" @@ w2 :> "upd")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {s1, s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 11: <WUpd(w2) line 155, col 3 to line 174, col 84 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 2
+/\ ackVer = 0
+/\ wpc = (w1 :> "copies" @@ w2 :> "copies")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s1)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 12: <WCopy(w2) line 141, col 3 to line 151, col 71 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 2
+/\ ackVer = 0
+/\ wpc = (w1 :> "copies" @@ w2 :> "upd")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s2)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {s2})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 13: <WUpd(w2) line 155, col 3 to line 174, col 84 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 2
+/\ ackVer = 0
+/\ wpc = (w1 :> "copies" @@ w2 :> "copies")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s2)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 14: <WAck(w2) line 177, col 3 to line 180, col 98 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 0)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 0)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "idle")
+/\ casCtr = 2
+/\ ackVer = 2
+/\ wpc = (w1 :> "copies" @@ w2 :> "done")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s2)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 15: <RStart(r2) line 72, col 3 to line 77, col 86 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 2)
+/\ rval = (r1 :> 0 @@ r2 :> 0)
+/\ rcount = (r1 :> 1 @@ r2 :> 1)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "mg")
+/\ casCtr = 2
+/\ ackVer = 2
+/\ wpc = (w1 :> "copies" @@ w2 :> "done")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s2)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+State 16: <RGet(r2) line 80, col 3 to line 95, col 81 of module LookAside>
+/\ rstart = (r1 :> 0 @@ r2 :> 2)
+/\ rval = (r1 :> 0 @@ r2 :> 1)
+/\ rcount = (r1 :> 1 @@ r2 :> 1)
+/\ verCtr = 2
+/\ wsnap = (w1 :> [k |-> "ph", v |-> 0, c |-> 1] @@ w2 :> [k |-> "none", v |-> 0, c |-> 0])
+/\ rpc = (r1 :> "dbFill" @@ r2 :> "done")
+/\ casCtr = 2
+/\ ackVer = 2
+/\ wpc = (w1 :> "copies" @@ w2 :> "done")
+/\ rcas = (r1 :> 1 @@ r2 :> 0)
+/\ wver = (w1 :> 1 @@ w2 :> 2)
+/\ wcur = (w1 :> s1 @@ w2 :> s2)
+/\ cache = ( s1 :> [k |-> "val", v |-> 1, c |-> 2] @@
+  s2 :> [k |-> "none", v |-> 0, c |-> 0] )
+/\ wtodo = (w1 :> {s2} @@ w2 :> {})
+/\ rsrv = (r1 :> s1 @@ r2 :> s1)
+/\ dbVer = 2
+/\ wdel = (w1 :> FALSE @@ w2 :> FALSE)
+
+2641697 states generated, 1010202 distinct states found, 481931 states left on queue.
+The depth of the complete state graph search is 17.
+Finished in 07s at (2026-12-08 07:53:16)
+Trace exploration spec path: ./LookAside_TTrace_1796734389.tla
+real 8.31
+user 25.72
+sys 4.97

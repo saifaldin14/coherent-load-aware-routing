@@ -16,7 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper"
+RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_v2"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "../paper"
 TEX = os.path.join(OUT, "eval", "tex")
 FIG = os.path.join(OUT, "eval", "figs")
@@ -25,7 +25,7 @@ os.makedirs(FIG, exist_ok=True)
 
 FAMILY = {"cola": "CoLA (hot set)", "pegasus+upd": "CoLA (hot set)", "pegasus": "CoLA (hot set)", "chbl-e0.25": "CH-BL", "dchoices": "D-Choices",
           "pkg": "PKG", "memento": "CH (no load balancing)"}
-MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "as deployed", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding"]
+MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding"]
 
 
 def label(spec):
@@ -40,7 +40,7 @@ def label(spec):
         return FAMILY.get(base, base), ("local tracking + shedding" if base != "memento" else "shedding")
     base, mode = spec, "local tracking"
     if spec.endswith("+naive"):
-        base, mode = spec[:-6], "as deployed"
+        base, mode = spec[:-6], "primary-only"
     elif "+coh" in spec:
         base, c = spec.split("+coh")
         mode = "whole candidate set" if c in ("", "3") else f"whole candidate set, c={c}"
@@ -97,6 +97,8 @@ def table(d, title, md, texname):
                    MODE_ORDER.index(mode) if mode in MODE_ORDER else 5)
         rows.append(r)
     if not rows:
+        if os.path.exists(os.path.join(TEX, texname)):
+            os.remove(os.path.join(TEX, texname))
         return
     t = pd.DataFrame(rows).sort_values("_o").drop(columns="_o")
     md.append(f"\n### {title}\n")
@@ -118,7 +120,15 @@ def table(d, title, md, texname):
         fh.write("\\bottomrule\n\\end{tabular}\n")
 
 
+OWNED = ("core", "csize", "proxies1", "proxies8", "writes1", "writes5", "writes20", "trace_c34", "trace_c7",
+         "skew12", "load24", "load_sweep", "model", "model_primary", "model_deployed")
+
+
 def main():
+    # Tables are rebuilt from scratch, so one whose data is missing shows as pending.
+    for name in OWNED:
+        if os.path.exists(os.path.join(TEX, name + ".tex")):
+            os.remove(os.path.join(TEX, name + ".tex"))
     d = load()
     zipf = d[d.workload == "zipf"]
     base = zipf[(zipf.alpha == 0.99) & (zipf.rate == 20000)]
@@ -147,7 +157,7 @@ def main():
             if mode.startswith("whole candidate set, c="):
                 continue
             m = g.groupby("proxies").stale_per_million.mean()
-            ls = {"as deployed": "-", "local tracking": "--"}.get(mode, ":")
+            ls = {"primary-only": "-", "local tracking": "--"}.get(mode, ":")
             ax.plot(m.index, m.values + 1, ls, marker="o", label=f"{fam}, {mode}")
         ax.set_yscale("log")
         ax.set_xlabel("proxies")
@@ -213,14 +223,14 @@ def main():
 
     # Model check: stale share vs spread share (Eq. 1).
     if "spread_share" in d:
-        mm = d[d["mode"].isin(["as deployed", "local tracking"]) & d.spread_share.notna() & (d.family != "PKG")].copy()
-        mm["pred"] = np.where(mm["mode"] == "as deployed", mm.spread_share, mm.spread_share * (mm.proxies - 1) / mm.proxies)
+        mm = d[d["mode"].isin(["primary-only", "local tracking"]) & d.spread_share.notna() & (d.family != "PKG")].copy()
+        mm["pred"] = np.where(mm["mode"] == "primary-only", mm.spread_share, mm.spread_share * (mm.proxies - 1) / mm.proxies)
         mm["meas"] = mm.stale / mm.checked.clip(lower=1)
         mm["wl"] = np.where(mm.workload == "zipf", "Zipf " + mm.alpha.astype(str) + ", " + (mm.rate / 1000).astype(int).astype(str) + "k",
                             mm.workload.str.replace("trace:", "trace ", regex=False))
         t = mm.groupby(["wl", "family", "mode", "proxies", "read"])[["spread_share", "pred", "meas"]].mean().reset_index()
         if len(t):
-            md.append("\n### Model check: measured stale share vs predicted (σ as deployed; σ(P−1)/P local tracking)\n")
+            md.append("\n### Model check: measured stale share vs predicted (σ primary-only; σ(P−1)/P local tracking)\n")
             md.append("| workload | routing | invalidation | proxies | writes | spread share σ | predicted | measured | ratio |")
             md.append("|---|---|---|---|---|---|---|---|---|")
             rows = []
@@ -229,10 +239,10 @@ def main():
                 wr = "trace" if r.wl.startswith("trace") else f"{round((1-r.read)*100)}%"
                 md.append(f"| {r.wl} | {r.family} | {r['mode']} | {int(r.proxies)} | {wr} | {r.spread_share:.3f} | {r.pred:.4f} | {r.meas:.4f} | {ratio:.2f} |")
                 rows.append(f"{r.wl} & {r.family} & {r['mode']} & {int(r.proxies)} & {wr.replace('%', '\\%')} & {r.spread_share:.3f} & {r.pred:.4f} & {r.meas:.4f} \\\\")
-            dep = [r for r in rows if " & as deployed & " in r]
-            with open(os.path.join(TEX, "model_deployed.tex"), "w") as fh:
+            dep = [r for r in rows if " & primary-only & " in r]
+            with open(os.path.join(TEX, "model_primary.tex"), "w") as fh:
                 fh.write("\\begin{tabular}{llrrrrr}\n\\toprule\nWorkload & Routing & Proxies & Writes & $\\sigma$ & Pred. & Meas. \\\\\n\\midrule\n")
-                fh.write("\n".join(r.replace(" & as deployed", "") for r in dep) + "\n\\bottomrule\n\\end{tabular}\n")
+                fh.write("\n".join(r.replace(" & primary-only", "") for r in dep) + "\n\\bottomrule\n\\end{tabular}\n")
             with open(os.path.join(TEX, "model.tex"), "w") as fh:
                 fh.write("\\begin{tabular}{lllrrrrr}\n\\toprule\nWorkload & Routing & Invalidation & Proxies & Writes & $\\sigma$ & Predicted & Measured \\\\\n\\midrule\n")
                 fh.write("\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")

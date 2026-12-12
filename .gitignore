@@ -17,6 +17,11 @@ __pycache__/
 *.blg
 *.bbl
 
+# TLC: outputs are evidence (kept); its scratch state and trace files are not
+!/paper/spec/*.out
+/paper/spec/states/
+/paper/spec/*_TTrace_*
+
 # private working files (kept locally, not published)
 /proposal.tex
 /proposal.pdf

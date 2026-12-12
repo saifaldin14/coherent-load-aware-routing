@@ -1,0 +1,40 @@
+TLC2 Version 2026.12.06.053005 (rev: ee917f6)
+Running breadth-first search Model-Checking with fp 68 and seed 800590715004129821 with 6 workers on 8 cores with 5461MB heap and 64MB offheap memory [pid: 94035] (Mac OS X 14.5 aarch64, Eclipse Adoptium 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /Users/saifal-dinali/Desktop/Projects/School Projects/CS654/Project/paper/spec/LookAside.tla
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/Naturals.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/FiniteSets.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/_TLCTrace.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/Sequences.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/TLC.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/TLCExt.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-6525851516285944431/Integers.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module LookAside
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module LookAside
+Starting... (2026-12-08 07:53:18)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-08 07:53:18.
+Progress(16) at 2026-12-08 07:53:21: 1,366,009 states generated (1,366,009 s/min), 529,995 distinct states found (529,995 ds/min), 245,109 states left on queue.
+Progress(20) at 2026-12-08 07:54:22: 12,439,732 states generated (11,073,723 s/min), 4,234,898 distinct states found (3,704,903 ds/min), 1,265,607 states left on queue.
+Progress(23) at 2026-12-08 07:55:22: 23,320,420 states generated (10,880,688 s/min), 7,442,922 distinct states found (3,208,024 ds/min), 1,347,937 states left on queue.
+Progress(27) at 2026-12-08 07:56:22: 33,824,957 states generated (10,504,537 s/min), 10,185,226 distinct states found (2,742,304 ds/min), 75,060 states left on queue.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 1.3E-5
+  based on the actual fingerprints:  val = 4.4E-6
+33913241 states generated, 10204961 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 27.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 8 and the 95th percentile is 3).
+Finished in 03min 04s at (2026-12-08 07:56:23)
+real 185.26
+user 285.81
+sys 182.86

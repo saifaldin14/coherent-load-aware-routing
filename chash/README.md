@@ -82,8 +82,9 @@ before the event, or if the median per-second p50 before the event exceeded
 ## Research prototype: coherent load-aware routing (CoLA)
 
 The paper work studies load-aware routing (CH-BL, D-Choices, PKG, hot-key
-replication) in front of a **mutable** look-aside cache. As deployed, these
-routers serve stale data, because reads fill copies on servers that a write's
+replication) in front of a **mutable** look-aside cache. When the application
+invalidates through the same router (primary-only invalidation), these routers
+serve stale data, because reads fill copies on servers that a write's
 invalidation never reaches. CoLA spreads only a hot set that all proxies agree
 on (controller plans) and keeps those copies coherent with version-guarded
 in-place updates; every other key has one copy. The proxy and runner used for the
@@ -91,7 +92,7 @@ comparison are unchanged.
 
 | Path | Purpose |
 |---|---|
-| `cmd/sproxy` | router speaking the memcached meta protocol: leases (vivify + CAS fill), version-guarded in-place updates, plan-based hot-key replicas (CoLA), CH-BL / D-Choices / PKG with three invalidation modes: as deployed (`naive=1`), local tracking (default), whole candidate set (`coh=<c>`) |
+| `cmd/sproxy` | router speaking the memcached meta protocol: leases (vivify + CAS fill), version-guarded in-place updates, plan-based hot-key replicas (CoLA), CH-BL / D-Choices / PKG with three invalidation modes: primary-only (`naive=1`), local tracking (default), whole candidate set (`coh=<c>`) |
 | `cmd/sproxy/check_test.go` | interleaving checker running the real proxy and cache code (`CHECK_FULL=1 go test -run ProtocolChecker ./cmd/sproxy`) |
 | `router` | `CHBL.RouteBounded` / `Candidates`: CH-BL restricted to a shared candidate set |
 | `cmd/controller` | merges proxy sketches and publishes the hot set, replica lists and weights |
@@ -101,7 +102,7 @@ comparison are unchanged.
 | `internal/sketch`, `internal/mc`, `internal/policy`, `internal/lru` | sketches, meta-protocol client, planners, LRU storage shared by the cache server and the checker |
 
 Quick start:
-- `bash scripts/smoke.sh`: builds everything and reproduces the main finding on one machine in about 3 minutes (CH-BL as deployed is stale; CoLA is coherent with the fewest database reads).
+- `bash scripts/smoke.sh`: builds everything and reproduces the main finding on one machine in about 3 minutes (CH-BL with primary-only invalidation is stale; CoLA is coherent with the fewest database reads).
 - `bash scripts/make_paper.sh` (`SYNC=1` to fetch fresh cluster results): runs the analysis tests, regenerates every number (`../paper/eval/numbers.tex`), table and figure, and builds the paper and the supplementary tables.
 - `bin/bench -plan ...`: prints the exact run schedule of an experiment (runs already recorded are marked) without touching the cluster.
 - Every run appends its configuration, seed, outcome and binary SHA-256 to `<exp>_manifest.jsonl`.

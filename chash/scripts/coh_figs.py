@@ -21,7 +21,7 @@ from matplotlib.ticker import FuncFormatter
 
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 
-RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper"
+RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_v2"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "../paper"
 FIG = os.path.join(OUT, "eval", "figs")
 os.makedirs(FIG, exist_ok=True)
@@ -74,8 +74,8 @@ def mean(frame, spec, col):
 # ------------------------------------------------------------------ Fig 2
 def fig_headline():
     """Is it stale? What does it cost? Five schemes, two panels."""
-    rows = [("CH-BL, deployed", "chbl-e0.25+naive", STALE),
-            ("D-Choices, deployed", "dchoices+naive", STALE),
+    rows = [("CH-BL, primary-only", "chbl-e0.25+naive", STALE),
+            ("D-Choices, primary-only", "dchoices+naive", STALE),
             ("CH-BL + tracking", "chbl-e0.25", STALE2),
             ("CH + shedding", "memento+shed", BASE),
             ("CoLA", "cola", COLA)]
@@ -113,7 +113,9 @@ def fig_headline():
 def fig_proxies():
     """Per-proxy tracking only works with one proxy."""
     s = Z[Z.read == 0.9]
-    lines = [("CH-BL, deployed", "chbl-e0.25+naive", STALE),
+    if s.proxies.nunique() < 3:
+        return False
+    lines = [("CH-BL, primary-only", "chbl-e0.25+naive", STALE),
              ("CH-BL + tracking", "chbl-e0.25", STALE2),
              ("CoLA", "cola", COLA)]
     fig, ax = plt.subplots(figsize=(3.3, 2.2))
@@ -166,13 +168,15 @@ G1, G2, G3, G4 = "#4d4d4d", "#8a8a8a", "#b0b0b0", "#6b8fb3"
 def fig_writes():
     """CoLA against coherent and stale schemes as writes grow (4 proxies, 20k)."""
     w = Z[Z.proxies == 4]
+    if w.read.nunique() < 4:
+        return False
     series = [("CoLA", "cola", COLA, "o", "-", 2.6),
               ("CoLA, no shedding", "pegasus+upd", LIGHT, "o", "-", 1.6),
               ("CH", "memento", G1, "s", "-", 1.6),
               ("CH + shedding", "memento+shed", G2, "D", "-", 1.6),
-              ("CH-BL, whole set (10–20%)", "chbl-e0.25+coh", G3, "^", "-", 1.6),
+              ("CH-BL, whole set", "chbl-e0.25+coh", G3, "^", "-", 1.6),
               ("CH-BL + tracking (stale)", "chbl-e0.25", STALE2, "v", "--", 1.4),
-              ("CH-BL, deployed (stale)", "chbl-e0.25+naive", STALE, "x", "--", 1.4)]
+              ("CH-BL, primary-only (stale)", "chbl-e0.25+naive", STALE, "x", "--", 1.4)]
     sweep_fig(w, "read", lambda r: (1 - r) * 100, "db_reads", series, "writes (%)", [1, 5, 10, 20],
               "fig_writes", "DB reads/s")
 
@@ -183,6 +187,8 @@ def fig_saturation():
     z = d[(d.workload == "zipf") & (d.proxies == 4) & (d.read == 0.9)]
     groups = [("α = 1.2", z[(z.alpha == 1.2) & (z.rate == 20000)]),
               ("24k req/s", z[(z.alpha == 0.99) & (z.rate == 24000)])]
+    if any(not len(g) for _, g in groups):
+        return False
     bars = [("CH", "memento", BASE), ("CoLA, no shedding", "pegasus+upd", LIGHT),
             ("CoLA", "cola", COLA)]
     fig, ax = plt.subplots(figsize=(3.3, 2.3))
@@ -204,7 +210,7 @@ def fig_saturation():
 
 # ------------------------------------------------------------------ model check
 def fig_model():
-    """Measured stale share against the measured spread share (as deployed)."""
+    """Measured stale share against the measured spread share (primary-only invalidation)."""
     x = pd.read_csv(os.path.join(RES, "stale_extra.csv"))
     keys = ["spec", "workload", "alpha", "rate", "read", "n", "proxies", "event", "rep"]
     m = d.merge(x[keys + ["spread_share"]], on=keys)
@@ -237,6 +243,8 @@ def fig_model():
 # ------------------------------------------------------------------ candidate-set size
 def fig_csize():
     """Whole-set invalidation gets more expensive as the candidate set grows."""
+    if not {"chbl-e0.25+coh2", "chbl-e0.25+coh4"} <= set(core.spec):
+        return False
     fig, ax = plt.subplots(figsize=(3.3, 2.2))
     for base, name, c, mk in [("chbl-e0.25", "CH-BL, whole set", BASE, "o"), ("dchoices", "D-Choices, whole set", "#5a5a5a", "s")]:
         xs, ys = [], []
@@ -263,8 +271,13 @@ def fig_csize():
 # ------------------------------------------------------------------ load sweep
 def fig_load():
     """CoLA against coherent and stale schemes as offered load grows (6% writes)."""
-    m = pd.read_csv(os.path.join(RES, "main_summary.csv"))
+    mp = os.path.join(RES, "main_summary.csv")
+    if not os.path.exists(mp):
+        return False
+    m = pd.read_csv(mp)
     m = m[(m.alpha == 0.99) & (m.read == 0.94) & (m.workload == "zipf")]
+    if m.rate.nunique() < 3:
+        return False
     series = [("CoLA", "cola", COLA, "o", "-", 2.6),
               ("CoLA, no shedding", "pegasus+upd", LIGHT, "o", "-", 1.6),
               ("Hot set, deletes", "pegasus", G4, "P", "-", 1.6),
@@ -276,5 +289,12 @@ def fig_load():
               "fig_load", "DB requests/s")
 
 
+# A figure whose data is not complete yet is removed, so the paper shows a
+# "pending" box instead of an older figure.
 for f in (fig_headline, fig_proxies, fig_writes, fig_saturation, fig_model, fig_csize, fig_load):
-    f()
+    if f() is False:
+        for ext in ("pdf", "png"):
+            p = os.path.join(FIG, f.__name__ + "." + ext)
+            if os.path.exists(p):
+                os.remove(p)
+        print("pending", f.__name__)

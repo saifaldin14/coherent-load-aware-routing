@@ -490,7 +490,7 @@ func TestProtocolChecker(t *testing.T) {
 		{sc: scenario{name: "R2, 2 readers, 2 writers, 1 eviction", servers: 2, readers: 2, writers: 2, treat: []treat{trR2}, evicts: 1}},
 		{sc: scenario{name: "coherent load-aware routing (d=2), 2 readers (one per candidate), 1 writer, 1 eviction", servers: 2, readers: 2, writers: 1, treat: []treat{trLB}, evicts: 1, warm: true}, fullEnum: true},
 		{sc: scenario{name: "coherent load-aware routing (d=2), 2 readers, 2 writers, 1 eviction", servers: 2, readers: 2, writers: 2, treat: []treat{trLB}, evicts: 1, warm: true}},
-		{sc: scenario{name: "as deployed: load-aware routing invalidating only the primary", servers: 2, readers: 2, writers: 1, treat: []treat{trLBNaive}, warm: true}, wantBug: true, exhaustive: true},
+		{sc: scenario{name: "primary-only invalidation: load-aware routing invalidating only the primary", servers: 2, readers: 2, writers: 1, treat: []treat{trLBNaive}, warm: true}, wantBug: true, exhaustive: true},
 		{sc: scenario{name: "mutation: update overwrites placeholder", servers: 1, readers: 2, writers: 2, treat: []treat{trU}}, wantBug: true, mutation: true},
 		{sc: scenario{name: "mutation: acknowledge before invalidation", servers: 1, readers: 2, writers: 1, treat: []treat{trD}, ackEarly: true}, wantBug: true, exhaustive: true},
 	}

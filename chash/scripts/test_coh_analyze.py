@@ -21,21 +21,22 @@ COLS = ["exp", "spec", "workload", "alpha", "rate", "read", "n", "proxies", "eve
         "error_share", "hit", "db_rate", "db_reads", "p50_ms", "p99_ms", "p999_ms", "timeout_share", "bypass_share",
         "failovers_per_s", "invalidations_per_write", "lease_giveup_per_s", "fills_rejected_per_s", "stale",
         "checked", "stale_per_million", "max_rho", "mean_rho", "replicated_keys", "extra_replicas",
-        "shedding_servers", "max_lag_ms"]
+        "shedding_servers", "max_lag_ms", "unchecked", "malformed", "write_errors"]
 
 
 def row(spec, rep, db_reads, stale, checked=100000, proxies=4, read=0.9, timeout=0.0, rho=0.9, p99=20.0):
     r = dict.fromkeys(COLS, 0)
     r.update(exp="stale", spec=spec, workload="zipf", alpha=0.99, rate=20000, read=read, n=16, proxies=proxies,
              event="none", rep=rep, db_reads=db_reads, stale=stale, checked=checked,
-             stale_per_million=stale / checked * 1e6, timeout_share=timeout, max_rho=rho, p99_ms=p99, hit=0.7)
+             stale_per_million=stale / checked * 1e6, timeout_share=timeout, max_rho=rho, p99_ms=p99, hit=0.7,
+             throughput=20000)
     return r
 
 
 class LabelTest(unittest.TestCase):
     def test_modes(self):
         L = coh_analyze.label
-        self.assertEqual(L("chbl-e0.25+naive"), ("CH-BL", "as deployed"))
+        self.assertEqual(L("chbl-e0.25+naive"), ("CH-BL", "primary-only"))
         self.assertEqual(L("chbl-e0.25"), ("CH-BL", "local tracking"))
         self.assertEqual(L("chbl-e0.25+coh"), ("CH-BL", "whole candidate set"))
         self.assertEqual(L("chbl-e0.25+coh4"), ("CH-BL", "whole candidate set, c=4"))
@@ -66,6 +67,13 @@ class NumbersTest(unittest.TestCase):
             self.assertIn(r"\newcommand{\numcolaVsCH}{33\%\xspace}", text)    # 1 - 4100/6100
             self.assertIn(r"\newcommand{\numstaleLocalFour}{2,250\xspace}", text)
             self.assertIn(r"\newcommand{\numrepsMin}{2\xspace}", text)
+            # Best coherent-by-design baseline is CH (CH-BL with tracking is measured only);
+            # paired per-repeat gaps 33.3 and 32.3 points give a t(1) half-width of 6.8.
+            self.assertIn(r"\newcommand{\numnameBestCoh}{CH\xspace}", text)
+            self.assertIn(r"\newcommand{\numcolaVsBestCoh}{33\%\xspace}", text)
+            self.assertIn(r"\newcommand{\numcolaVsBestCohCI}{7\xspace}", text)
+            self.assertIn(r"\newcommand{\numlowRuns}{0\xspace}", text)
+            self.assertIn(r"\newcommand{\numstaleCoh}{0\xspace}", text)
 
 
 if __name__ == "__main__":
