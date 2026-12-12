@@ -926,8 +926,8 @@ load-aware routing in front of a database.
 \paragraph{Coherent replication of hot data.} Pegasus~\cite{pegasus20} keeps a coherence directory
 in a programmable top-of-rack switch through which all requests pass. DistCache~\cite{distcache19}
 routes with two choices over two cache layers and updates both copies with a two-phase protocol in
-the network. NetCache~\cite{netcache17} and SwitchKV~\cite{switchkv16} cache or route hot keys in the
-switch. In these systems one component sees every request of a key, so it knows where the copies are.
+the network. NetCache~\cite{netcache17}, SwitchKV~\cite{switchkv16} and CacheFly~\cite{cachefly26} cache or
+route hot keys in switches. In these systems one component sees every request of a key, so it knows where the copies are.
 \cola{} has no such component. Independent proxies agree on replica sets through epoch-ordered plans,
 and staged changes keep every readable copy in every writer's target set, on stock memcached. It
 borrows Pegasus's replica selection.

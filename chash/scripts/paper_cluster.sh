@@ -10,6 +10,9 @@
 #   PROXY_HOSTS : PPH selective proxies per host
 # Binaries come from $BIN (a directory on the shared home). PIDs are kept in
 # /tmp/chash-paper/pids on each host.
+# MEMCACHED=1 runs real memcached (one thread, pinned to its own core) behind
+# cmd/mcshim instead of the emulated cache servers; MC_BIN is the memcached
+# install prefix (lib/ holds libevent for hosts that lack it).
 set -u
 BIN=${BIN:-$HOME/chash-mh/bin}
 CACHE=${CACHE:-192.168.42.104}
@@ -52,7 +55,14 @@ start)
   done
   bg controller "$BIN/controller" -admin :9400 -membership "$FRONT:9100" -proxies "$PADM"
   cmd="mkdir -p $D; : > $D/pids; IP=\$(hostname -I | cut -d' ' -f1);"
+  if [ "${MEMCACHED:-0}" = 1 ]; then
+    MC=${MC_BIN:-$HOME/chash-mh/memcached}
+    cmd="$cmd NC=\$(nproc); for i in \$(seq 0 $((NCACHE - 1))); do"
+    cmd="$cmd LD_LIBRARY_PATH=$MC/lib setsid taskset -c \$((i % NC)) $MC/bin/memcached -p \$((9300 + 2 * i)) -U 0 -l \$IP -m 64 -t 1 > $D/memcached\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids;"
+    cmd="$cmd done; sleep 1; for i in \$(seq 0 $((NCACHE - 1))); do setsid $BIN/mcshim -id \$i -memcached \$IP:\$((9300 + 2 * i)) -admin :\$((9301 + 2 * i)) -advertise-admin \$IP:\$((9301 + 2 * i)) -membership $FRONT:9100 > $D/cache\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids; done"
+  else
   cmd="$cmd for i in \$(seq 0 $((NCACHE - 1))); do setsid $BIN/cacheserver -id \$i -listen :\$((9300 + 2 * i)) -admin :\$((9301 + 2 * i)) -advertise \$IP:\$((9300 + 2 * i)) -advertise-admin \$IP:\$((9301 + 2 * i)) -membership $FRONT:9100 > $D/cache\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids; done"
+  fi
   $SSH "$CACHE" "$cmd"
   sleep 2
   echo "PROXIES=$PCLI"

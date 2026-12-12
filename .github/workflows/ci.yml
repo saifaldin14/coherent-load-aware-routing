@@ -1,0 +1,57 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: chash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: chash/go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+  analysis:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: chash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python3 scripts/test_coh_analyze.py
+      # The committed numbers must be exactly what the scripts compute from the committed data.
+      - run: |
+          python3 scripts/coh_numbers.py results/paper_v2 ../paper
+          python3 scripts/tla_table.py ../paper > /dev/null
+          git diff --exit-code ../paper/eval/numbers.tex ../paper/eval/numbers_verify.tex ../paper/eval/tex/tla.tex
+
+  tlc:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: paper/spec
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: tla2tools v1.8.0
+        run: |
+          curl -sLo /tmp/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+          echo "f2f243b0a8207e164e7291ef14d0c1fae7be9c7ff00f3b613a72fc407ac4e22a  /tmp/tla2tools.jar" | sha256sum -c
+      # Small configurations: correct ones must pass, faulty ones must be violated.
+      - run: |
+          tlc() { java -XX:+UseParallelGC -cp /tmp/tla2tools.jar tlc2.TLC -workers auto -deadlock -metadir "/tmp/tlc/$2" -config "$2.cfg" "$1" > "/tmp/$2.log" 2>&1 || true; }
+          expect() { grep -q "$3" "/tmp/$2.log" && echo "$2: ok" || { echo "$2: expected '$3'"; tail -20 "/tmp/$2.log"; exit 1; }; }
+          for c in ok_delete; do tlc LookAside.tla $c; expect LookAside.tla $c "No error has been found"; done
+          for c in bug_naive_lb bug_ackEarly bug_phOverwrite; do tlc LookAside.tla $c; expect LookAside.tla $c "is violated"; done
+          for c in dyn_bug_noGrace dyn_bug_ackAfterFail; do tlc LookAsideDynamic.tla $c; expect LookAsideDynamic.tla $c "is violated"; done

@@ -1,0 +1,97 @@
+# Data dictionary
+
+Every experiment run of `cmd/bench` appends one row to each of the files below in its output
+directory (`-out`), named `<exp>_<kind>.csv`. The paper's coherence results use `exp` = `stale`
+and `main` in `chash/results/paper_v2/`; the real-memcached runs use `mc` and `smoke`, and the
+database-assigned-version runs `dbver`. Rates are per second over the 30 s measurement window.
+
+## Key columns (all files)
+
+| Column | Meaning |
+|---|---|
+| `exp` | Experiment label |
+| `spec` | Scheme (see below) |
+| `workload` | `zipf` or `trace:<cluster>` |
+| `alpha` | Zipf exponent (0 for traces) |
+| `rate` | Offered load, requests/s |
+| `read` | Read fraction (0.9 = 10% writes) |
+| `n` | Cache servers in use |
+| `proxies` | Proxies the load generator uses |
+| `event` | Membership event (`none` in the coherence experiments) |
+| `rep` | Run index; runs with the same index share the workload seed (1000 + rep) and key layout |
+
+## Schemes (`spec`)
+
+| Spec | Paper name |
+|---|---|
+| `cola` | CoLA (hot set, in-place updates, shedding) |
+| `pegasus+upd` | CoLA without shedding |
+| `pegasus` | Hot set with deletes, no shedding |
+| `memento` | CH (memento hashing, no load balancing) |
+| `memento+shed` | CH with shedding |
+| `chbl-e0.25+naive`, `dchoices+naive`, `pkg+naive` | CH-BL, D-Choices, PKG with primary-only invalidation |
+| `chbl-e0.25`, `dchoices`, `pkg` | Per-proxy tracking (PKG always invalidates both candidates) |
+| `chbl-e0.25+coh[c]`, `dchoices+coh[c]` | Whole-candidate-set invalidation, c candidates (3 if omitted) |
+| `chbl-e0.25+shed` | CH-BL with tracking and shedding |
+
+## `<exp>_summary.csv`
+
+| Column | Meaning |
+|---|---|
+| `throughput` | Completed requests/s |
+| `error_share` | Requests that returned an error, over requests sent |
+| `hit` | Cache hits over reads, at the clients (a shed read is a miss) |
+| `db_rate` | All backing-store requests/s (reads and writes) |
+| `db_reads` | Backing-store reads/s (the paper's primary metric) |
+| `p50_ms`, `p99_ms`, `p999_ms` | Latency quantiles of all completed requests, from intended send time |
+| `timeout_share` | Cache operations that exceeded the proxy's deadline, per read |
+| `bypass_share` | Reads shed to the store, per read |
+| `failovers_per_s` | Reads retried on another server after a timeout |
+| `invalidations_per_write` | Cache deletes per write |
+| `lease_giveup_per_s` | Reads that gave up waiting for another reader's fill |
+| `fills_rejected_per_s` | Fills the cache rejected (lease invalidated by a write) |
+| `stale` | Reads that returned a version older than one acknowledged before the read began |
+| `checked` | Reads checked for staleness (every read that returned a value) |
+| `stale_per_million` | `stale / checked` × 10⁶ |
+| `max_rho`, `mean_rho` | Busiest and mean cache server's operations/s over its capacity (1 / service time) |
+| `replicated_keys`, `extra_replicas`, `shedding_servers` | Controller plan, averaged over the window |
+| `max_lag_ms` | Largest lag of the open-loop generator behind its schedule |
+| `unchecked` | Read values too short to carry a version (0 when values are at least 8 bytes) |
+| `malformed` | Read values whose version could not be parsed |
+| `write_errors` | Writes the proxy reported as failed (never counted as acknowledged) |
+
+## `<exp>_extra.csv`
+
+| Column | Meaning |
+|---|---|
+| `spread_share` | Reads served by a server other than the key's home (σ in the model) |
+| `updates_per_write` | Version-guarded in-place updates per write |
+| `key_bypass_share` | Reads shed because of the key's popularity threshold |
+| `update_conflicts_per_s` | In-place updates retried after a compare-and-swap conflict |
+| `coalesced_per_s` | Database reads merged within one proxy |
+| `pk_N`, `pk_D`, `pk_U`, `pk_R` | Per-key policy mix of an earlier design (unused) |
+
+## `<exp>_overhead.csv`
+
+Resource use over the measurement window, summed over the processes of each component.
+
+| Column | Meaning |
+|---|---|
+| `proxy_cpu`, `cache_cpu`, `ctl_cpu`, `db_cpu` | CPU, in cores |
+| `*_net_mbps` | Network traffic in and out, MB/s |
+| `*_rss_mb` | Resident memory at the end of the run, MB |
+| `cache_data_mb` | Bytes stored in the cache servers at the end of the run, MB |
+| `cache_ops_per_request` | Cache operations (all servers) per completed request |
+
+## `<exp>_seconds.csv`
+
+One row per second of the run (`t` from 0), with `sent`, `done`, `errors`, `hit`, latency
+quantiles, `db_rate`, `db_writes`, `cache_errors`, `bypass`, `failover`, `max_load`,
+`mean_load`, `stale`, and the controller's plan size.
+
+## `<exp>_manifest.jsonl`
+
+One JSON object per run: the key columns, `seed`, `outcome` (`ok`, or `collapse` when the backlog
+shows the system under test fell behind), `backlog`, `dropped`, `max_lag_ms`, `started`, `ended`,
+the proxy and controller options, and `env` (command line, host, Go version, and the SHA-256 of
+every binary).
