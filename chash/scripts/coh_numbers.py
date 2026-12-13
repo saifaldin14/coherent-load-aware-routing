@@ -46,10 +46,10 @@ notes = {}
 
 
 BASELINES = r"^(memento|memento\+shed|chbl-e0\.25|chbl-e0\.25\+coh\d*|dchoices|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
-# Registered classes: coherent by design (CH, CH + shedding, whole set, PKG with
+# Registered classes: coherent by design (CH, CH + shedding, CH + in-place updates, whole set, PKG with
 # tracking, which invalidates both of its candidates); measured only (CH-BL and
 # D-Choices with tracking); stale (primary-only invalidation).
-BY_DESIGN = r"^(memento|memento\+shed|chbl-e0\.25\+coh\d*|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
+BY_DESIGN = r"^(memento|memento\+shed|memento\+upd|chbl-e0\.25\+coh\d*|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
 
 
 def mean(frame, spec, col):
@@ -60,6 +60,10 @@ def mean(frame, spec, col):
 
 
 def put(name, value, fmt, note):
+    if isinstance(value, float) and not np.isnan(value):
+        value += 0.0  # no "-0" for values that round to zero
+        if fmt.format(value).lstrip("-").strip("0.,%\\") == "":
+            value = abs(value)
     macros[name] = "??" if value is None or (isinstance(value, float) and np.isnan(value)) else fmt.format(value)
     notes[name] = note
 
@@ -125,7 +129,7 @@ bc, bcn = best_coherent(core)
 put("dbBestCoh", bc, "{:,.0f}", f"DB reads/s of the best coherent baseline, core ({bcn})")
 put("colaVsBestCoh", lower(mean(core, "cola", "db_reads"), bc), "{:.0f}\\%",
     "CoLA DB reads below the best coherent baseline, core")
-NAMES = {"memento": "CH", "memento+shed": "CH with shedding", "chbl-e0.25+coh": "CH-BL with whole-set invalidation",
+NAMES = {"memento": "CH", "memento+shed": "CH with shedding", "memento+upd": "CH with in-place updates", "chbl-e0.25+coh": "CH-BL with whole-set invalidation",
          "chbl-e0.25+coh2": "CH-BL with whole-set invalidation ($c=2$)", "dchoices+coh": "D-Choices with whole-set invalidation",
          "dchoices+coh2": "D-Choices with whole-set invalidation ($c=2$)", "pkg": "PKG with tracking"}
 macros["nameBestCoh"] = NAMES.get(bcn, "??")

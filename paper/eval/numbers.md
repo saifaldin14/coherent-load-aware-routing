@@ -25,10 +25,10 @@
 | `\numpnnCHBLshed` | 18 | p99 ms, core, chbl-e0.25+shed |
 | `\numcolaVsCH` | 36% | CoLA DB reads below CH, core |
 | `\numcolaVsCHBL` | 35% | CoLA DB reads below CH-BL local tracking, core |
-| `\numdbBestCoh` | 5,912 | DB reads/s of the best coherent baseline, core (memento+shed) |
-| `\numcolaVsBestCoh` | 34% | CoLA DB reads below the best coherent baseline, core |
-| `\numnameBestCoh` | CH with shedding | name of the best coherent-by-design baseline, core |
-| `\numcolaVsBestCohCI` | 4 | 95% half-width (points) of the paired per-repeat difference, CoLA vs best coherent baseline, core |
+| `\numdbBestCoh` | 4,836 | DB reads/s of the best coherent baseline, core (memento+upd) |
+| `\numcolaVsBestCoh` | 20% | CoLA DB reads below the best coherent baseline, core |
+| `\numnameBestCoh` | CH with in-place updates | name of the best coherent-by-design baseline, core |
+| `\numcolaVsBestCohCI` | 11 | 95% half-width (points) of the paired per-repeat difference, CoLA vs best coherent baseline, core |
 | `\numcolaVsCHshed` | 34% | CoLA DB reads below CH with shedding (fixed baseline), core |
 | `\numcolaVsCHshedCI` | 4 | 95% half-width of the paired difference to CH with shedding, core |
 | `\numpnnMinCoh` | 15 | lowest p99 ms among coherent baselines, core (pkg) |
@@ -63,16 +63,16 @@
 | `\numdbDCwhole` | 7,212 | DB reads/s, core, dchoices+coh |
 | `\numdbPKG` | 7,111 | DB reads/s, core, pkg |
 | `\numdbDC` | 7,113 | DB reads/s, core, dchoices |
-| `\numwritesVsCohTwenty` | 34 | % CoLA below the best coherent baseline at 20% writes |
-| `\numwritesVsCohTen` | 34 | % CoLA below the best coherent baseline at 10% writes |
-| `\numwritesVsCohFive` | 33 | % CoLA below the best coherent baseline at 5% writes |
+| `\numwritesVsCohTwenty` | 15 | % CoLA below the best coherent baseline at 20% writes |
+| `\numwritesVsCohTen` | 20 | % CoLA below the best coherent baseline at 10% writes |
+| `\numwritesVsCohFive` | 25 | % CoLA below the best coherent baseline at 5% writes |
 | `\numwritesVsCohOne` | 16 | % CoLA below the best coherent baseline at 1% writes |
 | `\numwritesVsCHLo` | 26 | min % CoLA below CH across write ratios |
 | `\numwritesVsCHHi` | 36 | max % CoLA below CH across write ratios |
 | `\numwritesVsCHBLLo` | 16 | min % CoLA below CHBL across write ratios |
 | `\numwritesVsCHBLHi` | 38 | max % CoLA below CHBL across write ratios |
-| `\numwritesVsCohLo` | 16 | min % CoLA below Coh across write ratios |
-| `\numwritesVsCohHi` | 34 | max % CoLA below Coh across write ratios |
+| `\numwritesVsCohLo` | 15 | min % CoLA below Coh across write ratios |
+| `\numwritesVsCohHi` | 25 | max % CoLA below Coh across write ratios |
 | `\numwritesVsCHshedLo` | 21 | min % CoLA below CHshed across write ratios |
 | `\numwritesVsCHshedHi` | 35 | max % CoLA below CHshed across write ratios |
 | `\numwritesVsNoShedLo` | 0 | min % CoLA below NoShed across write ratios |
@@ -136,7 +136,7 @@
 | `\numloadVsLo` | 25 | min % CoLA DB requests below the best coherent baseline, 16k-24k |
 | `\numloadVsHi` | 30 | max % CoLA DB requests below the best coherent baseline, 16k-24k |
 | `\numopsCola` | 3.2 | CoLA cache operations per write, upper bound (deletes + 2 x updates), core |
-| `\numzipfAdvLo` | 16 | min % CoLA DB reads below the best coherent baseline, all Zipf configurations |
+| `\numzipfAdvLo` | 0 | min % CoLA DB reads below the best coherent baseline, all Zipf configurations |
 | `\numzipfAdvHi` | 37 | max % CoLA DB reads below the best coherent baseline, all Zipf configurations |
 | `\numpnnGapMax` | 14 | max p99 ms CoLA above the fastest coherent baseline, all Zipf configurations |
 | `\nummcRuns` | 24 | runs against real memcached |
@@ -151,12 +151,12 @@
 | `\nummcUnchecked` | 0 | unchecked or malformed reads, real memcached |
 | `\nummcWriteErrors` | 3 | failed writes, real memcached |
 | `\nummcRates` | 3k/10k | offered loads, real memcached |
-| `\numrunsAll` | 780 | runs in the coherence campaign |
-| `\numcheckedAll` | 423 | checked reads, all runs, millions |
+| `\numrunsAll` | 810 | runs in the coherence campaign |
+| `\numcheckedAll` | 440 | checked reads, all runs, millions |
 | `\numuncheckedAll` | 0 | reads not checked or malformed, all runs |
 | `\numwriteErrorsAll` | 13 | writes reported failed, all runs |
 | `\numlowRuns` | 0 | runs that served under 95% of the offered load |
-| `\numcheckedCoh` | 238 | checked reads of CoLA, its ablations and coherent-by-design baselines, millions |
+| `\numcheckedCoh` | 255 | checked reads of CoLA, its ablations and coherent-by-design baselines, millions |
 | `\numstaleCoh` | 0 | stale reads of CoLA, its ablations and coherent-by-design baselines |
 | `\numcheckedCola` | 43.3 | checked reads of CoLA, all runs, millions |
 | `\numstaleCola` | 0 | stale reads of CoLA, all runs |

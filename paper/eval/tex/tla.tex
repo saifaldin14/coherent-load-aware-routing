@@ -12,7 +12,7 @@
 \quad Plan changes, deletes & pass (56{,}755{,}722 states) \\
 \quad Plan changes, in-place updates & pending \\
 \quad Failed operations, proxy and controller restarts & pending \\
-\quad Faulty variants (Table A1) & 3 of 9 violated, 6 pending \\}
+\quad Faulty variants (Table A1) & 6 of 9 violated, 1 not, 2 pending \\}
 \newcommand{\tlarowsfull}{%
 \multicolumn{2}{@{}l}{\emph{Fixed replica sets (\texttt{LookAside.tla})}} \\
 \quad Delete, one copy & pass (993{,}212 states) \\
@@ -28,10 +28,10 @@
 \quad Failed operations, proxy and controller restarts & pending \\
 \quad New replica readable at once & violated (15 states) \\
 \quad Join grace without the strict margin & violated (19 states) \\
-\quad Retired replica dropped at once & pending \\
+\quad Retired replica dropped at once & violated (20 states) \\
 \quad In-place update without the replica TTL & pending \\
-\quad Proxies install older plans & pending \\
+\quad Proxies install older plans & not violated (64{,}380{,}634 states) \\
 \quad Plans arrive after the delay bound & pending \\
-\quad Restarted proxy writes only the home & pending \\
-\quad Restarted controller without quiet period & pending \\
+\quad Restarted proxy writes only the home & violated (18 states) \\
+\quad Restarted controller without quiet period & violated (19 states) \\
 \quad Acknowledge after a failed operation & violated (11 states) \\}

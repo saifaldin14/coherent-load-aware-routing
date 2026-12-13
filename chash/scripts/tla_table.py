@@ -53,7 +53,10 @@ def result(name):
     if "No error has been found" in text and exhaustive:
         m = re.findall(r"([\d,]+) distinct states found", text)
         n = int(m[-1].replace(",", "")) if m else 0
-        return f"pass ({n:,} states)".replace(",", "{,}")
+        # A faulty variant that the exhaustive search does not catch is reported
+        # as such, never as a pass.
+        word = "not violated" if name.startswith(("bug", "dyn_bug")) else "pass"
+        return f"{word} ({n:,} states)".replace(",", "{,}")
     return "pending"
 
 
@@ -75,8 +78,9 @@ for title, rows in ROWS:
             lines.append(row)
     if bugs:
         v = sum(r.startswith("violated") for r in bugs)
+        nv = sum(r.startswith("not violated") for r in bugs)
         pend = sum(r == "pending" for r in bugs)
-        summary = f"{v} of {len(bugs)} violated" + (f", {pend} pending" if pend else "")
+        summary = f"{v} of {len(bugs)} violated" + (f", {nv} not" if nv else "") + (f", {pend} pending" if pend else "")
         lines.append(f"\\quad Faulty variants (Table A1) & {summary} \\\\")
 os.makedirs(os.path.join(OUT, "eval", "tex"), exist_ok=True)
 with open(os.path.join(OUT, "eval", "tex", "tla.tex"), "w") as fh:
