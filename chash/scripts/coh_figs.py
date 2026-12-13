@@ -78,10 +78,11 @@ def fig_headline():
             ("D-Choices, primary-only", "dchoices+naive", STALE),
             ("CH-BL + tracking", "chbl-e0.25", STALE2),
             ("CH + shedding", "memento+shed", BASE),
+            ("CH + in-place updates", "memento+upd", "#5a5a5a"),
             ("CoLA", "cola", COLA)]
     rows = [r for r in rows if r[1] in set(core.spec)]
     y = np.arange(len(rows))[::-1]
-    fig, (a, b) = plt.subplots(1, 2, figsize=(7.0, 2.2), sharey=True, gridspec_kw={"wspace": 0.08})
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.0, 2.4), sharey=True, gridspec_kw={"wspace": 0.08})
     st = [mean(core, s, "stale_pct") for _, s, _ in rows]
     db = [mean(core, s, "db_reads") for _, s, _ in rows]
     for yi, (name, s, c), v in zip(y, rows, st):
@@ -174,6 +175,7 @@ def fig_writes():
               ("CoLA, no shedding", "pegasus+upd", LIGHT, "o", "-", 1.6),
               ("CH", "memento", G1, "s", "-", 1.6),
               ("CH + shedding", "memento+shed", G2, "D", "-", 1.6),
+              ("CH + in-place updates", "memento+upd", G4, "P", "-", 1.8),
               ("CH-BL, whole set", "chbl-e0.25+coh", G3, "^", "-", 1.6),
               ("CH-BL + tracking (stale)", "chbl-e0.25", STALE2, "v", "--", 1.4),
               ("CH-BL, primary-only (stale)", "chbl-e0.25+naive", STALE, "x", "--", 1.4)]
@@ -189,21 +191,21 @@ def fig_saturation():
               ("24k req/s", z[(z.alpha == 0.99) & (z.rate == 24000)])]
     if any(not len(g) for _, g in groups):
         return False
-    bars = [("CH", "memento", BASE), ("CoLA, no shedding", "pegasus+upd", LIGHT),
-            ("CoLA", "cola", COLA)]
+    bars = [("CH", "memento", BASE), ("CH + in-place updates", "memento+upd", "#5a5a5a"),
+            ("CoLA, no shedding", "pegasus+upd", LIGHT), ("CoLA", "cola", COLA)]
     fig, ax = plt.subplots(figsize=(3.3, 2.3))
-    w = 0.26
+    w = 0.2
     for i, (name, sp, c) in enumerate(bars):
-        xs = np.arange(len(groups)) + (i - 1) * w
+        xs = np.arange(len(groups)) + (i - 1.5) * w
         vals = [100 * mean(g, sp, "timeout_share") for _, g in groups]
         ax.bar(xs, vals, w * 0.92, color=c, label=name)
         for x, v in zip(xs, vals):
-            ax.text(x, v + 0.6, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", ha="center", fontsize=7.5, color="#333")
+            ax.text(x, v + 0.6, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", ha="center", fontsize=6.8, color="#333")
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels([g[0] for g in groups])
     ax.set_title("Timeouts (%)")
     ax.grid(axis="x", visible=False)
-    ax.legend(frameon=False, fontsize=7.5, loc="upper right")
+    ax.legend(frameon=False, fontsize=6.8, loc="upper right")
     ax.set_ylim(0, 40)
     save(fig, "fig_saturation")
 

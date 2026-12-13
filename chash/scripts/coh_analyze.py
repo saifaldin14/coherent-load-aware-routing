@@ -25,7 +25,7 @@ os.makedirs(FIG, exist_ok=True)
 
 FAMILY = {"cola": "CoLA (hot set)", "pegasus+upd": "CoLA (hot set)", "pegasus": "CoLA (hot set)", "chbl-e0.25": "CH-BL", "dchoices": "D-Choices",
           "pkg": "PKG", "memento": "CH (no load balancing)"}
-MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding"]
+MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates"]
 
 
 def label(spec):
@@ -35,6 +35,8 @@ def label(spec):
         return FAMILY[spec], "update, no shedding"
     if spec == "pegasus":
         return FAMILY[spec], "delete, no shedding"
+    if spec == "memento+upd":
+        return FAMILY["memento"], "in-place updates"
     if spec.endswith("+shed"):
         base = spec[:-5]
         return FAMILY.get(base, base), ("local tracking + shedding" if base != "memento" else "shedding")
@@ -121,7 +123,8 @@ def table(d, title, md, texname):
 
 
 OWNED = ("core", "csize", "proxies1", "proxies8", "writes1", "writes5", "writes20", "trace_c34", "trace_c7",
-         "skew12", "load24", "load_sweep", "model", "model_primary", "model_deployed")
+         "skew12", "load24", "load_sweep", "model", "model_primary", "model_deployed",
+         "mc_writes1", "mc_writes5", "mc_writes10", "mc_writes20", "mc_skew12")
 
 
 def main():
@@ -246,6 +249,16 @@ def main():
             with open(os.path.join(TEX, "model.tex"), "w") as fh:
                 fh.write("\\begin{tabular}{lllrrrrr}\n\\toprule\nWorkload & Routing & Invalidation & Proxies & Writes & $\\sigma$ & Predicted & Measured \\\\\n\\midrule\n")
                 fh.write("\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+
+    # Real memcached (results/paper_mc next to the campaign v2 results).
+    mcp = os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc", "mc_summary.csv")
+    if os.path.exists(mcp):
+        m = pd.read_csv(mcp)
+        m[["family", "mode"]] = m.spec.apply(lambda s: pd.Series(label(s)))
+        for rd in (0.99, 0.95, 0.9, 0.8):
+            pc = round((1 - rd) * 100)
+            table(m[(m.alpha == 0.99) & (m.read == rd)], f"Real memcached, {pc}% writes", md, f"mc_writes{pc}.tex")
+        table(m[m.alpha == 1.2], "Real memcached, α = 1.2, 10% writes", md, "mc_skew12.tex")
 
     with open(os.path.join(OUT, "eval", "coh_tables.md"), "w") as fh:
         fh.write("\n".join(md) + "\n")

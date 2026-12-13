@@ -333,6 +333,100 @@ if os.path.exists(cal):
     put("calDelAbsent", ops.get("delete_absent", np.nan), "{:.1f}", "real memcached: delete of an absent key, us")
     put("calCAS", ops.get("cas_update", np.nan), "{:.1f}", "real memcached: version-guarded update (get + CAS store), us")
 
+# Layer 1 (CH with in-place updates of the hot keys, no replication) against
+# CoLA (layer 2 adds replication and shedding), emulated tier.
+pu, hu = paired(core, "cola", "memento+upd")
+put("colaVsUpd", pu, "{:.0f}\\%", "CoLA DB reads below CH with in-place updates, core (paired mean)")
+put("colaVsUpdCI", hu, "{:.0f}", "95% half-width, CoLA vs CH with in-place updates, core")
+pu2, hu2 = paired(core, "memento+upd", "memento+shed")
+put("updVsCHshed", pu2, "{:.0f}\\%", "CH with in-place updates: DB reads below CH with shedding, core")
+put("updVsCHshedCI", hu2, "{:.0f}", "95% half-width, CH with in-place updates vs CH with shedding, core")
+for sp, nm in (("memento+upd", "Upd"),):
+    put(f"db{nm}", mean(core, sp, "db_reads"), "{:,.0f}", f"DB reads/s, core, {sp}")
+    put(f"pnn{nm}", mean(core, sp, "p99_ms"), "{:.0f}", f"p99 ms, core, {sp}")
+    put(f"to{nm}", 100 * mean(core, sp, "timeout_share"), "{:.1f}\\%", f"cache timeouts per read, core, {sp}")
+put("toCola", 100 * mean(core, "cola", "timeout_share"), "{:.1f}\\%", "cache timeouts per read, core, cola")
+gains, to_u, to_c = [], [], []
+zz = d[(d.workload == "zipf") & (d.alpha == 0.99) & (d.proxies == 4)]
+for _, g in zz.groupby(["rate", "read"]):
+    if {"cola", "memento+upd"} <= set(g.spec):
+        gains.append(paired(g, "cola", "memento+upd")[0])
+        to_u.append(100 * mean(g, "memento+upd", "timeout_share"))
+        to_c.append(100 * mean(g, "cola", "timeout_share"))
+for nm, v in (("colaVsUpd", gains), ("toUpd", to_u), ("toCola", to_c)):
+    v = [x for x in v if not np.isnan(x)]
+    put(nm + "Lo", min(v) if v else np.nan, "{:.0f}" if nm == "colaVsUpd" else "{:.1f}", f"min over alpha 0.99 configurations: {nm}")
+    put(nm + "Hi", max(v) if v else np.nan, "{:.0f}" if nm == "colaVsUpd" else "{:.1f}", f"max over alpha 0.99 configurations: {nm}")
+for rd, word in ((0.99, "One"), (0.95, "Five"), (0.9, "Ten"), (0.8, "Twenty")):
+    g = zz[(zz.rate == 20000) & (zz.read == rd)]
+    put(f"replVsUpd{word}", paired(g, "pegasus+upd", "memento+upd")[0], "{:.0f}",
+        f"% DB reads of CoLA without shedding below CH with in-place updates, {word} % writes")
+for frame, tag in ((sat, "Sat"), (z24, "Load")):
+    put(f"to{tag}Upd", 100 * mean(frame, "memento+upd", "timeout_share"), "{:.1f}\\%", f"timeouts, {tag}, memento+upd")
+    put(f"db{tag}Upd", mean(frame, "memento+upd", "db_reads"), "{:,.0f}", f"DB reads/s, {tag}, memento+upd")
+    put(f"pnn{tag}Upd", mean(frame, "memento+upd", "p99_ms"), "{:.0f}", f"p99 ms, {tag}, memento+upd")
+    put(f"pnn{tag}Cola", mean(frame, "cola", "p99_ms"), "{:.0f}", f"p99 ms, {tag}, cola")
+    pv, ph = paired(frame, "cola", "memento+upd")
+    put(f"colaVsUpd{tag}", pv, "{:.0f}", f"% CoLA DB reads below CH with in-place updates, {tag}")
+    put(f"colaVsUpd{tag}CI", ph, "{:.0f}", f"95% half-width, {tag}")
+
+# Real memcached on the cluster (results/paper_mc): costs without server overload.
+mcd = os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc")
+if os.path.exists(os.path.join(mcd, "mc_summary.csv")):
+    m = pd.read_csv(os.path.join(mcd, "mc_summary.csv"))
+    m["low"] = m.throughput < 0.95 * m.rate
+    put("mccRuns", len(m), "{:d}", "runs on real memcached (cluster)")
+    put("mccLow", int(m.low.sum()), "{:d}", "real-memcached runs below 95% of offered load")
+    put("mccWriteErrors", m.write_errors.sum(), "{:,.0f}", "failed writes, real memcached (cluster)")
+    cm = m[m.spec.str.match(BY_DESIGN) | m.spec.isin(["cola", "pegasus+upd"])]
+    put("mccCheckedCoh", cm.checked.sum() / 1e6, "{:.0f}", "checked reads of coherent schemes on real memcached, millions")
+    put("mccStaleCoh", cm.stale.sum(), "{:,.0f}", "stale reads of coherent schemes on real memcached")
+    put("mccRhoMax", m.max_rho.max(), "{:.2f}", "largest server load / capacity on real memcached")
+    m99 = m[m.alpha == 0.99]
+    put("mccStaleCHBL", 100 * m99[m99.spec == "chbl-e0.25+naive"].stale.sum() / m99[m99.spec == "chbl-e0.25+naive"].checked.sum(),
+        "{:.1f}\\%", "CH-BL primary-only stale share, real memcached, alpha 0.99")
+    put("mccStaleTrack", m99[m99.spec == "chbl-e0.25"].stale_per_million.mean(), "{:,.0f}",
+        "CH-BL per-proxy tracking stale per million, real memcached, alpha 0.99 (mean over write ratios)")
+    m12 = m[m.alpha == 1.2]
+    put("mccStaleCHBLsat", 100 * m12[m12.spec == "chbl-e0.25+naive"].stale.sum() / max(1, m12[m12.spec == "chbl-e0.25+naive"].checked.sum()),
+        "{:.0f}\\%", "CH-BL primary-only stale share, real memcached, alpha 1.2")
+    upd_ch, cola_upd, p_cola, p_upd, p_ch = {}, [], [], [], []
+    for (a, r), g in m.groupby(["alpha", "read"]):
+        key = "Sat" if a == 1.2 else {0.99: "One", 0.95: "Five", 0.9: "Ten", 0.8: "Twenty"}[r]
+        upd_ch[key] = paired(g, "memento+upd", "memento")[0]
+        v, h = paired(g, "cola", "memento+upd")
+        put(f"mccColaVsUpd{key}", v, "{:.1f}", f"real memcached: % CoLA DB reads below CH with in-place updates ({key})")
+        put(f"mccColaVsUpd{key}CI", h, "{:.1f}", f"real memcached: 95% half-width ({key})")
+        if a == 0.99:
+            cola_upd.append(v)
+        else:
+            put("mccColaMoreSat", -v, "{:.1f}", "real memcached alpha 1.2: % more DB reads of CoLA than CH with updates")
+        p_cola.append(mean(g, "cola", "p99_ms")); p_upd.append(mean(g, "memento+upd", "p99_ms")); p_ch.append(mean(g, "memento", "p99_ms"))
+        put(f"mccUpdVsCH{key}", upd_ch[key], "{:.0f}", f"real memcached: % CH with in-place updates below CH ({key})")
+    put("mccColaVsUpdLo", min(cola_upd), "{:.1f}", "real memcached alpha 0.99: min % CoLA below CH with updates")
+    put("mccColaVsUpdHi", max(cola_upd), "{:.1f}", "real memcached alpha 0.99: max % CoLA below CH with updates")
+    for nm, v in (("Cola", p_cola), ("Upd", p_upd), ("CH", p_ch)):
+        put(f"mccPnn{nm}Lo", min(v), "{:.1f}", f"real memcached: min p99 ms, {nm}")
+        put(f"mccPnn{nm}Hi", max(v), "{:.1f}", f"real memcached: max p99 ms, {nm}")
+    g = m[(m.alpha == 0.99) & (m.read == 0.9)]
+    put("mccGiveupCH", mean(g, "memento", "lease_giveup_per_s"), "{:,.0f}", "real memcached: lease give-ups/s, CH, 10% writes")
+    put("mccGiveupUpd", mean(g, "memento+upd", "lease_giveup_per_s"), "{:,.1f}", "real memcached: lease give-ups/s, CH with updates, 10% writes")
+    put("mccPnnShed", mean(g, "memento+shed", "p99_ms"), "{:.1f}", "real memcached: p99 ms, CH with shedding, 10% writes")
+    put("mccPnnCHten", mean(g, "memento", "p99_ms"), "{:.1f}", "real memcached: p99 ms, CH, 10% writes")
+    cal = os.path.join(mcd, "mccal_cluster.json")
+    if os.path.exists(cal):
+        import json
+        ops = {r["op"]: r["service_us"] for r in json.load(open(cal))}
+        single = [v for k, v in ops.items() if k != "cas_update"]
+        put("calcLo", min(single), "{:.0f}", "cluster memcached: lowest single-operation server time, us")
+        put("calcHi", max(single), "{:.0f}", "cluster memcached: highest single-operation server time, us")
+        put("calcCAS", ops["cas_update"], "{:.0f}", "cluster memcached: version-guarded update, us")
+if os.path.exists(os.path.join(mcd, "dbver_summary.csv")):
+    dv = pd.read_csv(os.path.join(mcd, "dbver_summary.csv"))
+    put("dbverStale", dv.stale.sum(), "{:,.0f}", "stale reads with store-assigned versions")
+    put("dbverCola", mean(dv, "cola", "db_reads"), "{:,.0f}", "CoLA DB reads/s with store-assigned versions, core")
+    put("dbverRuns", len(dv), "{:d}", "runs with store-assigned versions")
+
 # Repetitions.
 reps = d.groupby(["spec", "workload", "alpha", "rate", "read", "proxies"]).rep.nunique()
 put("repsMin", reps.min() if len(reps) else np.nan, "{:d}", "min repetitions per configuration")

@@ -184,5 +184,78 @@
 | `\numcalHi` | 6.4 | real memcached: highest server time of a single operation, us |
 | `\numcalDelAbsent` | 6.4 | real memcached: delete of an absent key, us |
 | `\numcalCAS` | 11.5 | real memcached: version-guarded update (get + CAS store), us |
+| `\numcolaVsUpd` | 22% | CoLA DB reads below CH with in-place updates, core (paired mean) |
+| `\numcolaVsUpdCI` | 11 | 95% half-width, CoLA vs CH with in-place updates, core |
+| `\numupdVsCHshed` | 19% | CH with in-place updates: DB reads below CH with shedding, core |
+| `\numupdVsCHshedCI` | 5 | 95% half-width, CH with in-place updates vs CH with shedding, core |
+| `\numdbUpd` | 4,836 | DB reads/s, core, memento+upd |
+| `\numpnnUpd` | 29 | p99 ms, core, memento+upd |
+| `\numtoUpd` | 5.3% | cache timeouts per read, core, memento+upd |
+| `\numtoCola` | 1.7% | cache timeouts per read, core, cola |
+| `\numcolaVsUpdLo` | 16 | min over alpha 0.99 configurations: colaVsUpd |
+| `\numcolaVsUpdHi` | 25 | max over alpha 0.99 configurations: colaVsUpd |
+| `\numtoUpdLo` | 3.1 | min over alpha 0.99 configurations: toUpd |
+| `\numtoUpdHi` | 10.2 | max over alpha 0.99 configurations: toUpd |
+| `\numtoColaLo` | 0.2 | min over alpha 0.99 configurations: toCola |
+| `\numtoColaHi` | 1.7 | max over alpha 0.99 configurations: toCola |
+| `\numreplVsUpdOne` | 19 | % DB reads of CoLA without shedding below CH with in-place updates, One % writes |
+| `\numreplVsUpdFive` | 24 | % DB reads of CoLA without shedding below CH with in-place updates, Five % writes |
+| `\numreplVsUpdTen` | 15 | % DB reads of CoLA without shedding below CH with in-place updates, Ten % writes |
+| `\numreplVsUpdTwenty` | -1 | % DB reads of CoLA without shedding below CH with in-place updates, Twenty % writes |
+| `\numtoSatUpd` | 23.1% | timeouts, Sat, memento+upd |
+| `\numdbSatUpd` | 7,104 | DB reads/s, Sat, memento+upd |
+| `\numpnnSatUpd` | 37 | p99 ms, Sat, memento+upd |
+| `\numpnnSatCola` | 29 | p99 ms, Sat, cola |
+| `\numcolaVsUpdSat` | 2 | % CoLA DB reads below CH with in-place updates, Sat |
+| `\numcolaVsUpdSatCI` | 15 | 95% half-width, Sat |
+| `\numtoLoadUpd` | 10.2% | timeouts, Load, memento+upd |
+| `\numdbLoadUpd` | 7,171 | DB reads/s, Load, memento+upd |
+| `\numpnnLoadUpd` | 35 | p99 ms, Load, memento+upd |
+| `\numpnnLoadCola` | 21 | p99 ms, Load, cola |
+| `\numcolaVsUpdLoad` | 20 | % CoLA DB reads below CH with in-place updates, Load |
+| `\numcolaVsUpdLoadCI` | 7 | 95% half-width, Load |
+| `\nummccRuns` | 200 | runs on real memcached (cluster) |
+| `\nummccLow` | 0 | real-memcached runs below 95% of offered load |
+| `\nummccWriteErrors` | 0 | failed writes, real memcached (cluster) |
+| `\nummccCheckedCoh` | 82 | checked reads of coherent schemes on real memcached, millions |
+| `\nummccStaleCoh` | 0 | stale reads of coherent schemes on real memcached |
+| `\nummccRhoMax` | 0.09 | largest server load / capacity on real memcached |
+| `\nummccStaleCHBL` | 7.1% | CH-BL primary-only stale share, real memcached, alpha 0.99 |
+| `\nummccStaleTrack` | 1,884 | CH-BL per-proxy tracking stale per million, real memcached, alpha 0.99 (mean over write ratios) |
+| `\nummccStaleCHBLsat` | 30% | CH-BL primary-only stale share, real memcached, alpha 1.2 |
+| `\nummccColaVsUpdTwenty` | -0.3 | real memcached: % CoLA DB reads below CH with in-place updates (Twenty) |
+| `\nummccColaVsUpdTwentyCI` | 0.2 | real memcached: 95% half-width (Twenty) |
+| `\nummccUpdVsCHTwenty` | 53 | real memcached: % CH with in-place updates below CH (Twenty) |
+| `\nummccColaVsUpdTen` | 0.0 | real memcached: % CoLA DB reads below CH with in-place updates (Ten) |
+| `\nummccColaVsUpdTenCI` | 0.2 | real memcached: 95% half-width (Ten) |
+| `\nummccUpdVsCHTen` | 44 | real memcached: % CH with in-place updates below CH (Ten) |
+| `\nummccColaVsUpdFive` | -0.1 | real memcached: % CoLA DB reads below CH with in-place updates (Five) |
+| `\nummccColaVsUpdFiveCI` | 0.3 | real memcached: 95% half-width (Five) |
+| `\nummccUpdVsCHFive` | 32 | real memcached: % CH with in-place updates below CH (Five) |
+| `\nummccColaVsUpdOne` | 0.1 | real memcached: % CoLA DB reads below CH with in-place updates (One) |
+| `\nummccColaVsUpdOneCI` | 0.3 | real memcached: 95% half-width (One) |
+| `\nummccUpdVsCHOne` | 10 | real memcached: % CH with in-place updates below CH (One) |
+| `\nummccColaVsUpdSat` | -3.7 | real memcached: % CoLA DB reads below CH with in-place updates (Sat) |
+| `\nummccColaVsUpdSatCI` | 1.6 | real memcached: 95% half-width (Sat) |
+| `\nummccColaMoreSat` | 3.7 | real memcached alpha 1.2: % more DB reads of CoLA than CH with updates |
+| `\nummccUpdVsCHSat` | 91 | real memcached: % CH with in-place updates below CH (Sat) |
+| `\nummccColaVsUpdLo` | -0.3 | real memcached alpha 0.99: min % CoLA below CH with updates |
+| `\nummccColaVsUpdHi` | 0.1 | real memcached alpha 0.99: max % CoLA below CH with updates |
+| `\nummccPnnColaLo` | 7.9 | real memcached: min p99 ms, Cola |
+| `\nummccPnnColaHi` | 10.8 | real memcached: max p99 ms, Cola |
+| `\nummccPnnUpdLo` | 6.5 | real memcached: min p99 ms, Upd |
+| `\nummccPnnUpdHi` | 6.8 | real memcached: max p99 ms, Upd |
+| `\nummccPnnCHLo` | 6.3 | real memcached: min p99 ms, CH |
+| `\nummccPnnCHHi` | 6.6 | real memcached: max p99 ms, CH |
+| `\nummccGiveupCH` | 1,054 | real memcached: lease give-ups/s, CH, 10% writes |
+| `\nummccGiveupUpd` | 1.4 | real memcached: lease give-ups/s, CH with updates, 10% writes |
+| `\nummccPnnShed` | 10.6 | real memcached: p99 ms, CH with shedding, 10% writes |
+| `\nummccPnnCHten` | 6.4 | real memcached: p99 ms, CH, 10% writes |
+| `\numcalcLo` | 12 | cluster memcached: lowest single-operation server time, us |
+| `\numcalcHi` | 13 | cluster memcached: highest single-operation server time, us |
+| `\numcalcCAS` | 27 | cluster memcached: version-guarded update, us |
+| `\numdbverStale` | 0 | stale reads with store-assigned versions |
+| `\numdbverCola` | 3,806 | CoLA DB reads/s with store-assigned versions, core |
+| `\numdbverRuns` | 15 | runs with store-assigned versions |
 | `\numrepsMin` | 5 | min repetitions per configuration |
 | `\numrepsMax` | 10 | max repetitions per configuration |

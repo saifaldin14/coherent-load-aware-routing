@@ -20,6 +20,14 @@ if [ "${SYNC:-0}" = 1 ]; then
     ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v2/${e}_manifest.jsonl 2>/dev/null'" > "$RES/${e}_manifest.jsonl" || true
     [ -s "$RES/${e}_manifest.jsonl" ] || rm -f "$RES/${e}_manifest.jsonl"
   done
+  # Real memcached and store-assigned versions (paper_queue_mc.sh, paper_queue_upd.sh).
+  mkdir -p results/paper_mc
+  for f in mc_summary mc_extra mc_overhead mc_seconds dbver_summary dbver_extra dbver_overhead dbver_seconds; do
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_mc/$f.csv'" > "results/paper_mc/$f.csv"
+  done
+  for f in mc_manifest.jsonl dbver_manifest.jsonl mccal_cluster.json mccal_cluster.log; do
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_mc/$f'" > "results/paper_mc/$f"
+  done
 fi
 python3 scripts/test_coh_analyze.py
 python3 scripts/coh_analyze.py "$RES" "$PAPER" > /dev/null

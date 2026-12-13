@@ -44,6 +44,7 @@ class LabelTest(unittest.TestCase):
         self.assertEqual(L("cola"), ("CoLA (hot set)", "update + shedding"))
         self.assertEqual(L("memento+shed"), ("CH (no load balancing)", "shedding"))
         self.assertEqual(L("chbl-e0.25+shed"), ("CH-BL", "local tracking + shedding"))
+        self.assertEqual(L("memento+upd"), ("CH (no load balancing)", "in-place updates"))
 
 
 class NumbersTest(unittest.TestCase):
