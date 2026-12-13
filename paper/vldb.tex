@@ -41,23 +41,20 @@
 
 \begin{abstract}
 Skewed popularity overloads the cache servers that own the hottest keys. Across ten key-to-server
-mappings in a live cache, every consistent scheme handles membership changes well, but none balances
-skewed requests, and the busiest server receives \numcmpReqLo--\numcmpReqHi{} times the mean load.
-Load-aware routers, such as the bounded-load hashing in Envoy and HAProxy, relieve hot servers by
-letting several servers hold one key. In front of a mutable database they return stale data when the
-application invalidates through the same router, because a read fills a copy that the next write
-never reaches; in our reimplementation this happens on \numstaleCHBL{} of reads, on emulated servers
-and on real memcached. Invalidating every server a key may occupy restores coherence but costs more
-database reads than not balancing at all. \cola{} has two parts. It updates the cached copies of
-written hot keys in place instead of deleting them, which on real memcached cuts database reads by
-\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% against consistent hashing at 1--20\% writes. For servers
-that run out of capacity, it also spreads a small hot set that all proxies agree on and sheds reads
-of cold keys, and it stages replica-set changes so that every write maintains every readable copy.
-On an overloaded tier with Zipf 0.99 popularity, this second part reads a further
-\numcolaVsUpdLo--\numcolaVsUpdHi\% less from the database and cuts cache timeouts from
-\numtoUpdLo--\numtoUpdHi\% to \numtoColaLo--\numtoColaHi\% of reads; without overload it adds only
-latency. TLA+ models and a checker that runs the proxy's code find no stale read, and none appeared
-among \numcheckedCola{} million checked reads of \cola{}.
+mappings in a live cache, the busiest server receives \numcmpReqLo--\numcmpReqHi{} times the mean
+load. Load-aware routers, such as the bounded-load hashing in Envoy and HAProxy, let several servers
+hold a hot key. In front of a mutable database they return stale data when the application
+invalidates through the same router, because a read fills a copy that the next write never reaches;
+in our reimplementation this happens on \numstaleCHBL{} of reads, on emulated servers and on real
+memcached. Invalidating every server a key may occupy restores coherence but costs more database
+reads than not balancing. \cola{} has two parts. It updates written hot keys in place instead of
+deleting them, which cut database reads by \nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real
+memcached. When servers overload, it also spreads a small hot set that all proxies agree on, sheds
+cold-key reads, and stages replica-set changes so that every write maintains every readable copy.
+On an overloaded tier this reads a further \numcolaVsUpdLo--\numcolaVsUpdHi\% less from the database
+and cuts cache timeouts from \numtoUpdLo--\numtoUpdHi\% to \numtoColaLo--\numtoColaHi\% of reads;
+without overload it only adds latency. TLA+ models, a checker that runs the proxy's code, and
+\numcheckedCola{} million checked reads of \cola{} found no stale read.
 \end{abstract}
 
 \maketitle
@@ -712,9 +709,14 @@ after $T_r$, any copy may be evicted, a cache operation of a write may fail, and
 controller may restart. A write's delete or update of one server is one step; the first model covers
 the interleavings inside an update. With $G=3$, $g=1$, $\Delta=1$ and $T_r=2$ ticks, TLC checks plan
 changes exhaustively. Each faulty variant in Table~\ref{tab:tla} drops one rule of \S\ref{sec:design}
-or weakens its margin. Making a new replica readable at once and acknowledging a write after a failed
-operation both give counterexamples, and so does $G=\Delta+g$, which is why rule (i) needs a strict
-margin.
+or weakens its margin. Making a new replica readable at once, dropping a retired replica at once,
+letting a restarted proxy write only the home or a restarted controller skip its quiet period, and
+acknowledging a write after a failed operation all give counterexamples, and so does $G=\Delta+g$,
+which is why rule (i) needs a strict margin. Installing an older plan gives none in
+\numtlaAcceptOld{} states. A proxy trusts a plan for at most $g$ after receiving it and receives it
+at most $\Delta$ after it was sent, in whatever order plans arrive, and the grace periods of rules
+(i) and (ii) already cover that window; the epoch check of rule (iii) therefore matters only if a plan
+can arrive later than $\Delta$.
 
 \begin{table}[t]
 \centering\small
