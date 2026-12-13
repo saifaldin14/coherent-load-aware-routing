@@ -12,7 +12,7 @@ the TLA+ models with their TLC outputs. `paper/REPRODUCE.md` gives the commands;
 | Go | 1.24.2 (`chash/go.mod`) |
 | Python | 3.12.4 with `chash/requirements.txt` (pandas 2.2.2, numpy 1.26.4, scipy 1.13.1, matplotlib 3.8.4, tabulate 0.9.0) |
 | LaTeX | TeX Live 2026 with `latexmk`; PVLDB template files are in `paper/` |
-| TLC | tla2tools 2026.12.06 (rev ee917f6), OpenJDK 21.0.13 |
+| TLC | `paper/spec/tools/tla2tools.jar` (TLA+ tools v1.8.0 as first released, rev 308bdb6, SHA-256 f2f243b0…; MIT licence), OpenJDK 21; the earlier fixed-set outputs were made with rev ee917f6 and give the same results |
 | memcached | 1.6.46, one worker thread per server (`-t 1`) |
 | Cluster | 4 hosts, Ubuntu 24.04: front end (32 cores; load generator, store, controller), cache host (32 cores; 16 servers used), two proxy hosts (16 cores each) |
 
