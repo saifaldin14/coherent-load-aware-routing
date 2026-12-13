@@ -1,0 +1,14 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Routing & Invalidation & Stale/$10^6$ & Hit & DB reads/s & p99 (ms) & Max $\rho$ & Inv./write \\
+\midrule
+CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.735 $\pm$ 0.019 & 5,673 $\pm$ 413 & 21.0 $\pm$ 0.9 & 0.88 $\pm$ 0.01 & 0.54 $\pm$ 0.03 \\
+ & update, no shedding & 0 $\pm$ 0 & 0.650 $\pm$ 0.015 & 7,488 $\pm$ 328 & 36.1 $\pm$ 0.2 & 1.50 $\pm$ 0.14 & 0.72 $\pm$ 0.02 \\
+CH-BL & primary-only & 65,182 $\pm$ 10,562 & 0.652 $\pm$ 0.006 & 7,431 $\pm$ 135 & 21.6 $\pm$ 0.0 & 1.13 $\pm$ 0.01 & 1.00 $\pm$ 0.00 \\
+ & local tracking & 1,698 $\pm$ 209 & 0.582 $\pm$ 0.012 & 8,947 $\pm$ 249 & 21.8 $\pm$ 0.0 & 1.17 $\pm$ 0.02 & 1.63 $\pm$ 0.04 \\
+ & local tracking + shedding & 1,759 $\pm$ 201 & 0.614 $\pm$ 0.010 & 8,249 $\pm$ 210 & 19.4 $\pm$ 0.5 & 0.88 $\pm$ 0.00 & 1.62 $\pm$ 0.04 \\
+D-Choices & primary-only & 280,948 $\pm$ 8,081 & 0.685 $\pm$ 0.004 & 6,752 $\pm$ 81 & 15.3 $\pm$ 0.6 & 0.93 $\pm$ 0.00 & 1.00 $\pm$ 0.00 \\
+CH (no load balancing) & -- & 0 $\pm$ 0 & 0.606 $\pm$ 0.010 & 8,413 $\pm$ 223 & 21.8 $\pm$ 0.1 & 1.56 $\pm$ 0.10 & 1.00 $\pm$ 0.00 \\
+ & shedding & 0 $\pm$ 0 & 0.623 $\pm$ 0.009 & 8,054 $\pm$ 203 & 17.2 $\pm$ 0.8 & 0.87 $\pm$ 0.00 & 1.00 $\pm$ 0.00 \\
+\bottomrule
+\end{tabular}

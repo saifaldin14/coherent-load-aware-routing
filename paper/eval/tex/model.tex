@@ -2,21 +2,38 @@
 \toprule
 Workload & Routing & Invalidation & Proxies & Writes & $\sigma$ & Predicted & Measured \\
 \midrule
-Zipf 0.99, 20k & CH-BL & local tracking & 4 & 20\% & 0.094 & 0.0702 & 0.0024 \\
-Zipf 0.99, 20k & CH-BL & local tracking & 4 & 10\% & 0.093 & 0.0701 & 0.0021 \\
-Zipf 0.99, 20k & CH-BL & local tracking & 4 & 5\% & 0.094 & 0.0702 & 0.0018 \\
-Zipf 0.99, 20k & CH-BL & local tracking & 4 & 1\% & 0.094 & 0.0703 & 0.0009 \\
-Zipf 0.99, 20k & CH-BL & primary-only & 4 & 20\% & 0.094 & 0.0936 & 0.0744 \\
-Zipf 0.99, 20k & CH-BL & primary-only & 4 & 10\% & 0.094 & 0.0937 & 0.0731 \\
-Zipf 0.99, 20k & CH-BL & primary-only & 4 & 5\% & 0.094 & 0.0935 & 0.0712 \\
-Zipf 0.99, 20k & CH-BL & primary-only & 4 & 1\% & 0.094 & 0.0936 & 0.0664 \\
-Zipf 0.99, 20k & D-Choices & local tracking & 4 & 10\% & 0.421 & 0.3161 & 0.0000 \\
-Zipf 0.99, 20k & D-Choices & primary-only & 4 & 20\% & 0.440 & 0.4404 & 0.3136 \\
-Zipf 0.99, 20k & D-Choices & primary-only & 4 & 10\% & 0.416 & 0.4163 & 0.2821 \\
-Zipf 0.99, 20k & D-Choices & primary-only & 4 & 5\% & 0.402 & 0.4025 & 0.2582 \\
-Zipf 0.99, 20k & D-Choices & primary-only & 4 & 1\% & 0.392 & 0.3923 & 0.2141 \\
-Zipf 1.2, 20k & CH-BL & local tracking & 4 & 10\% & 0.391 & 0.2936 & 0.0029 \\
-Zipf 1.2, 20k & CH-BL & primary-only & 4 & 10\% & 0.393 & 0.3927 & 0.3674 \\
-Zipf 1.2, 20k & D-Choices & primary-only & 4 & 10\% & 0.590 & 0.5895 & 0.5319 \\
+Zipf 0.99, 20k & CH-BL & local tracking & 1 & 10\% & 0.094 & 0.0000 & 0.0000 \\
+Zipf 0.99, 20k & CH-BL & local tracking & 4 & 20\% & 0.085 & 0.0637 & 0.0022 \\
+Zipf 0.99, 20k & CH-BL & local tracking & 4 & 10\% & 0.085 & 0.0635 & 0.0019 \\
+Zipf 0.99, 20k & CH-BL & local tracking & 4 & 5\% & 0.085 & 0.0636 & 0.0016 \\
+Zipf 0.99, 20k & CH-BL & local tracking & 4 & 1\% & 0.085 & 0.0637 & 0.0008 \\
+Zipf 0.99, 20k & CH-BL & local tracking & 8 & 10\% & 0.093 & 0.0818 & 0.0037 \\
+Zipf 0.99, 20k & CH-BL & primary-only & 1 & 10\% & 0.093 & 0.0935 & 0.0729 \\
+Zipf 0.99, 20k & CH-BL & primary-only & 4 & 20\% & 0.085 & 0.0849 & 0.0674 \\
+Zipf 0.99, 20k & CH-BL & primary-only & 4 & 10\% & 0.085 & 0.0850 & 0.0662 \\
+Zipf 0.99, 20k & CH-BL & primary-only & 4 & 5\% & 0.085 & 0.0848 & 0.0646 \\
+Zipf 0.99, 20k & CH-BL & primary-only & 4 & 1\% & 0.085 & 0.0849 & 0.0602 \\
+Zipf 0.99, 20k & CH-BL & primary-only & 8 & 10\% & 0.094 & 0.0938 & 0.0732 \\
+Zipf 0.99, 20k & D-Choices & local tracking & 1 & 10\% & 0.414 & 0.0000 & 0.0000 \\
+Zipf 0.99, 20k & D-Choices & local tracking & 4 & 10\% & 0.419 & 0.3143 & 0.0000 \\
+Zipf 0.99, 20k & D-Choices & local tracking & 8 & 10\% & 0.428 & 0.3741 & 0.0000 \\
+Zipf 0.99, 20k & D-Choices & primary-only & 1 & 10\% & 0.408 & 0.4083 & 0.2768 \\
+Zipf 0.99, 20k & D-Choices & primary-only & 4 & 20\% & 0.438 & 0.4377 & 0.3111 \\
+Zipf 0.99, 20k & D-Choices & primary-only & 4 & 10\% & 0.414 & 0.4141 & 0.2803 \\
+Zipf 0.99, 20k & D-Choices & primary-only & 4 & 5\% & 0.401 & 0.4008 & 0.2570 \\
+Zipf 0.99, 20k & D-Choices & primary-only & 4 & 1\% & 0.390 & 0.3899 & 0.2123 \\
+Zipf 0.99, 20k & D-Choices & primary-only & 8 & 10\% & 0.423 & 0.4234 & 0.2873 \\
+Zipf 0.99, 24k & CH-BL & local tracking & 4 & 10\% & 0.085 & 0.0639 & 0.0017 \\
+Zipf 0.99, 24k & CH-BL & primary-only & 4 & 10\% & 0.085 & 0.0851 & 0.0652 \\
+Zipf 0.99, 24k & D-Choices & primary-only & 4 & 10\% & 0.411 & 0.4111 & 0.2809 \\
+Zipf 1.2, 20k & CH-BL & local tracking & 4 & 10\% & 0.314 & 0.2354 & 0.0024 \\
+Zipf 1.2, 20k & CH-BL & primary-only & 4 & 10\% & 0.314 & 0.3140 & 0.2942 \\
+Zipf 1.2, 20k & D-Choices & primary-only & 4 & 10\% & 0.551 & 0.5513 & 0.4948 \\
+trace c34 & CH-BL & local tracking & 4 & trace & 0.025 & 0.0187 & 0.0000 \\
+trace c34 & CH-BL & primary-only & 4 & trace & 0.025 & 0.0249 & 0.0013 \\
+trace c34 & D-Choices & primary-only & 4 & trace & 0.398 & 0.3976 & 0.0128 \\
+trace c7 & CH-BL & local tracking & 4 & trace & 0.010 & 0.0077 & 0.0001 \\
+trace c7 & CH-BL & primary-only & 4 & trace & 0.010 & 0.0102 & 0.0002 \\
+trace c7 & D-Choices & primary-only & 4 & trace & 0.436 & 0.4362 & 0.0158 \\
 \bottomrule
 \end{tabular}

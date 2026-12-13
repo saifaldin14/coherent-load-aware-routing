@@ -1,0 +1,16 @@
+exp,spec,workload,alpha,rate,read,n,proxies,event,rep,spread_share,updates_per_write,key_bypass_share,update_conflicts_per_s,coalesced_per_s,pk_N,pk_D,pk_U,pk_R
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,0,0,0.800966,0,280.656,0,0,0,0,0
+dbver,memento+shed,zipf,0.99,20000,0.9,16,4,none,0,0,0,0,0,0,0,0,0,0
+dbver,chbl-e0.25+coh,zipf,0.99,20000,0.9,16,4,none,0,0.111432,0,0,0,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,1,0,0.972178,0,362.761,0,0,0,0,0
+dbver,memento+shed,zipf,0.99,20000,0.9,16,4,none,1,0,0,0,0,0,0,0,0,0
+dbver,chbl-e0.25+coh,zipf,0.99,20000,0.9,16,4,none,1,0.098362,0,0,0,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,2,0,0.978626,0,318.23,0,0,0,0,0
+dbver,memento+shed,zipf,0.99,20000,0.9,16,4,none,2,0,0,0,0,0,0,0,0,0
+dbver,chbl-e0.25+coh,zipf,0.99,20000,0.9,16,4,none,2,0.0845569,0,0,0,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,3,0,0.895032,0,266.492,0,0,0,0,0
+dbver,memento+shed,zipf,0.99,20000,0.9,16,4,none,3,0,0,0,0,0,0,0,0,0
+dbver,chbl-e0.25+coh,zipf,0.99,20000,0.9,16,4,none,3,0.104999,0,0,0,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,4,0,0.885755,0,244.357,0,0,0,0,0
+dbver,memento+shed,zipf,0.99,20000,0.9,16,4,none,4,0,0,0,0,0,0,0,0,0
+dbver,chbl-e0.25+coh,zipf,0.99,20000,0.9,16,4,none,4,0.0680214,0,0,0,0,0,0,0,0
