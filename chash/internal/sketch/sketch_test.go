@@ -46,21 +46,26 @@ func TestCountMinNeverUnderestimatesAndMerges(t *testing.T) {
 }
 
 func TestTopKFindsHeavyHitters(t *testing.T) {
-	tk := NewTopK(64)
+	const k, n = 64, 300000
+	tk := NewTopK(k)
 	z := workload.NewZipf(100000, 1.0)
 	rng := rand.New(rand.NewSource(2))
-	for i := 0; i < 300000; i++ {
-		k := z.Next(rng)
-		tk.Add(uint64(k), i%10 == 0)
+	truth := map[uint64]int{}
+	for i := 0; i < n; i++ {
+		h := uint64(z.Next(rng))
+		truth[h]++
+		tk.Add(h, i%10 == 0)
 	}
 	items, _ := DecodeItems(EncodeItems(tk.Take()))
 	found := map[uint64]bool{}
 	for _, it := range items {
 		found[it.H] = true
 	}
-	for k := 0; k < 10; k++ {
-		if !found[uint64(k)] {
-			t.Fatalf("rank %d missing from top-K", k)
+	// Space-Saving keeps every key seen more than n/k times (ties are broken in
+	// map order, so keys below that bound may or may not be kept).
+	for h, c := range truth {
+		if c > n/k && !found[h] {
+			t.Fatalf("key %d seen %d times (> n/k = %d) missing from top-K", h, c, n/k)
 		}
 	}
 	if items[0].H != 0 || items[0].Writes == 0 {
