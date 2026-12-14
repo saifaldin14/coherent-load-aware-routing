@@ -2,7 +2,7 @@
 # Rebuild every paper number, table and figure from the archived results, then
 # the PDFs. With SYNC=1 it first copies the result CSVs and run manifests from
 # the cluster front end (baron, via rift).
-#   bash scripts/make_paper.sh          # from results/paper_v2/
+#   bash scripts/make_paper.sh          # from results/paper_final (merged by merge_results.py)
 #   SYNC=1 bash scripts/make_paper.sh   # refresh from the cluster first
 # The coherence numbers come from campaign v2 (registered in paper/GUIDE.md);
 # the archived v1 rows stay in results/paper/ and are not used.
@@ -29,6 +29,21 @@ if [ "${SYNC:-0}" = 1 ]; then
     ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_mc/$f'" > "results/paper_mc/$f"
   done
 fi
+if [ "${SYNC:-0}" = 1 ]; then
+  # Campaign v3 (protocol fixes, registered in paper/GUIDE.md).
+  mkdir -p results/paper_v3
+  for f in stale_summary stale_extra stale_overhead stale_seconds main_summary main_extra main_overhead main_seconds \
+           mc_summary mc_extra mc_overhead mc_seconds dbver_summary dbver_extra dbver_overhead dbver_seconds; do
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v3/$f.csv 2>/dev/null'" > "results/paper_v3/$f.csv" || true
+    [ -s "results/paper_v3/$f.csv" ] || rm -f "results/paper_v3/$f.csv"
+  done
+  for f in stale_manifest.jsonl main_manifest.jsonl mc_manifest.jsonl dbver_manifest.jsonl mccal_cluster.json mccal_cluster.log; do
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v3/$f 2>/dev/null'" > "results/paper_v3/$f" || true
+    [ -s "results/paper_v3/$f" ] || rm -f "results/paper_v3/$f"
+  done
+fi
+python3 scripts/merge_results.py
+RES=results/paper_final
 python3 scripts/test_coh_analyze.py
 python3 scripts/coh_analyze.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_figs.py "$RES" "$PAPER" > /dev/null

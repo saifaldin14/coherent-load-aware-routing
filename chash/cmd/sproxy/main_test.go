@@ -175,3 +175,25 @@ func TestAllFlagInvalidatesEveryMember(t *testing.T) {
 		t.Fatalf("all flag: invalidate %v, want every member", c)
 	}
 }
+
+// TestStartupHasNoTrustedPlan checks that a proxy process that starts (as
+// opposed to the harness's CONFIG after emptying every cache) trusts no plan:
+// it must maintain every server until the controller's first plan, since other
+// proxies may be reading replicas it does not know.
+func TestStartupHasNoTrustedPlan(t *testing.T) {
+	p := &sproxy{view: map[int]string{0: "a", 1: "b", 2: "c", 3: "d"}, planGrace: time.Second, spread: newSpreadMap(),
+		backend: &pool{}}
+	h := hashing.String("hot")
+	if err := p.configure("plan", 0, false); err != nil {
+		t.Fatal(err)
+	}
+	if !p.planStale() || len(p.copies(h)) != 4 {
+		t.Fatalf("after start: stale=%v, invalidate %v; want stale and every member", p.planStale(), p.copies(h))
+	}
+	if err := p.configure("plan", 0, true); err != nil {
+		t.Fatal(err)
+	}
+	if p.planStale() || len(p.copies(h)) != 1 {
+		t.Fatalf("after CONFIG on empty caches: stale=%v, invalidate %v; want a trusted empty plan", p.planStale(), p.copies(h))
+	}
+}

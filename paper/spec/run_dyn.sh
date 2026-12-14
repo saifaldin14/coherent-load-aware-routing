@@ -2,11 +2,12 @@
 # Runs LookAsideDynamic configurations (default: all dyn_*.cfg) and writes
 # <cfg>.out. ok_* configurations are checked exhaustively and must report no
 # error; bug_* variants are explored by random simulation (TLC -simulate, up to
-# SIM_SECONDS) and must report a violation. BFS=1 checks bug variants
-# exhaustively too (breadth-first, shortest counterexample).
+# SIM_SECONDS) and are expected to report a violation (acceptOld does not, see
+# the paper's §7). BFS=1 checks bug variants exhaustively too (breadth-first,
+# shortest counterexample), as for the paper's results.
 cd "$(dirname "$0")"
-J=${JAVA:-~/tools/jdk-21.0.13.1+2/Contents/Home/bin/java}
-T=${TLA2TOOLS:-~/tools/tla2tools.jar}
+J=${JAVA:-java}
+T=${TLA2TOOLS:-tools/tla2tools.jar}   # the jar used for the paper (SHA-256 f2f243b0...)
 for c in ${@:-dyn_*.cfg}; do
   n=${c%.cfg}
   case $n in

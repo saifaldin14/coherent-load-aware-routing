@@ -21,7 +21,7 @@ from matplotlib.ticker import FuncFormatter
 
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 
-RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_v2"
+RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_final"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "../paper"
 FIG = os.path.join(OUT, "eval", "figs")
 os.makedirs(FIG, exist_ok=True)
@@ -79,6 +79,7 @@ def fig_headline():
             ("CH-BL + tracking", "chbl-e0.25", STALE2),
             ("CH + shedding", "memento+shed", BASE),
             ("CH + in-place updates", "memento+upd", "#5a5a5a"),
+            ("CH + updates + shedding", "memento+upd+shed", "#3d3d3d"),
             ("CoLA", "cola", COLA)]
     rows = [r for r in rows if r[1] in set(core.spec)]
     y = np.arange(len(rows))[::-1]
@@ -176,6 +177,7 @@ def fig_writes():
               ("CH", "memento", G1, "s", "-", 1.6),
               ("CH + shedding", "memento+shed", G2, "D", "-", 1.6),
               ("CH + in-place updates", "memento+upd", G4, "P", "-", 1.8),
+              ("CH + updates + shedding", "memento+upd+shed", "#2f4f6f", "X", "-", 1.8),
               ("CH-BL, whole set", "chbl-e0.25+coh", G3, "^", "-", 1.6),
               ("CH-BL + tracking (stale)", "chbl-e0.25", STALE2, "v", "--", 1.4),
               ("CH-BL, primary-only (stale)", "chbl-e0.25+naive", STALE, "x", "--", 1.4)]
@@ -263,7 +265,8 @@ def fig_csize():
         ax.text(2.0, v + 70, name, fontsize=7.6, color=c, fontweight="bold" if sp == "cola" else None)
     ax.set_xticks([2, 3, 4])
     ax.set_xlim(1.9, 5.2)
-    ax.set_ylim(4000, 8000)
+    lo = min(v for v in [mean(core, "cola", "db_reads"), mean(core, "memento", "db_reads")] if not np.isnan(v))
+    ax.set_ylim(500 * int(lo * 0.9 // 500), 8000)
     ax.yaxis.set_major_formatter(FuncFormatter(kfmt))
     ax.set_xlabel("candidate-set size c")
     ax.set_title("DB reads/s")

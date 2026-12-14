@@ -1231,7 +1231,11 @@ func (p *sproxy) subscribe(addr string) {
 // configure rebuilds the router once the view reaches minVer. Scheme "plan"
 // uses memento homes plus the pushed plan; "dchoices"/"pkg" use rendezvous
 // candidates with local-load choice.
-func (p *sproxy) configure(scheme string, minVer int) error {
+// configure sets the routing scheme. trusted reports that every cache server
+// was emptied before this call (the harness's CONFIG), so an empty plan is
+// accurate; otherwise (process start) the proxy holds no plan until the
+// controller's first one and falls back as planStale describes.
+func (p *sproxy) configure(scheme string, minVer int, trusted bool) error {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		p.mu.RLock()
@@ -1273,13 +1277,19 @@ func (p *sproxy) configure(scheme string, minVer int) error {
 	p.events = nil
 	// CONFIG is the experiment harness's reconfiguration, issued after every
 	// cache server was emptied, so no replica exists anywhere: an empty plan
-	// is accurate and trusted until the controller's first plan. (A proxy
-	// process that starts without CONFIG has no plan and falls back to
-	// home-only reads and all-server invalidation; see planStale.)
-	empty := &Plan{}
-	_ = empty.compile()
-	p.plan.Store(empty)
-	p.planAt.Store(time.Now().UnixNano())
+	// is accurate and trusted until the controller's first plan. A proxy
+	// process that starts has no plan: other proxies may be reading replicas
+	// it does not know, so it reads homes only and maintains every server
+	// (planStale) until the controller's first plan arrives.
+	if trusted {
+		empty := &Plan{}
+		_ = empty.compile()
+		p.plan.Store(empty)
+		p.planAt.Store(time.Now().UnixNano())
+	} else {
+		p.plan.Store(nil)
+		p.planAt.Store(0)
+	}
 	p.rates.Store(nil)
 	p.choices.Store(nil)
 	p.spread.reset()
@@ -1527,7 +1537,7 @@ func (p *sproxy) handleAdmin(conn net.Conn) {
 			resp = "E empty"
 		case f[0] == "CONFIG" && len(f) == 3:
 			minVer, _ := strconv.Atoi(f[2])
-			if err := p.configure(f[1], minVer); err != nil {
+			if err := p.configure(f[1], minVer, true); err != nil {
 				resp = "E " + err.Error()
 			} else {
 				p.resetStats()
@@ -1640,7 +1650,7 @@ func main() {
 		empty := p.r == nil
 		p.mu.RUnlock()
 		if empty {
-			if err := p.configure(*scheme, 0); err != nil {
+			if err := p.configure(*scheme, 0, false); err != nil {
 				log.Print(err)
 			}
 		}

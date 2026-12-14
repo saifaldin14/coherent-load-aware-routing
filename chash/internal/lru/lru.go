@@ -34,7 +34,10 @@ type LRU struct {
 const itemOverhead = 48
 
 func New(capBytes int64) *LRU {
-	return &LRU{capBytes: capBytes, ll: list.New(), items: map[string]*list.Element{}}
+	// CAS tokens start at the clock in nanoseconds, so a restarted server never
+	// reissues a token: a fill holding a token from before the restart cannot
+	// match a newer placeholder (tokens grow by one per store, slower than the clock).
+	return &LRU{capBytes: capBytes, ll: list.New(), items: map[string]*list.Element{}, nextCAS: uint64(time.Now().UnixNano())}
 }
 
 func (c *LRU) Get(key string, dst []byte) ([]byte, bool) {

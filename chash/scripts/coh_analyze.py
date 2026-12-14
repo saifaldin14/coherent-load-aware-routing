@@ -16,7 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_v2"
+RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_final"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "../paper"
 TEX = os.path.join(OUT, "eval", "tex")
 FIG = os.path.join(OUT, "eval", "figs")
@@ -25,10 +25,12 @@ os.makedirs(FIG, exist_ok=True)
 
 FAMILY = {"cola": "CoLA (hot set)", "pegasus+upd": "CoLA (hot set)", "pegasus": "CoLA (hot set)", "chbl-e0.25": "CH-BL", "dchoices": "D-Choices",
           "pkg": "PKG", "memento": "CH (no load balancing)"}
-MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates"]
+MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates", "in-place updates + shedding"]
 
 
 def label(spec):
+    if spec == "memento+upd+shed":
+        return FAMILY["memento"], "in-place updates + shedding"
     if spec == "cola":
         return FAMILY[spec], "update + shedding"
     if spec == "pegasus+upd":
@@ -198,9 +200,12 @@ def main():
     mp = os.path.join(RES, "main_summary.csv")
     if os.path.exists(mp):
         m = pd.read_csv(mp)
-        m = m[(m.alpha == 0.99) & (m.read == 0.94) & m.spec.isin(["cola", "pegasus+upd", "pegasus", "chbl-e0.25", "dchoices", "memento"])]
-        names = {"cola": "CoLA", "pegasus+upd": "CoLA, no shedding", "pegasus": "CoLA, delete, no shedding", "chbl-e0.25": "CH-BL (local tracking)",
-                 "dchoices": "D-Choices (local tracking)", "memento": "CH (no load balancing)"}
+        names = {"cola": "CoLA", "pegasus+upd": "CoLA, no shedding", "pegasus": "CoLA, delete, no shedding",
+                 "memento+upd+shed": "CH, in-place updates + shedding", "memento+upd": "CH, in-place updates",
+                 "memento+shed": "CH, shedding", "memento": "CH (no load balancing)",
+                 "chbl-e0.25": "CH-BL (local tracking)", "chbl-e0.25+shed": "CH-BL (local tracking) + shedding",
+                 "dchoices": "D-Choices (local tracking)"}
+        m = m[(m.alpha == 0.99) & (m.read == 0.94) & m.spec.isin(list(names))]
         order = list(names)
         md.append("\n### Load sweep (main experiment: α = 0.99, 6% writes, 4 proxies)\n")
         md.append("| load | routing | runs | DB req/s | DB reads/s | hit | p99 (ms) | max ρ | stale / 10⁶ |")
@@ -251,7 +256,9 @@ def main():
                 fh.write("\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
 
     # Real memcached (results/paper_mc next to the campaign v2 results).
-    mcp = os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc", "mc_summary.csv")
+    mcp = os.path.join(RES, "mc_summary.csv")
+    if not os.path.exists(mcp):
+        mcp = os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc", "mc_summary.csv")
     if os.path.exists(mcp):
         m = pd.read_csv(mcp)
         m[["family", "mode"]] = m.spec.apply(lambda s: pd.Series(label(s)))

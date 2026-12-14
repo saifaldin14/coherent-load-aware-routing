@@ -44,11 +44,13 @@ least 8 MB per server, hence 10^6 keys). The emulated service time is ignored.
     go test ./...                                     # unit tests and the interleaving checker
     CHECK_FULL=1 go test -run ProtocolChecker -v ./cmd/sproxy > ../paper/spec/go_checker_full.txt
     cd ../paper/spec
-    java -cp tla2tools.jar tlc2.TLC -deadlock -config ok_lb_coherent.cfg LookAside.tla
+    java -cp tools/tla2tools.jar tlc2.TLC -deadlock -config ok_lb_coherent.cfg LookAside.tla
     BFS=1 bash run_dyn.sh               # plan changes and failures (LookAsideDynamic.tla), all dyn_*.cfg
 
-Every `ok_*.cfg` and `dyn_ok_*.cfg` must pass; every `bug_*.cfg` and `dyn_bug_*.cfg` must report a
-FreshRead violation. `scripts/tla_table.py` turns the `.out` files into the paper's TLC table.
+Every `ok_*.cfg` and `dyn_ok_*.cfg` must pass; every `bug_*.cfg` and `dyn_bug_*.cfg` is expected to
+report a FreshRead violation, except `dyn_bug_acceptOld`, which the delivery bound makes harmless
+(paper §7). The largest configuration (`dyn_ok_fail_delete`) needs about 1 billion states, several hours
+and about 100 GB of disk for TLC's queue. `scripts/tla_table.py` turns the `.out` files into the paper's TLC table.
 
 ## 3. Full evaluation (cluster)
 

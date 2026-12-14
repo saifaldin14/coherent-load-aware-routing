@@ -84,6 +84,9 @@ func parseSpec(name string) spec {
 		s.scheme, s.ctlMode, s.opts = "memento", "admonly", []string{"shed=0", "adm=1"}
 	case name == "memento+upd":
 		s.scheme, s.ctlMode = "memento", "updonly"
+	case name == "memento+upd+shed":
+		// CH with in-place updates of the update set and CoLA's shedding, no replication.
+		s.scheme, s.ctlMode, s.opts = "memento", "updshed", []string{"shed=1"}
 	case name == "pegasus+upd":
 		s.scheme, s.ctlMode = "plan", "pegasus-upd"
 	case name == "cola":

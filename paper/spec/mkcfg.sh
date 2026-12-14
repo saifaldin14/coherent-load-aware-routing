@@ -13,6 +13,7 @@ CONSTANTS
   PlanGrace = 1
   MaxDelay = 1
   TTL = 2
+  Lease = ${LEASE:-1}
   MaxReads = 2
   MaxWrites = $4
   MaxChanges = $5

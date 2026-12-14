@@ -6,7 +6,8 @@
 (* The controller moves Rep through out -> joining -> in -> retiring ->    *)
 (* out.  A joining replica is in the write set only; it may become        *)
 (* readable after Grace.  A retiring replica stays in the write set for   *)
-(* TTL + Grace, so copies left on it expire before writers stop           *)
+(* TTL + Grace + Lease, so copies left on it, including copies filled by   *)
+(* reads routed to it before it retired, expire before writers stop       *)
 (* maintaining it.  A role change starts a new epoch; the controller also *)
 (* resends its current plan once per time unit.  Plans reach proxies      *)
 (* within MaxDelay (or are lost) and may arrive out of order; a proxy     *)
@@ -15,7 +16,11 @@
 (* or missing plan (after a proxy restart) means: read the home, write    *)
 (* every server.  A restarted controller has forgotten Rep's role: for    *)
 (* Grace its plans tell writers to maintain every server ("all"), and Rep *)
-(* may not become readable before TTL + Grace.                            *)
+(* may not become readable before TTL + Grace + Lease.                    *)
+(*                                                                         *)
+(* A lease placeholder lives for Lease, so a fill lands at most Lease      *)
+(* after its read took the lease; a read takes its lease in the time unit *)
+(* it was routed (the proxy's cache timeout is far below a time unit).    *)
 (*                                                                         *)
 (* Time is modelled by ages and countdowns that a Tick advances, so runs  *)
 (* are unbounded in time; reads, writes, role changes and failures are    *)
@@ -38,11 +43,12 @@
 (*   "ackAfterFail"  a write is acknowledged after a failed operation      *)
 (*   "updNoTTL"      an in-place update makes a replica copy permanent     *)
 (*   "tightGrace"    Grace = PlanGrace + MaxDelay (no margin)              *)
+(*   "noLeaseBound"  retirement and quiet windows omit Lease               *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, TLC
 
 CONSTANTS Proxies, Readers, Writers, Mode, Bug,
-          Grace, PlanGrace, MaxDelay, TTL, MaxReads, MaxWrites, MaxChanges,
+          Grace, PlanGrace, MaxDelay, TTL, Lease, MaxReads, MaxWrites, MaxChanges,
           Failures, ProxyRestarts, CtlRestarts
 
 Home == "home"
@@ -54,7 +60,9 @@ AgeCap == PlanGrace + MaxDelay + 2        \* ages beyond this behave alike
 
 ASSUME Mode \in {"delete", "update"}
 ASSUME Bug \in {"none", "noGrace", "earlyRetire", "acceptOld", "slowPlans",
-                "restartTrust", "noQuiet", "ackAfterFail", "updNoTTL", "tightGrace"}
+                "restartTrust", "noQuiet", "ackAfterFail", "updNoTTL", "tightGrace",
+                "noLeaseBound"}
+ASSUME Lease >= 1
 \* A joining replica must stay write-only for longer than any proxy can still
 \* trust a plan sent before the join: delivery (up to MaxDelay) plus trust
 \* (PlanGrace). With whole time units and inclusive bounds that means one
@@ -79,6 +87,9 @@ None == [k |-> "none", v |-> 0, c |-> 0, life |-> 0]
 NoPlan == [ep |-> 0, role |-> "out", all |-> FALSE, age |-> 0]
 Max(a, b) == IF a >= b THEN a ELSE b
 LifeFor(s) == IF s = Home THEN Forever ELSE TTL
+\* How long a retired replica stays in the write set, and how long a
+\* restarted controller keeps replicas unreadable.
+Drain == TTL + Grace + (IF Bug = "noLeaseBound" THEN 0 ELSE Lease)
 
 Init ==
   /\ cache = [s \in Servers |-> None]
@@ -145,7 +156,7 @@ CIn == /\ role = "joining"
        /\ Change("in")
 CRetire == role = "in" /\ Change("retiring")
 COut == /\ role = "retiring"
-        /\ roleAge >= TTL + Grace \/ Bug = "earlyRetire"
+        /\ roleAge >= Drain \/ Bug = "earlyRetire"
         /\ Change("out")
 
 \* Periodic resend of the current plan (once per time unit).
@@ -161,7 +172,7 @@ CRestart ==
      THEN /\ UNCHANGED <<quietLeft, allLeft>>
           /\ inflight' = [p \in Proxies |-> inflight[p] \cup
                             {[ep |-> epoch + 1, role |-> "out", all |-> FALSE, age |-> 0]}]
-     ELSE /\ quietLeft' = TTL + Grace /\ allLeft' = Grace
+     ELSE /\ quietLeft' = Drain /\ allLeft' = Grace
           /\ inflight' = [p \in Proxies |-> inflight[p] \cup
                             {[ep |-> epoch + 1, role |-> "out", all |-> TRUE, age |-> 0]}]
   /\ UNCHANGED <<sent, changes>>
@@ -190,7 +201,7 @@ RGet(r) ==
               /\ UNCHANGED <<cache, casCtr, rcas>>
          [] cache[s].k = "none" ->
               /\ casCtr' = casCtr + 1
-              /\ cache' = [cache EXCEPT ![s] = [k |-> "ph", v |-> 0, c |-> casCtr + 1, life |-> LifeFor(s)]]
+              /\ cache' = [cache EXCEPT ![s] = [k |-> "ph", v |-> 0, c |-> casCtr + 1, life |-> Lease]]
               /\ rcas' = [rcas EXCEPT ![r] = casCtr + 1]
               /\ rpc' = [rpc EXCEPT ![r] = "dbFill"]
               /\ UNCHANGED rval
@@ -280,7 +291,8 @@ WGiveUp(w) ==
 \* One time unit passes: ages grow (capped), countdowns and copy lives shrink.
 \* Plans older than MaxDelay are lost unless Bug = "slowPlans".
 Tick ==
-  /\ roleAge' = Cap(roleAge + 1, TTL + Grace)
+  /\ \A r \in Readers : rpc[r] # "mg"
+  /\ roleAge' = Cap(roleAge + 1, Drain)
   /\ quietLeft' = IF quietLeft > 0 THEN quietLeft - 1 ELSE 0
   /\ allLeft' = IF allLeft > 0 THEN allLeft - 1 ELSE 0
   /\ sent' = FALSE

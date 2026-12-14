@@ -85,3 +85,22 @@ func TestSheddingThreshold(t *testing.T) {
 		t.Fatalf("below the cap: threshold %v, want it to decay", got)
 	}
 }
+
+// TestQuietPeriodCoversLateFills checks that after a reset no replica becomes
+// readable until copies filled by reads routed before the reset have expired:
+// such a fill can land up to leaseBound after routing and lives replicaTTL.
+func TestQuietPeriodCoversLateFills(t *testing.T) {
+	c := &ctl{replicaTTL: 60 * time.Second, width: 64}
+	c.resetLocked()
+	const h = uint64(42)
+	start := time.Now()
+	c.plan[h] = &policy.Assignment{H: h, Servers: []int{3, 7}, Reads: []float64{0.5, 0.5}}
+	c.addedAt[h] = map[int]time.Time{7: start.Add(-time.Hour)}
+	hs := strconv.FormatUint(h, 10)
+	if got := c.wirePlanLocked(start.Add(c.replicaTTL + planGrace + leaseBound/2)).Hot[hs].S; len(got) != 1 {
+		t.Fatalf("replica readable %v before late fills from before the reset expired", got)
+	}
+	if got := c.wirePlanLocked(start.Add(c.replicaTTL + planGrace + leaseBound + time.Second)).Hot[hs].S; len(got) != 2 {
+		t.Fatalf("replica still unreadable %v after the quiet period", got)
+	}
+}

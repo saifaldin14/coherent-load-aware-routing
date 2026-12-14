@@ -303,7 +303,7 @@ default of 100 points per server reaches \numcmpKeyRing, and with 10 points \num
 \paragraph{Request balance.} Under skew the busiest
 server receives \numcmpReqLo--\numcmpReqHi{} times the mean request rate at $\alpha=0.99$ and $N=16$
 under the ten whole-key configurations (Figure~\ref{fig:balance}). Their 95\% intervals all overlap,
-so no whole-key scheme is significantly better than another; where the few hottest keys land matters more than the algorithm. The gap widens with skew (\numcmpReqSkewLo--\numcmpReqSkewHi{}
+so the data do not separate the whole-key schemes; where the few hottest keys land matters more than the algorithm. The gap widens with skew (\numcmpReqSkewLo--\numcmpReqSkewHi{}
 at $\alpha=1.2$) and with $N$ (\numcmpReqBigLo--\numcmpReqBigHi{} at $N=32$). To separate algorithm
 from workload, Figure~\ref{fig:balance} also shows a near-optimal whole-key assignment (greedy
 longest-processing-time over the exact Zipf probabilities). It reaches \numcmpLPT{} at $\alpha=0.99$,
@@ -363,7 +363,7 @@ the 16 seconds after the crash have a p99 above 100\,ms, against \numcmpSlowLo--
 the consistent schemes. Three simultaneous crashes overload the store under every scheme
 (\numcmpBurstSlowLo--\numcmpBurstSlowHi{} slow seconds, \numcmpModBurstSlow{} for modulo). CH-BL and
 RJ-CH run the store hotter before the event (\numcmpUtilBLLo--\numcmpUtilBLHi\%), but their results
-do not differ significantly from those of the whole-key consistent schemes.
+lie within the intervals of the whole-key consistent schemes.
 \subsection{Steady state and servers with finite capacity}\label{sec:cmpsteady}
 \paragraph{Servers with headroom.} In the live steady state ($N=16$,
 $\alpha=0.99$) the busiest server under the whole-key schemes receives
@@ -457,7 +457,7 @@ workloads the spread keys are the hottest ones, and they are written often enoug
 non-home copies survive across writes, so $\sigma_W$ is close to the overall spread share $\sigma$,
 which every proxy can measure. Across every Zipf configuration we ran
 (CH-BL and D-Choices; 1, 4 and 8 proxies; 1--20\% writes; $\alpha\in\{0.99,1.2\}$; 20k and 24k
-requests/s), the measured stale share is \nummodelLo--\nummodelHi{} times the measured $\sigma$ (Figure~\ref{fig:model}). We attribute the shortfall to copies evicted or refilled before a write reaches them. On the Twitter traces the measured rate is only 2--4\% of $\sigma$: most spread reads
+requests/s), the measured stale share is \nummodelLo--\nummodelHi{} times the measured $\sigma$ (Figure~\ref{fig:model}). We attribute the shortfall to copies evicted or refilled before a write reaches them. On the Twitter traces the measured rate is only \nummodelTrLo--\nummodelTrHi\% of $\sigma$, because most spread reads
 there go to keys that are rarely written, so $\sigma_W\ll\sigma$, as Equation~\eqref{eq:stale}
 predicts.
 
@@ -521,7 +521,7 @@ from server $s\in C_c(k)$. The copy of $u$ was installed by a fill whose databas
 $W$'s commit (otherwise it would have read $\ge v$). $W$ deleted $k$ on $s$ after its commit. If the
 fill completed before the delete, the delete removed it; if after, the delete invalidated the fill's
 lease and the fill failed. Either way $s$ holds no copy of $u$ installed by that fill after $W$'s
-delete, a contradiction. Evictions and restarts only remove copies. \S\ref{sec:verify} checks this
+delete, a contradiction. Evictions only remove copies, and so do restarts, provided a restarted server does not reissue a CAS token, which would let a fill from before the restart match a new placeholder. \S\ref{sec:verify} checks this
 argument mechanically, including in-place updates and interleaved writers.
 \end{proof}
 
@@ -648,7 +648,7 @@ Phase & Duration & Reads, fills & Writes \\
 \midrule
 joining & $G$ & no & delete \\
 active & while planned & yes (TTL $T_r$) & update or delete \\
-retired & $T_r+G$ & no & delete \\
+retired & $T_r+G+L$ & no & delete \\
 \bottomrule
 \end{tabular}
 \end{table} Let $G$ be the join grace period (4\,s), $g$ the age after receipt up to which a proxy
@@ -657,13 +657,15 @@ plan every second. Four rules keep the obligation. (i) A server \emph{joins} a k
 write-only. For $G$ it is in the key's write list but not its read list. A plan sent before the join
 is trusted until at most $\Delta+g$ after it was sent, so if $G>\Delta+g$, every proxy that may read
 the new replica already writes to it. (ii) A server that \emph{leaves} the read list stays in the
-write list for $T_r+G$. Replica copies are filled, and updated in place, with TTL $T_r$, so they
+write list for $T_r+G+L$, where $L$ (3\,s) bounds how long after a read is routed its fill can land:
+the cache rejects a fill once its lease placeholder has expired. Replica copies are filled, and updated
+in place, with TTL $T_r$, so they
 expire before the server stops being maintained. (iii) A proxy installs a plan only if its epoch is
 newer than the current one. A proxy whose plan is older than $g$, or that has none after a restart,
 reads hot keys from their home only and maintains every server on a write. (iv) The controller
 derives epochs from its clock, so a restarted controller does not reuse one. It has forgotten earlier
 replica sets, so for $G$ after a restart its plans tell writers to maintain every server
-($\mathit{all}_P$), and it makes no replica readable for $T_r+G$. Together, the rules ensure that
+($\mathit{all}_P$), and it makes no replica readable for $T_r+G+L$. Together, the rules ensure that
 whenever some proxy may read $k$ from a server, every writer that trusts its plan maintains that
 server or the server holds no copy older than $T_r$, which reduces correctness to
 Lemma~\ref{lem:coh}. \S\ref{sec:verify} model-checks the rules; the check showed that the margin in
@@ -722,7 +724,7 @@ the protocol needs.
 
 \begin{table}[t]
 \centering\small
-\caption{TLC results. Correct configurations are checked exhaustively; each faulty variant must yield a counterexample (length in states). Table A1 lists the variants.}\label{tab:tla}
+\caption{TLC results. Correct configurations are checked exhaustively; faulty variants are expected to yield a counterexample (length in states). Table A1 lists every variant.}\label{tab:tla}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lr@{}}
 \toprule
@@ -785,10 +787,10 @@ servers serve each operation in 0.5\,ms with bounded queues, so a server saturat
 2{,}000 operations/s and overload appears as timeouts. Because the hot-server problem depends on a
 server's load relative to its capacity, we scaled capacity to the request rates our hosts can
 generate; at 20k requests/s the busiest server under plain consistent hashing receives \numrhoCH{}
-times its capacity. Every operation costs the same, as on real memcached: on the cache host,
-memcached 1.6.46 spends \numcalcLo--\numcalcHi\,$\mu$s of server time on a hit, a miss, a set, and a
-delete of a present or absent key, and \numcalcCAS\,$\mu$s on a version-guarded update, which takes
-two operations here too. The open-loop generator draws from $10^6$ keys with Zipf popularity and value
+times its capacity. Every operation costs the same, as on real memcached. Driven to saturation on
+the cache host, one memcached 1.6.46 thread completes one hit, miss, set, or delete of a present or
+absent key every \numcalcLo--\numcalcHi\,$\mu$s, and a version-guarded update, which takes two
+operations here too, every \numcalcCAS\,$\mu$s. The open-loop generator draws from $10^6$ keys with Zipf popularity and value
 sizes from Twitter cluster 34~\cite{yang20}, or replays the public Twitter traces. The load generator
 numbers each key's writes, and the store keeps the highest version.
 
@@ -806,8 +808,8 @@ which we report with CPU and network use. The hit ratio is hits over reads at th
 read counts as a miss. p99 is over all completed reads and writes. A \emph{cache timeout} is a cache
 operation that exceeds the proxy's deadline, counted per read.
 
-\paragraph{Schemes.} We evaluate our reimplementations of the published routing schemes, not the
-production proxies. Envoy and HAProxy bound a server's concurrent requests relative to the
+\paragraph{Schemes.} We evaluate our reimplementations of the published routing schemes; we did not
+run the production proxies. Envoy and HAProxy bound a server's concurrent requests relative to the
 average~\cite{envoy,haproxy}, whereas our CH-BL counts requests in a sliding window. \emph{CH} is
 consistent hashing (memento hashing) without load balancing. \emph{CH-BL} ($\varepsilon=0.25$),
 \emph{D-Choices} and \emph{PKG} each come in three variants: \emph{primary-only invalidation};
@@ -985,7 +987,8 @@ not tell a writer which servers hold copies. \emph{Short TTLs on spread copies} 
 only if the TTL is shorter than the time between writes of a hot key, which turns those copies into
 periodic refill misses. \emph{Updating every candidate in place} costs $2c$ cache operations on every
 write, including the cold keys; \cola{} confines updates to $U$. \emph{Broadcasting every
-invalidation} costs $N$ operations per write (16 here), against at most \numopsCola{} for \cola{}.
+invalidation} costs $N$ operations per write (16 here), against \numopsCola{} on average for \cola{}
+in the core configuration.
 \emph{Pinning a key's reads and writes to one proxy} moves the hot spot to that proxy.
 
 \paragraph{Which part to deploy.} In-place updates of written hot keys need only a version in each
@@ -1000,13 +1003,17 @@ value until the next acknowledged write of the key. Safety under plan changes as
 reaches every proxy in less than $G-g$ (2\,s) and that clocks measure durations at similar rates; a
 proxy that loses contact with the controller falls back to home-only reads and maintains every server
 on a write. Our models check these rules for one key, two servers and two proxies with small bounds.
-Membership changes are handled as restarts;
+Plan epochs come from the controller's clock, so a controller that restarts with its clock set back
+issues plans that proxies reject until the clock passes the last epoch; meanwhile proxies fall back
+to home-only reads, which is safe. A cache server must not reissue CAS tokens after a restart. Ours start the counter
+from the clock; memcached restarts its counter, so a restarted memcached must stay out of the view
+for longer than a lease (1\,s) before it serves again. Membership changes are handled as restarts;
 invalidating both the old and the new candidate sets during a transition would avoid relying on empty
 restarts. \cola{}'s coherence mechanism is independent of how the hot set and replica counts are
 chosen; we use Pegasus's rule, and a per-key choice of update versus delete is a natural extension.
 
 \section{Conclusion}
-Across ten key-to-server mappings, every consistent scheme moved only the keys it must and none
+Across ten key-to-server mappings, every consistent scheme moved few keys beyond those it must and none
 balanced skewed requests. Load-aware routing balances skew, but in front of a mutable database it
 serves stale reads at rates a simple model predicts, on emulated servers and on real memcached.
 Invalidating every server a key may occupy restores coherence but costs more database reads than not

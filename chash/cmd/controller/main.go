@@ -120,7 +120,7 @@ func (c *ctl) resetLocked() {
 	c.tailAge, c.adm = map[int]float64{}, map[int]float32{}
 	c.pkChoice, c.pkMix = map[uint64]policy.Choice{}, map[string]int{}
 	c.tick, c.lastCost, c.adopted = 0, 0, 0
-	c.quietUntil = time.Now().Add(c.replicaTTL + planGrace)
+	c.quietUntil = time.Now().Add(c.replicaTTL + planGrace + leaseBound)
 	c.allUntil = time.Now().Add(planGrace)
 }
 
@@ -451,7 +451,7 @@ func (c *ctl) step() {
 	// sel2: write-dominated hot keys are not cached at all; the other hot keys
 	// (and every replicated key) update their copies in place on writes.
 	c.upd, c.byp = map[uint64]bool{}, map[uint64]bool{}
-	if v2(mode) || mode == "updonly" {
+	if v2(mode) || mode == "updonly" || mode == "updshed" {
 		kept := hot[:0]
 		for _, k := range hot {
 			if v2(mode) && k.Reads < k.Writes && k.Reads+k.Writes > 5 {
@@ -468,7 +468,7 @@ func (c *ctl) step() {
 	}
 	// In-place updates cover the same hot set (64 keys per server) in every
 	// mode that uses them, including the strengthened Pegasus baseline.
-	if v2(mode) || mode == "updonly" || mode == "pegasus-upd" || mode == "cola" {
+	if v2(mode) || mode == "updonly" || mode == "updshed" || mode == "pegasus-upd" || mode == "cola" {
 		c.upd = updateKeys(mode, hot, c.updWmax)
 	}
 	if mode == "pegasus" || mode == "pegasus-upd" || mode == "cola" {
@@ -655,7 +655,7 @@ func (c *ctl) step() {
 				if c.retired[h] == nil {
 					c.retired[h] = map[int]time.Time{}
 				}
-				c.retired[h][s] = now.Add(c.replicaTTL + planGrace)
+				c.retired[h][s] = now.Add(c.replicaTTL + planGrace + leaseBound)
 			}
 		}
 	}
@@ -859,7 +859,7 @@ func nextTheta(mode string, L, capL float64, over int, t float32, mu float64) fl
 		// CoLA (and the shedding baselines) let shedding reach the hottest
 		// keys when nothing else relieves the server.
 		thetaMax := 1e4
-		if mode == "cola" || mode == "shedonly" {
+		if mode == "cola" || mode == "shedonly" || mode == "updshed" {
 			thetaMax = 1e9
 		}
 		t = float32(math.Min(math.Max(float64(t)*1.3, theta0), thetaMax))
@@ -897,15 +897,23 @@ func twoStage(mode string) bool { return mode == "sel2" || mode == "sel3" }
 // modes do not shed: their plan accounts for capacity, and feedback shedding
 // could stay engaged below the cap and send reads to the database.
 func sheds(mode string) bool {
-	return mode == "sel" || mode == "sel-noprefix" || mode == "shedonly" || mode == "fixed" ||
+	return mode == "sel" || mode == "sel-noprefix" || mode == "shedonly" || mode == "updshed" || mode == "fixed" ||
 		v2(mode) || mode == "cola"
 }
 
 // planGrace bounds how long a proxy may route by an old plan (proxies fall
 // back to home routing and all-server invalidation beyond it). Servers join a
 // key's read set planGrace after its write set and stay in the write set for
-// replicaTTL + planGrace after leaving the read set.
+// replicaTTL + planGrace + leaseBound after leaving the read set.
 const planGrace = 4 * time.Second
+
+// leaseBound bounds how long after a read is routed its fill can still be
+// applied: the cache rejects a fill once the lease placeholder has expired
+// (one-second leases, which memcached's whole-second clock can stretch to two
+// seconds), plus the proxy's cache timeout. A copy filled that late lives for
+// replicaTTL from its fill, so retired servers stay maintained, and a
+// restarted controller keeps replicas unreadable, for this much longer.
+const leaseBound = 3 * time.Second
 
 // tailAges polls every cache server's LRU tail age (seconds).
 func (c *ctl) tailAges() map[int]float64 {

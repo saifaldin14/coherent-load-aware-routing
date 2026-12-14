@@ -1,9 +1,10 @@
 # Data dictionary
 
 Every experiment run of `cmd/bench` appends one row to each of the files below in its output
-directory (`-out`), named `<exp>_<kind>.csv`. The paper's coherence results use `exp` = `stale`
-and `main` in `chash/results/paper_v2/`; the real-memcached runs use `mc` and `smoke`, and the
-database-assigned-version runs `dbver`. Rates are per second over the 30 s measurement window.
+directory (`-out`), named `<exp>_<kind>.csv`. The paper's results are in `chash/results/paper_final/`, merged by `scripts/merge_results.py` from
+campaign v2 (`paper_v2`, `paper_mc`) and the rerun with the protocol fixes (`paper_v3`). Experiments:
+`stale` and `main` (emulated tier), `mc` (real memcached), `dbver` (store-assigned versions), `smoke`
+(real memcached on one machine, `memcached_local`). Rates are per second over the 30 s measurement window.
 
 ## Key columns (all files)
 
@@ -29,6 +30,8 @@ database-assigned-version runs `dbver`. Rates are per second over the 30 s measu
 | `pegasus` | Hot set with deletes, no shedding |
 | `memento` | CH (memento hashing, no load balancing) |
 | `memento+shed` | CH with shedding |
+| `memento+upd` | CH with in-place updates (CoLA's first part alone) |
+| `memento+upd+shed` | CH with in-place updates and shedding, no replication |
 | `chbl-e0.25+naive`, `dchoices+naive`, `pkg+naive` | CH-BL, D-Choices, PKG with primary-only invalidation |
 | `chbl-e0.25`, `dchoices`, `pkg` | Per-proxy tracking (PKG always invalidates both candidates) |
 | `chbl-e0.25+coh[c]`, `dchoices+coh[c]` | Whole-candidate-set invalidation, c candidates (3 if omitted) |

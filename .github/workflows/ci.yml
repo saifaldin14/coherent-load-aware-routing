@@ -29,7 +29,8 @@ jobs:
       - run: python3 scripts/test_coh_analyze.py
       # The committed numbers must be exactly what the scripts compute from the committed data.
       - run: |
-          python3 scripts/coh_numbers.py results/paper_v2 ../paper
+          python3 scripts/merge_results.py
+          python3 scripts/coh_numbers.py results/paper_final ../paper
           python3 scripts/tla_table.py ../paper > /dev/null
           git diff --exit-code ../paper/eval/numbers.tex ../paper/eval/numbers_verify.tex ../paper/eval/tex/tla.tex
 

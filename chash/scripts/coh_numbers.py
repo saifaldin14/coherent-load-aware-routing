@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
-RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_v2"
+RES = sys.argv[1] if len(sys.argv) > 1 else "results/paper_final"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "../paper"
 
 
@@ -29,7 +29,8 @@ def load():
     if os.path.exists(o):
         x = pd.read_csv(o)
         keys = ["spec", "workload", "alpha", "rate", "read", "n", "proxies", "event", "rep"]
-        d = d.merge(x[keys + ["proxy_cpu", "proxy_net_mbps", "cache_cpu", "ctl_cpu", "ctl_net_mbps", "cache_ops_per_request"]],
+        d = d.merge(x[keys + ["proxy_cpu", "proxy_net_mbps", "proxy_rss_mb", "cache_cpu", "ctl_cpu", "ctl_net_mbps",
+                              "cache_ops_per_request"]],
                     on=keys, how="left")
     d["stale_pct"] = 100 * d.stale / d.checked.clip(lower=1)
     # Registered exclusion rule: runs are never dropped, but a run that served
@@ -49,7 +50,7 @@ BASELINES = r"^(memento|memento\+shed|chbl-e0\.25|chbl-e0\.25\+coh\d*|dchoices|d
 # Registered classes: coherent by design (CH, CH + shedding, CH + in-place updates, whole set, PKG with
 # tracking, which invalidates both of its candidates); measured only (CH-BL and
 # D-Choices with tracking); stale (primary-only invalidation).
-BY_DESIGN = r"^(memento|memento\+shed|memento\+upd|chbl-e0\.25\+coh\d*|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
+BY_DESIGN = r"^(memento|memento\+shed|memento\+upd|memento\+upd\+shed|chbl-e0\.25\+coh\d*|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
 
 
 def mean(frame, spec, col):
@@ -66,6 +67,18 @@ def put(name, value, fmt, note):
             value = abs(value)
     macros[name] = "??" if value is None or (isinstance(value, float) and np.isnan(value)) else fmt.format(value)
     notes[name] = note
+
+
+def gain(frame, a, b, col="db_reads"):
+    """Percent by which scheme a's col is below scheme b's: the mean over repeats
+    both schemes ran of the per-repeat reduction (runs with the same repeat
+    index share the workload seed and key layout)."""
+    x = frame[frame.spec == a].groupby("rep")[col].mean()
+    y = frame[frame.spec == b].groupby("rep")[col].mean()
+    r = x.index.intersection(y.index)
+    if len(r) == 0:
+        return np.nan
+    return float((100 * (1 - x[r] / y[r])).mean())
 
 
 def lower(a, b):
@@ -93,9 +106,9 @@ for sp, nm in (("cola", "Cola"), ("memento", "CH"), ("chbl-e0.25", "CHBL"), ("ch
                ("chbl-e0.25+coh", "CHBLwhole"), ("memento+shed", "CHshed"), ("chbl-e0.25+shed", "CHBLshed")):
     put(f"db{nm}", mean(core, sp, "db_reads"), "{:,.0f}", f"DB reads/s, core, {sp}")
     put(f"pnn{nm}", mean(core, sp, "p99_ms"), "{:.0f}", f"p99 ms, core, {sp}")
-put("colaVsCH", lower(mean(core, "cola", "db_reads"), mean(core, "memento", "db_reads")), "{:.0f}\\%",
+put("colaVsCH", gain(core, "cola", "memento"), "{:.0f}\\%",
     "CoLA DB reads below CH, core")
-put("colaVsCHBL", lower(mean(core, "cola", "db_reads"), mean(core, "chbl-e0.25", "db_reads")), "{:.0f}\\%",
+put("colaVsCHBL", gain(core, "cola", "chbl-e0.25"), "{:.0f}\\%",
     "CoLA DB reads below CH-BL local tracking, core")
 
 
@@ -127,16 +140,16 @@ def best_coherent(frame, col="db_reads"):
 
 bc, bcn = best_coherent(core)
 put("dbBestCoh", bc, "{:,.0f}", f"DB reads/s of the best coherent baseline, core ({bcn})")
-put("colaVsBestCoh", lower(mean(core, "cola", "db_reads"), bc), "{:.0f}\\%",
+put("colaVsBestCoh", gain(core, "cola", bcn) if bcn else np.nan, "{:.0f}\\%",
     "CoLA DB reads below the best coherent baseline, core")
-NAMES = {"memento": "CH", "memento+shed": "CH with shedding", "memento+upd": "CH with in-place updates", "chbl-e0.25+coh": "CH-BL with whole-set invalidation",
+NAMES = {"memento": "CH", "memento+shed": "CH with shedding", "memento+upd": "CH with in-place updates", "memento+upd+shed": "CH with in-place updates and shedding", "chbl-e0.25+coh": "CH-BL with whole-set invalidation",
          "chbl-e0.25+coh2": "CH-BL with whole-set invalidation ($c=2$)", "dchoices+coh": "D-Choices with whole-set invalidation",
          "dchoices+coh2": "D-Choices with whole-set invalidation ($c=2$)", "pkg": "PKG with tracking"}
 macros["nameBestCoh"] = NAMES.get(bcn, "??")
 notes["nameBestCoh"] = "name of the best coherent-by-design baseline, core"
 pm_, ph_ = paired(core, "cola", bcn) if bcn else (np.nan, np.nan)
 put("colaVsBestCohCI", ph_, "{:.0f}", "95% half-width (points) of the paired per-repeat difference, CoLA vs best coherent baseline, core")
-put("colaVsCHshed", lower(mean(core, "cola", "db_reads"), mean(core, "memento+shed", "db_reads")), "{:.0f}\\%",
+put("colaVsCHshed", gain(core, "cola", "memento+shed"), "{:.0f}\\%",
     "CoLA DB reads below CH with shedding (fixed baseline), core")
 pm2, ph2 = paired(core, "cola", "memento+shed")
 put("colaVsCHshedCI", ph2, "{:.0f}", "95% half-width of the paired difference to CH with shedding, core")
@@ -157,11 +170,11 @@ for sp, nm in (("pegasus", "Del"), ("pegasus+upd", "Upd")):
     put(f"pnnAbl{nm}", mean(core, sp, "p99_ms"), "{:.0f}", f"p99 ms, core, {sp} (no shedding)")
 # Where CoLA's gain comes from: hot-set replication with deletes or in-place
 # updates (no shedding) against the fixed baseline, and CoLA against both.
-put("ablUpdVsCHshed", lower(mean(core, "pegasus+upd", "db_reads"), mean(core, "memento+shed", "db_reads")), "{:.0f}\\%",
+put("ablUpdVsCHshed", gain(core, "pegasus+upd", "memento+shed"), "{:.0f}\\%",
     "hot set with in-place updates, no shedding: DB reads below CH with shedding, core")
-put("ablDelVsCHshed", lower(mean(core, "pegasus", "db_reads"), mean(core, "memento+shed", "db_reads")), "{:.0f}\\%",
+put("ablDelVsCHshed", gain(core, "pegasus", "memento+shed"), "{:.0f}\\%",
     "hot set with deletes, no shedding: DB reads below CH with shedding, core")
-put("colaVsAblUpd", lower(mean(core, "cola", "db_reads"), mean(core, "pegasus+upd", "db_reads")), "{:.0f}\\%",
+put("colaVsAblUpd", gain(core, "cola", "pegasus+upd"), "{:.0f}\\%",
     "CoLA DB reads below the same hot set without shedding, core")
 pm3, ph3 = paired(core, "cola", "pegasus+upd")
 put("colaVsAblUpdCI", ph3, "{:.0f}", "95% half-width of the paired difference, CoLA vs no shedding, core")
@@ -180,12 +193,13 @@ vs_ch, vs_chbl, vs_coh, vs_shed, gap_shed, noshed = [], [], [], [], [], []
 for rd in sorted(w.read.unique()):
     g = w[w.read == rd]
     c = mean(g, "cola", "db_reads")
-    vs_ch.append(lower(c, mean(g, "memento", "db_reads")))
-    vs_chbl.append(lower(c, mean(g, "chbl-e0.25", "db_reads")))
-    vs_coh.append(lower(c, best_coherent(g)[0]))
-    vs_shed.append(lower(c, mean(g, "memento+shed", "db_reads")))
+    vs_ch.append(gain(g, "cola", "memento"))
+    vs_chbl.append(gain(g, "cola", "chbl-e0.25"))
+    bcn_g = best_coherent(g)[1]
+    vs_coh.append(gain(g, "cola", bcn_g) if bcn_g else np.nan)
+    vs_shed.append(gain(g, "cola", "memento+shed"))
     gap_shed.append(mean(g, "cola", "p99_ms") - mean(g, "memento+shed", "p99_ms"))
-    noshed.append(lower(c, mean(g, "pegasus+upd", "db_reads")))
+    noshed.append(gain(g, "cola", "pegasus+upd"))
     pc = round((1 - rd) * 100)
     word = {1: "One", 5: "Five", 10: "Ten", 20: "Twenty"}.get(pc)
     if word:
@@ -215,6 +229,10 @@ if "spread_share" in d:
     r = r.groupby([m.spec, m.alpha, m.rate, m.read, m.proxies]).mean()
     put("modelLo", r.min() if len(r) else np.nan, "{:.2f}", "min measured/predicted stale share, Zipf")
     put("modelHi", r.max() if len(r) else np.nan, "{:.2f}", "max measured/predicted stale share, Zipf")
+    t = d[d.spec.isin(["chbl-e0.25+naive", "dchoices+naive"]) & d.workload.str.startswith("trace") & d.spread_share.notna()]
+    rt = ((t.stale / t.checked.clip(lower=1)) / t.spread_share).groupby([t.spec, t.workload]).mean()
+    put("modelTrLo", 100 * rt.min() if len(rt) else np.nan, "{:.0f}", "min measured stale share as % of sigma, traces")
+    put("modelTrHi", 100 * rt.max() if len(rt) else np.nan, "{:.0f}", "max measured stale share as % of sigma, traces")
 
 # Twitter traces (4 proxies).
 for wl, nm in (("trace:c34", "Rd"), ("trace:c7", "Wr")):
@@ -222,7 +240,7 @@ for wl, nm in (("trace:c34", "Rd"), ("trace:c7", "Wr")):
     put(f"tr{nm}CHBLdep", mean(t, "chbl-e0.25+naive", "stale_per_million"), "{:,.0f}", f"{wl}: CH-BL primary-only, stale/1e6")
     put(f"tr{nm}CHBL", mean(t, "chbl-e0.25", "stale_per_million"), "{:,.0f}", f"{wl}: CH-BL local tracking, stale/1e6")
     put(f"tr{nm}DCdep", mean(t, "dchoices+naive", "stale_per_million"), "{:,.0f}", f"{wl}: D-Choices primary-only, stale/1e6")
-    put(f"tr{nm}ColaVsCH", abs(lower(mean(t, "cola", "db_reads"), mean(t, "memento", "db_reads"))), "{:.1f}\\%",
+    put(f"tr{nm}ColaVsCH", abs(gain(t, "cola", "memento")), "{:.1f}\\%",
         f"{wl}: absolute difference between CoLA's and CH's DB reads")
     put(f"tr{nm}RhoCola", mean(t, "cola", "max_rho"), "{:.2f}", f"{wl}: CoLA max load")
     put(f"tr{nm}RhoCH", mean(t, "memento", "max_rho"), "{:.2f}", f"{wl}: CH max load")
@@ -237,7 +255,8 @@ if os.path.exists(mp):
     gains = []
     for rate in sorted(m.rate.unique()):
         g = m[m.rate == rate]
-        gains.append(lower(mean(g, "cola", "db_rate"), best_coherent(g, "db_rate")[0]))
+        bn = best_coherent(g, "db_rate")[1]
+        gains.append(gain(g, "cola", bn, "db_rate") if bn else np.nan)
     v = [x for x in gains if not np.isnan(x)]
     put("loadVsLo", min(v) if v else np.nan, "{:.0f}", "min % CoLA DB requests below the best coherent baseline, 16k-24k")
     put("loadVsHi", max(v) if v else np.nan, "{:.0f}", "max % CoLA DB requests below the best coherent baseline, 16k-24k")
@@ -266,7 +285,7 @@ for frame, col in ((d, "db_reads"), (pd.read_csv(os.path.join(RES, "main_summary
         if not len(coh):
             continue
         m = coh.groupby("spec")[[col, "p99_ms"]].mean()
-        adv.append(lower(mean(g, "cola", col), m[col].min()))
+        adv.append(gain(g, "cola", m[col].idxmin(), col))
         gap.append(mean(g, "cola", "p99_ms") - m.p99_ms.min())
 put("zipfAdvLo", min(adv) if adv else np.nan, "{:.0f}", "min % CoLA DB reads below the best coherent baseline, all Zipf configurations")
 put("zipfAdvHi", max(adv) if adv else np.nan, "{:.0f}", "max % CoLA DB reads below the best coherent baseline, all Zipf configurations")
@@ -315,6 +334,11 @@ for sp, nm in (("cola", "Cola"), ("memento", "CH"), ("memento+shed", "CHshed"), 
     put(f"cpuProxy{nm}", mean(core, sp, "proxy_cpu"), "{:.1f}", f"proxy CPU cores (4 proxies), core, {sp}")
     put(f"netProxy{nm}", mean(core, sp, "proxy_net_mbps"), "{:.1f}", f"proxy network MB/s, core, {sp}")
 put("cpuCtl", mean(core, "cola", "ctl_cpu"), "{:.2f}", "controller CPU cores, core, CoLA")
+for sp, nm in (("cola", "Cola"), ("memento", "CH"), ("memento+upd", "Upd")):
+    put(f"rssProxy{nm}", mean(core, sp, "proxy_rss_mb"), "{:,.0f}", f"proxy resident memory MB (sum of 4), core, {sp}")
+    put(f"netProxy{nm}", mean(core, sp, "proxy_net_mbps"), "{:.1f}", f"proxy network MB/s, core, {sp}")
+put("pnnColaVsUpdPct", 100 * (mean(core, "cola", "p99_ms") / mean(core, "memento+upd", "p99_ms") - 1), "{:.0f}\\%",
+    "relative p99 change of CoLA over CH with in-place updates, core")
 put("netCtlNoShed", mean(core, "pegasus+upd", "ctl_net_mbps"), "{:.1f}", "controller network MB/s, core, hot set without shedding")
 put("netCtl", mean(core, "cola", "ctl_net_mbps"), "{:.1f}", "controller network MB/s, core, CoLA")
 put("opsReqColaPct", 100 * (mean(core, "cola", "cache_ops_per_request") / mean(core, "memento", "cache_ops_per_request") - 1),
@@ -371,7 +395,7 @@ for frame, tag in ((sat, "Sat"), (z24, "Load")):
     put(f"colaVsUpd{tag}CI", ph, "{:.0f}", f"95% half-width, {tag}")
 
 # Real memcached on the cluster (results/paper_mc): costs without server overload.
-mcd = os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc")
+mcd = RES if os.path.exists(os.path.join(RES, "mc_summary.csv")) else os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc")
 if os.path.exists(os.path.join(mcd, "mc_summary.csv")):
     m = pd.read_csv(os.path.join(mcd, "mc_summary.csv"))
     m["low"] = m.throughput < 0.95 * m.rate
