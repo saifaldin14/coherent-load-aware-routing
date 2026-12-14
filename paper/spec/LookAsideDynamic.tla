@@ -43,7 +43,8 @@
 (*   "ackAfterFail"  a write is acknowledged after a failed operation      *)
 (*   "updNoTTL"      an in-place update makes a replica copy permanent     *)
 (*   "tightGrace"    Grace = PlanGrace + MaxDelay (no margin)              *)
-(*   "noLeaseBound"  retirement and quiet windows omit Lease               *)
+(*   "lateLease"     a read may take its lease any time after it was      *)
+(*                   routed, and a replica's placeholder lives for TTL     *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, TLC
 
@@ -61,7 +62,7 @@ AgeCap == PlanGrace + MaxDelay + 2        \* ages beyond this behave alike
 ASSUME Mode \in {"delete", "update"}
 ASSUME Bug \in {"none", "noGrace", "earlyRetire", "acceptOld", "slowPlans",
                 "restartTrust", "noQuiet", "ackAfterFail", "updNoTTL", "tightGrace",
-                "noLeaseBound"}
+                "lateLease"}
 ASSUME Lease >= 1
 \* A joining replica must stay write-only for longer than any proxy can still
 \* trust a plan sent before the join: delivery (up to MaxDelay) plus trust
@@ -89,7 +90,7 @@ Max(a, b) == IF a >= b THEN a ELSE b
 LifeFor(s) == IF s = Home THEN Forever ELSE TTL
 \* How long a retired replica stays in the write set, and how long a
 \* restarted controller keeps replicas unreadable.
-Drain == TTL + Grace + (IF Bug = "noLeaseBound" THEN 0 ELSE Lease)
+Drain == TTL + Grace + Lease
 
 Init ==
   /\ cache = [s \in Servers |-> None]
@@ -201,7 +202,8 @@ RGet(r) ==
               /\ UNCHANGED <<cache, casCtr, rcas>>
          [] cache[s].k = "none" ->
               /\ casCtr' = casCtr + 1
-              /\ cache' = [cache EXCEPT ![s] = [k |-> "ph", v |-> 0, c |-> casCtr + 1, life |-> Lease]]
+              /\ cache' = [cache EXCEPT ![s] = [k |-> "ph", v |-> 0, c |-> casCtr + 1,
+                                                 life |-> IF Bug = "lateLease" THEN LifeFor(s) ELSE Lease]]
               /\ rcas' = [rcas EXCEPT ![r] = casCtr + 1]
               /\ rpc' = [rpc EXCEPT ![r] = "dbFill"]
               /\ UNCHANGED rval
@@ -291,7 +293,7 @@ WGiveUp(w) ==
 \* One time unit passes: ages grow (capped), countdowns and copy lives shrink.
 \* Plans older than MaxDelay are lost unless Bug = "slowPlans".
 Tick ==
-  /\ \A r \in Readers : rpc[r] # "mg"
+  /\ Bug = "lateLease" \/ \A r \in Readers : rpc[r] # "mg"
   /\ roleAge' = Cap(roleAge + 1, Drain)
   /\ quietLeft' = IF quietLeft > 0 THEN quietLeft - 1 ELSE 0
   /\ allLeft' = IF allLeft > 0 THEN allLeft - 1 ELSE 0
