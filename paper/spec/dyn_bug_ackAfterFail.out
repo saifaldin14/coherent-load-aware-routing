@@ -1,13 +1,13 @@
-TLC2 Version 2026.12.06.053005 (rev: ee917f6)
-Running breadth-first search Model-Checking with fp 23 and seed 5462221613463986506 with 8 workers on 8 cores with 1820MB heap and 64MB offheap memory [pid: 48940] (Mac OS X 14.5 aarch64, Eclipse Adoptium 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
-Parsing file /Users/saifal-dinali/Desktop/Projects/School Projects/CS654/Project/paper/spec/LookAsideDynamic.tla
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/Naturals.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/FiniteSets.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/TLC.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/_TLCTrace.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/Sequences.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/TLCExt.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file /private/var/folders/j7/0430jjd574d6zw3m1tjhf5q40000gn/T/tlc-12008802609066676093/Integers.tla (jar:file:/Users/saifal-dinali/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+TLC2 Version 2026.12.11.044615 (rev: 308bdb6)
+Running breadth-first search Model-Checking with fp 79 and seed 4645365552579384168 with 10 workers on 32 cores with 14564MB heap and 64MB offheap memory [pid: 544499] (Linux 6.8.0-146-generic amd64, Ubuntu 21.0.12.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/sa29ali/chash-mh/spec3/LookAsideDynamic.tla
+Parsing file /tmp/tlc-1232986512406223858/Naturals.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-1232986512406223858/FiniteSets.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-1232986512406223858/TLC.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-1232986512406223858/_TLCTrace.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-1232986512406223858/Sequences.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-1232986512406223858/TLCExt.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-1232986512406223858/Integers.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
@@ -19,9 +19,9 @@ Semantic processing of module LookAsideDynamic
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module LookAsideDynamic
-Starting... (2026-12-12 08:17:59)
+Starting... (2026-12-14 20:31:29)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-12 08:18:00.
+Finished computing initial states: 1 distinct state generated at 2026-12-14 20:31:29.
 Error: Invariant FreshRead is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -56,7 +56,7 @@ State 1: <Initial predicate>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 2: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDynamic>
+State 2: <RStart(r1) line 188, col 3 to line 194, col 48 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -88,7 +88,7 @@ State 2: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDyna
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 3: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynamic>
+State 3: <RGet(r1) line 197, col 3 to line 214, col 58 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -117,10 +117,10 @@ State 3: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynami
 /\ planAge = (p1 :> 0 @@ p2 :> 0)
 /\ wpc = (w1 :> "idle")
 /\ wcount = (w1 :> 0)
-/\ cache = [ home |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 3],
+/\ cache = [ home |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 1],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 4: <RDb(r1) line 204, col 3 to line 208, col 64 of module LookAsideDynamic>
+State 4: <RDb(r1) line 217, col 3 to line 221, col 64 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -149,10 +149,10 @@ State 4: <RDb(r1) line 204, col 3 to line 208, col 64 of module LookAsideDynamic
 /\ planAge = (p1 :> 0 @@ p2 :> 0)
 /\ wpc = (w1 :> "idle")
 /\ wcount = (w1 :> 0)
-/\ cache = [ home |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 3],
+/\ cache = [ home |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 1],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 5: <RFill(r1) line 211, col 3 to line 219, col 70 of module LookAsideDynamic>
+State 5: <RFill(r1) line 224, col 3 to line 232, col 70 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -184,7 +184,7 @@ State 5: <RFill(r1) line 211, col 3 to line 219, col 70 of module LookAsideDynam
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 6: <RNext(r1) line 222, col 3 to line 225, col 70 of module LookAsideDynamic>
+State 6: <RNext(r1) line 235, col 3 to line 238, col 70 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -216,7 +216,7 @@ State 6: <RNext(r1) line 222, col 3 to line 225, col 70 of module LookAsideDynam
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 7: <WCommit(w1) line 230, col 3 to line 236, col 97 of module LookAsideDynamic>
+State 7: <WCommit(w1) line 243, col 3 to line 249, col 97 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -248,7 +248,7 @@ State 7: <WCommit(w1) line 230, col 3 to line 236, col 97 of module LookAsideDyn
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 8: <WFail(w1) line 257, col 3 to line 263, col 20 of module LookAsideDynamic>
+State 8: <WFail(w1) line 270, col 3 to line 276, col 20 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -280,7 +280,7 @@ State 8: <WFail(w1) line 257, col 3 to line 263, col 20 of module LookAsideDynam
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 9: <WAck(w1) line 266, col 3 to line 270, col 20 of module LookAsideDynamic>
+State 9: <WAck(w1) line 279, col 3 to line 283, col 20 of module LookAsideDynamic>
 /\ ackVer = 1
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -312,7 +312,7 @@ State 9: <WAck(w1) line 266, col 3 to line 270, col 20 of module LookAsideDynami
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 10: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDynamic>
+State 10: <RStart(r1) line 188, col 3 to line 194, col 48 of module LookAsideDynamic>
 /\ ackVer = 1
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -344,7 +344,7 @@ State 10: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDyn
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 11: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynamic>
+State 11: <RGet(r1) line 197, col 3 to line 214, col 58 of module LookAsideDynamic>
 /\ ackVer = 1
 /\ epoch = 1
 /\ ctlRestarts = 0
@@ -376,7 +376,7 @@ State 11: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynam
 /\ cache = [ home |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 3],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-25145 states generated, 7113 distinct states found, 3572 states left on queue.
-The depth of the complete state graph search is 12.
-Finished in 02s at (2026-12-12 08:18:01)
-Trace exploration spec path: ./LookAsideDynamic_TTrace_1797081479.tla
+27222 states generated, 7777 distinct states found, 3863 states left on queue.
+The depth of the complete state graph search is 13.
+Finished in 02s at (2026-12-14 20:31:30)
+Trace exploration spec path: ./LookAsideDynamic_TTrace_1797298288.tla

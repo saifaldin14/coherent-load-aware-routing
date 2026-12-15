@@ -1,0 +1,6 @@
+exp,spec,workload,alpha,rate,read,n,proxies,event,rep,spread_share,updates_per_write,key_bypass_share,update_conflicts_per_s,coalesced_per_s,pk_N,pk_D,pk_U,pk_R
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,0,0,0.738976,0,243.908,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,1,0,0.939477,0,331.288,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,2,0,1.02586,0,347.218,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,3,0,0.905752,0,234.134,0,0,0,0,0
+dbver,cola,zipf,0.99,20000,0.9,16,4,none,4,0,0.997804,0,286.631,0,0,0,0,0

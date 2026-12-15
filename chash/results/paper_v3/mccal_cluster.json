@@ -1,0 +1,38 @@
+[
+  {
+    "op": "get_hit",
+    "ops_per_s": 76442.34319867357,
+    "service_us": 13.08175493,
+    "single_conn_latency_us": 92.69387305
+  },
+  {
+    "op": "get_miss_lease",
+    "ops_per_s": 76789.36277870799,
+    "service_us": 13.02263704,
+    "single_conn_latency_us": 97.0553897
+  },
+  {
+    "op": "set",
+    "ops_per_s": 77590.11586652267,
+    "service_us": 12.88823955,
+    "single_conn_latency_us": 90.9317421
+  },
+  {
+    "op": "cas_update",
+    "ops_per_s": 38221.45310873876,
+    "service_us": 26.16331716,
+    "single_conn_latency_us": 188.09319014999997
+  },
+  {
+    "op": "delete_present",
+    "ops_per_s": 83266.18092782139,
+    "service_us": 12.009677745,
+    "single_conn_latency_us": 85.5176386
+  },
+  {
+    "op": "delete_absent",
+    "ops_per_s": 85511.12382976963,
+    "service_us": 11.694384955000002,
+    "single_conn_latency_us": 85.87609955
+  }
+]

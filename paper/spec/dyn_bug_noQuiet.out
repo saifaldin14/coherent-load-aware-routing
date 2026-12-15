@@ -1,13 +1,13 @@
 TLC2 Version 2026.12.11.044615 (rev: 308bdb6)
-Running breadth-first search Model-Checking with fp 18 and seed 4542534984634723874 with 4 workers on 32 cores with 5461MB heap and 64MB offheap memory [pid: 520271] (Linux 6.8.0-146-generic amd64, Ubuntu 21.0.12.1 64bit, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/sa29ali/chash-mh/spec/LookAsideDynamic.tla
-Parsing file /tmp/tlc-17620490105641054125/Naturals.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file /tmp/tlc-17620490105641054125/FiniteSets.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file /tmp/tlc-17620490105641054125/TLC.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file /tmp/tlc-17620490105641054125/_TLCTrace.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file /tmp/tlc-17620490105641054125/Sequences.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file /tmp/tlc-17620490105641054125/TLCExt.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file /tmp/tlc-17620490105641054125/Integers.tla (jar:file:/home/sa29ali/chash-mh/spec/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Running breadth-first search Model-Checking with fp 34 and seed -3862436121160738259 with 10 workers on 32 cores with 14564MB heap and 64MB offheap memory [pid: 544399] (Linux 6.8.0-146-generic amd64, Ubuntu 21.0.12.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/sa29ali/chash-mh/spec3/LookAsideDynamic.tla
+Parsing file /tmp/tlc-17149893985096580257/Naturals.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-17149893985096580257/FiniteSets.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-17149893985096580257/TLC.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-17149893985096580257/_TLCTrace.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-17149893985096580257/Sequences.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-17149893985096580257/TLCExt.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-17149893985096580257/Integers.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
@@ -19,30 +19,20 @@ Semantic processing of module LookAsideDynamic
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module LookAsideDynamic
-Starting... (2026-12-12 20:46:00)
+Starting... (2026-12-14 20:28:23)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-12 20:46:00.
-Progress(9) at 2026-12-12 20:46:03: 80,013 states generated (80,013 s/min), 22,601 distinct states found (22,601 ds/min), 15,649 states left on queue.
-Progress(14) at 2026-12-12 20:47:03: 8,117,587 states generated (8,037,574 s/min), 1,379,901 distinct states found (1,357,300 ds/min), 682,971 states left on queue.
-Progress(15) at 2026-12-12 20:48:03: 18,286,544 states generated (10,168,957 s/min), 2,866,205 distinct states found (1,486,304 ds/min), 1,314,025 states left on queue.
-Progress(16) at 2026-12-12 20:49:03: 28,755,798 states generated (10,469,254 s/min), 4,353,599 distinct states found (1,487,394 ds/min), 1,866,355 states left on queue.
-Progress(16) at 2026-12-12 20:50:03: 39,797,011 states generated (11,041,213 s/min), 5,756,408 distinct states found (1,402,809 ds/min), 2,378,043 states left on queue.
-Progress(17) at 2026-12-12 20:51:03: 50,771,296 states generated (10,974,285 s/min), 7,286,498 distinct states found (1,530,090 ds/min), 2,890,937 states left on queue.
-Progress(17) at 2026-12-12 20:52:03: 61,705,897 states generated (10,934,601 s/min), 8,598,896 distinct states found (1,312,398 ds/min), 3,338,360 states left on queue.
-Progress(18) at 2026-12-12 20:53:03: 72,676,677 states generated (10,970,780 s/min), 9,953,036 distinct states found (1,354,140 ds/min), 3,677,701 states left on queue.
-Progress(18) at 2026-12-12 20:54:03: 83,721,963 states generated (11,045,286 s/min), 11,431,819 distinct states found (1,478,783 ds/min), 4,170,329 states left on queue.
-Progress(18) at 2026-12-12 20:55:03: 94,739,557 states generated (11,017,594 s/min), 12,708,404 distinct states found (1,276,585 ds/min), 4,593,751 states left on queue.
-Progress(18) at 2026-12-12 20:56:03: 105,750,382 states generated (11,010,825 s/min), 13,909,044 distinct states found (1,200,640 ds/min), 4,877,204 states left on queue.
-Progress(19) at 2026-12-12 20:57:03: 116,386,482 states generated (10,636,100 s/min), 15,267,899 distinct states found (1,358,855 ds/min), 5,175,062 states left on queue.
-Progress(19) at 2026-12-12 20:58:03: 127,354,565 states generated (10,968,083 s/min), 16,648,224 distinct states found (1,380,325 ds/min), 5,559,918 states left on queue.
-Progress(19) at 2026-12-12 20:59:03: 139,141,259 states generated (11,786,694 s/min), 18,039,963 distinct states found (1,391,739 ds/min), 6,015,097 states left on queue.
-Progress(19) at 2026-12-12 21:00:03: 152,959,935 states generated (13,818,676 s/min), 19,481,162 distinct states found (1,441,199 ds/min), 6,363,672 states left on queue.
-Progress(20) at 2026-12-12 21:01:03: 166,526,354 states generated (13,566,419 s/min), 21,013,651 distinct states found (1,532,489 ds/min), 6,703,420 states left on queue.
-Progress(20) at 2026-12-12 21:02:03: 179,606,924 states generated (13,080,570 s/min), 22,719,947 distinct states found (1,706,296 ds/min), 7,073,786 states left on queue.
-Progress(20) at 2026-12-12 21:03:03: 193,266,099 states generated (13,659,175 s/min), 24,317,088 distinct states found (1,597,141 ds/min), 7,454,855 states left on queue.
-Progress(20) at 2026-12-12 21:04:03: 207,221,904 states generated (13,955,805 s/min), 25,849,186 distinct states found (1,532,098 ds/min), 7,881,042 states left on queue.
-Progress(20) at 2026-12-12 21:05:03: 221,669,171 states generated (14,447,267 s/min), 27,267,773 distinct states found (1,418,587 ds/min), 8,192,188 states left on queue.
-Progress(20) at 2026-12-12 21:06:03: 235,401,456 states generated (13,732,285 s/min), 28,754,209 distinct states found (1,486,436 ds/min), 8,458,608 states left on queue.
+Finished computing initial states: 1 distinct state generated at 2026-12-14 20:28:23.
+Progress(12) at 2026-12-14 20:28:26: 570,754 states generated (570,754 s/min), 136,869 distinct states found (136,869 ds/min), 85,068 states left on queue.
+Progress(17) at 2026-12-14 20:29:26: 24,626,569 states generated (24,055,815 s/min), 3,877,191 distinct states found (3,740,322 ds/min), 1,714,274 states left on queue.
+Progress(18) at 2026-12-14 20:30:26: 50,260,834 states generated (25,634,265 s/min), 7,454,723 distinct states found (3,577,532 ds/min), 3,035,663 states left on queue.
+Progress(19) at 2026-12-14 20:31:26: 76,908,136 states generated (26,647,302 s/min), 10,743,108 distinct states found (3,288,385 ds/min), 3,988,258 states left on queue.
+Progress(19) at 2026-12-14 20:32:26: 103,794,109 states generated (26,885,973 s/min), 14,320,798 distinct states found (3,577,690 ds/min), 5,162,076 states left on queue.
+Progress(20) at 2026-12-14 20:33:26: 129,263,610 states generated (25,469,501 s/min), 17,351,448 distinct states found (3,030,650 ds/min), 5,965,679 states left on queue.
+Progress(20) at 2026-12-14 20:34:26: 155,054,435 states generated (25,790,825 s/min), 20,564,819 distinct states found (3,213,371 ds/min), 6,882,332 states left on queue.
+Progress(21) at 2026-12-14 20:35:26: 180,910,223 states generated (25,855,788 s/min), 23,379,378 distinct states found (2,814,559 ds/min), 7,412,434 states left on queue.
+Progress(21) at 2026-12-14 20:36:26: 206,690,346 states generated (25,780,123 s/min), 26,526,742 distinct states found (3,147,364 ds/min), 8,379,371 states left on queue.
+Progress(21) at 2026-12-14 20:37:26: 232,250,231 states generated (25,559,885 s/min), 29,556,085 distinct states found (3,029,343 ds/min), 9,045,116 states left on queue.
+Progress(21) at 2026-12-14 20:38:26: 257,995,465 states generated (25,745,234 s/min), 32,376,488 distinct states found (2,820,403 ds/min), 9,509,651 states left on queue.
 Error: Invariant FreshRead is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -77,7 +67,7 @@ State 1: <Initial predicate>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 2: <Ctl line 306, col 6 to line 306, col 15 of module LookAsideDynamic>
+State 2: <Ctl line 320, col 6 to line 320, col 15 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 2
 /\ ctlRestarts = 0
@@ -110,7 +100,71 @@ State 2: <Ctl line 306, col 6 to line 306, col 15 of module LookAsideDynamic>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 3: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
+State 3: <Deliver(p1) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {[role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0]})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 1
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 4: <Lose(p2) line 132, col 3 to line 135, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 1
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 5: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 2
 /\ ctlRestarts = 0
@@ -124,8 +178,7 @@ State 3: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ wtodo = (w1 :> {})
 /\ rpc = (r1 :> "idle")
 /\ rsrv = (r1 :> "home")
-/\ inflight = ( p1 :> {[role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1]} @@
-  p2 :> {[role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1]} )
+/\ inflight = (p1 :> {} @@ p2 :> {})
 /\ rval = (r1 :> 0)
 /\ quietLeft = 0
 /\ sent = FALSE
@@ -134,7 +187,7 @@ State 3: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ role = "joining"
 /\ rstart = (r1 :> 0)
 /\ rcas = (r1 :> 0)
-/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+/\ plan = ( p1 :> [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1] @@
   p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
 /\ changes = 1
 /\ planAge = (p1 :> 1 @@ p2 :> 1)
@@ -143,7 +196,7 @@ State 3: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 4: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
+State 6: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 2
 /\ ctlRestarts = 0
@@ -166,7 +219,7 @@ State 4: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ role = "joining"
 /\ rstart = (r1 :> 0)
 /\ rcas = (r1 :> 0)
-/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+/\ plan = ( p1 :> [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 2] @@
   p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] )
 /\ changes = 1
 /\ planAge = (p1 :> 2 @@ p2 :> 2)
@@ -175,7 +228,7 @@ State 4: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 5: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
+State 7: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 2
 /\ ctlRestarts = 0
@@ -198,7 +251,7 @@ State 5: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ role = "joining"
 /\ rstart = (r1 :> 0)
 /\ rcas = (r1 :> 0)
-/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+/\ plan = ( p1 :> [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] @@
   p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] )
 /\ changes = 1
 /\ planAge = (p1 :> 2 @@ p2 :> 2)
@@ -207,7 +260,7 @@ State 5: <Tick line 283, col 3 to line 296, col 39 of module LookAsideDynamic>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 6: <Ctl line 306, col 20 to line 306, col 27 of module LookAsideDynamic>
+State 8: <Ctl line 320, col 20 to line 320, col 27 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 3
 /\ ctlRestarts = 0
@@ -231,7 +284,7 @@ State 6: <Ctl line 306, col 20 to line 306, col 27 of module LookAsideDynamic>
 /\ role = "in"
 /\ rstart = (r1 :> 0)
 /\ rcas = (r1 :> 0)
-/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+/\ plan = ( p1 :> [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] @@
   p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] )
 /\ changes = 2
 /\ planAge = (p1 :> 2 @@ p2 :> 2)
@@ -240,7 +293,7 @@ State 6: <Ctl line 306, col 20 to line 306, col 27 of module LookAsideDynamic>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 7: <Deliver(p1) line 110, col 3 to line 117, col 41 of module LookAsideDynamic>
+State 9: <Deliver(p1) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 3
 /\ ctlRestarts = 0
@@ -272,7 +325,7 @@ State 7: <Deliver(p1) line 110, col 3 to line 117, col 41 of module LookAsideDyn
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 8: <Ctl line 306, col 77 to line 306, col 89 of module LookAsideDynamic>
+State 10: <Ctl line 320, col 77 to line 320, col 89 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -307,7 +360,7 @@ State 8: <Ctl line 306, col 77 to line 306, col 89 of module LookAsideDynamic>
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 9: <Deliver(p2) line 110, col 3 to line 117, col 41 of module LookAsideDynamic>
+State 11: <Deliver(p2) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -340,7 +393,7 @@ State 9: <Deliver(p2) line 110, col 3 to line 117, col 41 of module LookAsideDyn
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 10: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDynamic>
+State 12: <RStart(r1) line 188, col 3 to line 194, col 48 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -373,7 +426,7 @@ State 10: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDyn
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
 
-State 11: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynamic>
+State 13: <RGet(r1) line 197, col 3 to line 214, col 58 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -404,9 +457,9 @@ State 11: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynam
 /\ wpc = (w1 :> "idle")
 /\ wcount = (w1 :> 0)
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
-  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 2] ]
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 1] ]
 
-State 12: <RDb(r1) line 204, col 3 to line 208, col 64 of module LookAsideDynamic>
+State 14: <RDb(r1) line 217, col 3 to line 221, col 64 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -437,9 +490,9 @@ State 12: <RDb(r1) line 204, col 3 to line 208, col 64 of module LookAsideDynami
 /\ wpc = (w1 :> "idle")
 /\ wcount = (w1 :> 0)
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
-  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 2] ]
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 1] ]
 
-State 13: <RFill(r1) line 211, col 3 to line 219, col 70 of module LookAsideDynamic>
+State 15: <RFill(r1) line 224, col 3 to line 232, col 70 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -472,7 +525,7 @@ State 13: <RFill(r1) line 211, col 3 to line 219, col 70 of module LookAsideDyna
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-State 14: <RNext(r1) line 222, col 3 to line 225, col 70 of module LookAsideDynamic>
+State 16: <RNext(r1) line 235, col 3 to line 238, col 70 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -505,7 +558,7 @@ State 14: <RNext(r1) line 222, col 3 to line 225, col 70 of module LookAsideDyna
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-State 15: <WCommit(w1) line 230, col 3 to line 236, col 97 of module LookAsideDynamic>
+State 17: <WCommit(w1) line 243, col 3 to line 249, col 97 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -538,7 +591,7 @@ State 15: <WCommit(w1) line 230, col 3 to line 236, col 97 of module LookAsideDy
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-State 16: <WCopy(w1) line 241, col 3 to line 253, col 20 of module LookAsideDynamic>
+State 18: <WCopy(w1) line 254, col 3 to line 266, col 20 of module LookAsideDynamic>
 /\ ackVer = 0
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -571,7 +624,7 @@ State 16: <WCopy(w1) line 241, col 3 to line 253, col 20 of module LookAsideDyna
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-State 17: <WAck(w1) line 266, col 3 to line 270, col 20 of module LookAsideDynamic>
+State 19: <WAck(w1) line 279, col 3 to line 283, col 20 of module LookAsideDynamic>
 /\ ackVer = 1
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -604,7 +657,7 @@ State 17: <WAck(w1) line 266, col 3 to line 270, col 20 of module LookAsideDynam
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-State 18: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDynamic>
+State 20: <RStart(r1) line 188, col 3 to line 194, col 48 of module LookAsideDynamic>
 /\ ackVer = 1
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -637,7 +690,7 @@ State 18: <RStart(r1) line 176, col 3 to line 182, col 48 of module LookAsideDyn
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-State 19: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynamic>
+State 21: <RGet(r1) line 197, col 3 to line 214, col 58 of module LookAsideDynamic>
 /\ ackVer = 1
 /\ epoch = 4
 /\ ctlRestarts = 1
@@ -670,7 +723,7 @@ State 19: <RGet(r1) line 185, col 3 to line 201, col 58 of module LookAsideDynam
 /\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
   rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
 
-240925333 states generated, 29373296 distinct states found, 8583856 states left on queue.
-The depth of the complete state graph search is 20.
-Finished in 20min 28s at (2026-12-12 21:06:27)
-Trace exploration spec path: ./LookAsideDynamic_TTrace_1797126359.tla
+267080025 states generated, 33207600 distinct states found, 9589574 states left on queue.
+The depth of the complete state graph search is 22.
+Finished in 10min 25s at (2026-12-14 20:38:47)
+Trace exploration spec path: ./LookAsideDynamic_TTrace_1797298102.tla
