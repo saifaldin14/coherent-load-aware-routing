@@ -41,6 +41,15 @@ if [ "${SYNC:-0}" = 1 ]; then
     ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v3/$f 2>/dev/null'" > "results/paper_v3/$f" || true
     [ -s "results/paper_v3/$f" ] || rm -f "results/paper_v3/$f"
   done
+  mkdir -p results/paper_wait
+  for f in stale_summary stale_extra stale_overhead stale_seconds mc_summary mc_extra mc_overhead mc_seconds; do
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_wait/$f.csv 2>/dev/null'" > "results/paper_wait/$f.csv" || true
+    [ -s "results/paper_wait/$f.csv" ] || rm -f "results/paper_wait/$f.csv"
+  done
+  for f in stale_manifest.jsonl mc_manifest.jsonl; do
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_wait/$f 2>/dev/null'" > "results/paper_wait/$f" || true
+    [ -s "results/paper_wait/$f" ] || rm -f "results/paper_wait/$f"
+  done
 fi
 python3 scripts/merge_results.py
 RES=results/paper_final

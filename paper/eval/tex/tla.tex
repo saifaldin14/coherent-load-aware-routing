@@ -12,7 +12,8 @@
 \quad Plan changes, deletes & pass (48{,}150{,}954 states) \\
 \quad Plan changes, in-place updates & pass (307{,}991{,}975 states) \\
 \quad Failed operations, proxy and controller restarts & pass (1{,}064{,}865{,}079 states) \\
-\quad Faulty variants (Table A1) & 6 of 9 violated, 1 not, 2 pending \\}
+\quad Replica retires and rejoins & pass (106{,}061{,}383 states) \\
+\quad Faulty variants (Table A1) & 7 of 10 violated, 1 not, 2 pending \\}
 \newcommand{\tlarowsfull}{%
 \multicolumn{2}{@{}l}{\emph{Fixed replica sets (\texttt{LookAside.tla})}} \\
 \quad Delete, one copy & pass (993{,}212 states) \\
@@ -26,6 +27,7 @@
 \quad Plan changes, deletes & pass (48{,}150{,}954 states) \\
 \quad Plan changes, in-place updates & pass (307{,}991{,}975 states) \\
 \quad Failed operations, proxy and controller restarts & pass (1{,}064{,}865{,}079 states) \\
+\quad Replica retires and rejoins & pass (106{,}061{,}383 states) \\
 \quad New replica readable at once & violated (16 states) \\
 \quad Join grace without the strict margin & violated (19 states) \\
 \quad Retired replica dropped at once & violated (20 states) \\
@@ -34,4 +36,5 @@
 \quad Plans arrive after the delay bound & pending \\
 \quad Restarted proxy writes only the home & violated (18 states) \\
 \quad Restarted controller without quiet period & violated (21 states) \\
-\quad Acknowledge after a failed operation & violated (11 states) \\}
+\quad Acknowledge after a failed operation & violated (11 states) \\
+\quad Fill lease taken long after routing & violated (33 states) \\}

@@ -51,6 +51,20 @@ type spec struct {
 }
 
 func parseSpec(name string) spec {
+	// "+wait": a reader that finds another reader's fill lease waits 2 ms and
+	// retries, up to 10 times (20 ms, the cache timeout), as with Facebook's
+	// leases, instead of reading the database at once.
+	if base, ok := strings.CutSuffix(name, "+wait"); ok {
+		s := parseSpec(base)
+		s.name = name
+		for i, o := range s.opts {
+			if strings.HasPrefix(o, "zretries=") || strings.HasPrefix(o, "zwait=") {
+				s.opts[i] = ""
+			}
+		}
+		s.opts = append(s.opts, "zretries=10", "zwait=2ms")
+		return s
+	}
 	s := spec{name: name, scheme: name, ctlMode: "off", opts: []string{"shed=0"}}
 	switch {
 	case name == "sel":
@@ -116,6 +130,9 @@ func parseSpec(name string) spec {
 	}
 	if !strings.Contains(on, "adm=") {
 		s.opts = append(s.opts, "adm=0")
+	}
+	if !strings.Contains(on, "zretries=") {
+		s.opts = append(s.opts, "zretries=0")
 	}
 	return s
 }
@@ -786,7 +803,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 		} else {
 			opts = append(opts, "gutter=none")
 		}
-		adminCall(pa, "OPT "+strings.Join(opts, " "))
+		adminCall(pa, "OPT "+strings.Join(strings.Fields(strings.Join(opts, " ")), " "))
 	}
 	adminCall(e.backend, "VERSIONING "+e.dbVersions)
 	if e.backendMode != "pg" {

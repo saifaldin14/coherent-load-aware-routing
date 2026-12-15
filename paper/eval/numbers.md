@@ -239,6 +239,14 @@
 | `\numloadVsUSLo` | 2 | min % CoLA DB requests below CH with updates and shedding, load sweep |
 | `\numloadVsUSHi` | 11 | max % CoLA DB requests below CH with updates and shedding, load sweep |
 | `\numrepsUpd` | 10 | runs of CH with in-place updates, core |
+| `\numcolaVsUSMaxCI` | 4 | 95% half-width of the largest CoLA gain over CH + updates + shedding |
+| `\numcolaVsUSMaxWhere` | 1% writes | configuration of the largest CoLA gain over CH + updates + shedding |
+| `\numusShareOfCola` | 98% | share of CoLA's DB-read reduction from CH achieved by CH + updates + shedding, core |
+| `\numpnnColaVsUSPct` | 51% | relative p99 increase of CoLA over CH + updates + shedding, core |
+| `\numcpuProxyUS` | 3.8 | proxy CPU cores, core, memento+upd+shed |
+| `\numrssProxyUS` | 436 | proxy memory MB, core, memento+upd+shed |
+| `\numnetProxyUS` | 12.9 | proxy network MB/s, core, memento+upd+shed |
+| `\numopsReqUS` | 1.11 | cache ops per request, core, memento+upd+shed |
 | `\nummccRuns` | 225 | runs on real memcached (cluster) |
 | `\nummccLow` | 0 | real-memcached runs below 95% of offered load |
 | `\nummccWriteErrors` | 0 | failed writes, real memcached (cluster) |

@@ -90,3 +90,7 @@
 | `\numcmpNsRing` | 182 | lookup ns at N=1e4, ring-v100 |
 | `\numcmpMaglevBuild` | 83 | Maglev rebuild ms at N=1e4 |
 | `\numcmpNsSmallMax` | 276 | slowest lookup ns at N<=100 (any scheme; HRW at N=100) |
+| `\numcmpRetried` | 78 | steady-state and churn runs that took more than one attempt |
+| `\numcmpRetriedRuns` | 550 | steady-state and churn runs |
+| `\numcmpRetryLo` | 6 | fewest retried runs of one scheme |
+| `\numcmpRetryHi` | 10 | most retried runs of one scheme |

@@ -124,7 +124,7 @@ def table(d, title, md, texname):
         fh.write("\\bottomrule\n\\end{tabular}\n")
 
 
-OWNED = ("core", "csize", "proxies1", "proxies8", "writes1", "writes5", "writes20", "trace_c34", "trace_c7",
+OWNED = ("fresh_by_scheme", "core", "csize", "proxies1", "proxies8", "writes1", "writes5", "writes20", "trace_c34", "trace_c7",
          "skew12", "load24", "load_sweep", "model", "model_primary", "model_deployed",
          "mc_writes1", "mc_writes5", "mc_writes10", "mc_writes20", "mc_skew12")
 
@@ -266,6 +266,29 @@ def main():
             pc = round((1 - rd) * 100)
             table(m[(m.alpha == 0.99) & (m.read == rd)], f"Real memcached, {pc}% writes", md, f"mc_writes{pc}.tex")
         table(m[m.alpha == 1.2], "Real memcached, α = 1.2, 10% writes", md, "mc_skew12.tex")
+
+    # Freshness evidence per scheme: runs, checked reads, stale reads, unchecked
+    # or malformed reads, and writes reported as failed, for both tiers.
+    lines = []
+    for tier, src in (("emulated", os.path.join(RES, "stale_summary.csv")), ("memcached", mcp)):
+        if not os.path.exists(src):
+            continue
+        t = pd.read_csv(src)
+        if tier == "emulated" and os.path.exists(os.path.join(RES, "main_summary.csv")):
+            t = pd.concat([t, pd.read_csv(os.path.join(RES, "main_summary.csv"))], ignore_index=True)
+        g = t.groupby("spec").agg(runs=("rep", "size"), checked=("checked", "sum"), stale=("stale", "sum"),
+                                  unchecked=("unchecked", "sum"), malformed=("malformed", "sum"), werr=("write_errors", "sum"))
+        first = True
+        for sp, r in g.sort_values("checked", ascending=False).iterrows():
+            lines.append(" & ".join([tier if first else "", sp.replace("+", "{+}"), f"{int(r.runs)}", f"{r.checked / 1e6:.1f}",
+                                     f"{int(r.stale):,}", f"{int(r.unchecked + r.malformed)}", f"{int(r.werr)}"]) + " \\\\")
+            first = False
+        lines.append("\\midrule")
+    if lines:
+        lines[-1] = "\\bottomrule"
+        with open(os.path.join(TEX, "fresh_by_scheme.tex"), "w") as fh:
+            fh.write("\\begin{tabular}{llrrrrr}\n\\toprule\nTier & Scheme & Runs & Checked ($10^6$) & Stale & Unchecked & Failed writes \\\\\n\\midrule\n")
+            fh.write("\n".join(lines) + "\n\\end{tabular}\n")
 
     with open(os.path.join(OUT, "eval", "coh_tables.md"), "w") as fh:
         fh.write("\n".join(md) + "\n")
