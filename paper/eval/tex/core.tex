@@ -2,9 +2,9 @@
 \toprule
 Routing & Invalidation & Stale/$10^6$ & Hit & DB reads/s & p99 (ms) & Max $\rho$ & Inv./write \\
 \midrule
-CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.782 $\pm$ 0.013 & 3,890 $\pm$ 223 & 28.7 $\pm$ 2.5 & 0.87 $\pm$ 0.01 & 1.20 $\pm$ 0.08 \\
- & update, no shedding & 0 $\pm$ 0 & 0.766 $\pm$ 0.008 & 4,163 $\pm$ 137 & 33.8 $\pm$ 0.9 & 0.99 $\pm$ 0.02 & 1.45 $\pm$ 0.09 \\
- & delete, no shedding & 0 $\pm$ 0 & 0.687 $\pm$ 0.009 & 5,579 $\pm$ 164 & 19.3 $\pm$ 1.7 & 0.95 $\pm$ 0.03 & 1.79 $\pm$ 0.32 \\
+CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.781 $\pm$ 0.010 & 3,894 $\pm$ 182 & 28.4 $\pm$ 2.4 & 0.87 $\pm$ 0.01 & 1.28 $\pm$ 0.06 \\
+ & update, no shedding & 0 $\pm$ 0 & 0.765 $\pm$ 0.008 & 4,192 $\pm$ 147 & 34.0 $\pm$ 0.7 & 0.98 $\pm$ 0.02 & 1.40 $\pm$ 0.09 \\
+ & delete, no shedding & 0 $\pm$ 0 & 0.691 $\pm$ 0.005 & 5,501 $\pm$ 85 & 19.5 $\pm$ 1.1 & 0.94 $\pm$ 0.01 & 1.76 $\pm$ 0.36 \\
 CH-BL & primary-only & 66,190 $\pm$ 10,982 & 0.710 $\pm$ 0.003 & 5,162 $\pm$ 50 & 16.0 $\pm$ 0.8 & 0.95 $\pm$ 0.01 & 1.00 $\pm$ 0.00 \\
  & local tracking & 1,903 $\pm$ 270 & 0.665 $\pm$ 0.006 & 5,971 $\pm$ 106 & 19.8 $\pm$ 0.7 & 0.99 $\pm$ 0.01 & 1.62 $\pm$ 0.04 \\
  & whole candidate set & 0 $\pm$ 0 & 0.630 $\pm$ 0.009 & 6,598 $\pm$ 162 & 21.8 $\pm$ 0.1 & 1.08 $\pm$ 0.01 & 3.00 $\pm$ 0.00 \\
@@ -16,6 +16,7 @@ PKG & primary-only & 280,396 $\pm$ 7,645 & 0.693 $\pm$ 0.003 & 5,458 $\pm$ 54 & 
  & whole candidate set & 0 $\pm$ 0 & 0.601 $\pm$ 0.002 & 7,111 $\pm$ 26 & 14.6 $\pm$ 0.7 & 0.87 $\pm$ 0.00 & 2.00 $\pm$ 0.00 \\
 CH (no load balancing) & -- & 0 $\pm$ 0 & 0.661 $\pm$ 0.010 & 6,036 $\pm$ 177 & 21.7 $\pm$ 0.1 & 1.31 $\pm$ 0.08 & 1.00 $\pm$ 0.00 \\
  & shedding & 0 $\pm$ 0 & 0.668 $\pm$ 0.008 & 5,912 $\pm$ 136 & 16.6 $\pm$ 1.2 & 0.87 $\pm$ 0.00 & 1.00 $\pm$ 0.00 \\
- & in-place updates & 0 $\pm$ 0 & 0.728 $\pm$ 0.025 & 4,836 $\pm$ 441 & 28.7 $\pm$ 7.1 & 1.40 $\pm$ 0.19 & 0.61 $\pm$ 0.02 \\
+ & in-place updates & 0 $\pm$ 0 & 0.729 $\pm$ 0.016 & 4,825 $\pm$ 278 & 29.1 $\pm$ 4.1 & 1.38 $\pm$ 0.09 & 0.61 $\pm$ 0.02 \\
+ & in-place updates + shedding & 0 $\pm$ 0 & 0.778 $\pm$ 0.012 & 3,945 $\pm$ 208 & 18.8 $\pm$ 0.7 & 0.87 $\pm$ 0.01 & 0.52 $\pm$ 0.00 \\
 \bottomrule
 \end{tabular}

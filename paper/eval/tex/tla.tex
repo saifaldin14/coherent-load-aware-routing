@@ -9,10 +9,10 @@
 \quad Acknowledge before invalidating & violated (9 states) \\
 \quad Update over a lease placeholder & violated (16 states) \\
 \multicolumn{2}{@{}l}{\emph{Plan changes and failures (\texttt{LookAsideDynamic.tla})}} \\
-\quad Plan changes, deletes & pass (56{,}755{,}722 states) \\
-\quad Plan changes, in-place updates & pass (379{,}229{,}326 states) \\
-\quad Failed operations, proxy and controller restarts & pass (1{,}060{,}655{,}517 states) \\
-\quad Faulty variants (Table A1) & 8 of 9 violated, 1 not \\}
+\quad Plan changes, deletes & pass (48{,}150{,}954 states) \\
+\quad Plan changes, in-place updates & pass (307{,}991{,}975 states) \\
+\quad Failed operations, proxy and controller restarts & pass (1{,}064{,}865{,}079 states) \\
+\quad Faulty variants (Table A1) & 6 of 9 violated, 1 not, 2 pending \\}
 \newcommand{\tlarowsfull}{%
 \multicolumn{2}{@{}l}{\emph{Fixed replica sets (\texttt{LookAside.tla})}} \\
 \quad Delete, one copy & pass (993{,}212 states) \\
@@ -23,15 +23,15 @@
 \quad Acknowledge before invalidating & violated (9 states) \\
 \quad Update over a lease placeholder & violated (16 states) \\
 \multicolumn{2}{@{}l}{\emph{Plan changes and failures (\texttt{LookAsideDynamic.tla})}} \\
-\quad Plan changes, deletes & pass (56{,}755{,}722 states) \\
-\quad Plan changes, in-place updates & pass (379{,}229{,}326 states) \\
-\quad Failed operations, proxy and controller restarts & pass (1{,}060{,}655{,}517 states) \\
-\quad New replica readable at once & violated (15 states) \\
+\quad Plan changes, deletes & pass (48{,}150{,}954 states) \\
+\quad Plan changes, in-place updates & pass (307{,}991{,}975 states) \\
+\quad Failed operations, proxy and controller restarts & pass (1{,}064{,}865{,}079 states) \\
+\quad New replica readable at once & violated (16 states) \\
 \quad Join grace without the strict margin & violated (19 states) \\
 \quad Retired replica dropped at once & violated (20 states) \\
-\quad In-place update without the replica TTL & violated (32 states) \\
-\quad Proxies install older plans & not violated (64{,}380{,}634 states) \\
-\quad Plans arrive after the delay bound & violated (20 states) \\
+\quad In-place update without the replica TTL & pending \\
+\quad Proxies install older plans & not violated (52{,}756{,}902 states) \\
+\quad Plans arrive after the delay bound & pending \\
 \quad Restarted proxy writes only the home & violated (18 states) \\
-\quad Restarted controller without quiet period & violated (19 states) \\
+\quad Restarted controller without quiet period & violated (21 states) \\
 \quad Acknowledge after a failed operation & violated (11 states) \\}

@@ -394,6 +394,46 @@ for frame, tag in ((sat, "Sat"), (z24, "Load")):
     put(f"colaVsUpd{tag}", pv, "{:.0f}", f"% CoLA DB reads below CH with in-place updates, {tag}")
     put(f"colaVsUpd{tag}CI", ph, "{:.0f}", f"95% half-width, {tag}")
 
+# CoLA against CH with in-place updates and shedding (no replication): what
+# replication adds on top of the two simple parts.
+us_g, us_lo_cfg = [], []
+for (rate, rd), g in zz.groupby(["rate", "read"]):
+    if {"cola", "memento+upd+shed"} <= set(g.spec):
+        us_g.append(paired(g, "cola", "memento+upd+shed")[0])
+v = [x for x in us_g if not np.isnan(x)]
+put("colaVsUSLo", min(v) if v else np.nan, "{:.0f}", "min % CoLA below CH with updates and shedding, alpha 0.99 configurations")
+put("colaVsUSHi", max(v) if v else np.nan, "{:.0f}", "max % CoLA below CH with updates and shedding, alpha 0.99 configurations")
+pv, ph = paired(core, "cola", "memento+upd+shed")
+put("colaVsUS", pv, "{:.0f}", "% CoLA below CH with updates and shedding, core (paired mean)")
+put("colaVsUSCI", ph, "{:.0f}", "95% half-width, CoLA vs CH with updates and shedding, core")
+pv, ph = paired(sat, "cola", "memento+upd+shed")
+put("colaVsUSSat", pv, "{:.0f}", "% CoLA below CH with updates and shedding, alpha 1.2")
+put("colaVsUSSatCI", ph, "{:.0f}", "95% half-width, alpha 1.2")
+pv, ph = paired(core, "memento+upd+shed", "memento+upd")
+put("usVsUpd", pv, "{:.0f}", "% CH with updates and shedding below CH with updates, core")
+put("usVsUpdCI", ph, "{:.0f}", "95% half-width")
+for sp, nm in (("memento+upd+shed", "US"),):
+    put(f"db{nm}", mean(core, sp, "db_reads"), "{:,.0f}", f"DB reads/s, core, {sp}")
+    put(f"pnn{nm}", mean(core, sp, "p99_ms"), "{:.0f}", f"p99 ms, core, {sp}")
+    put(f"to{nm}", 100 * mean(core, sp, "timeout_share"), "{:.1f}\\%", f"timeouts, core, {sp}")
+    put(f"toSat{nm}", 100 * mean(sat, sp, "timeout_share"), "{:.1f}\\%", f"timeouts, alpha 1.2, {sp}")
+    put(f"pnnSat{nm}", mean(sat, sp, "p99_ms"), "{:.0f}", f"p99 ms, alpha 1.2, {sp}")
+gaps = []
+for (rate, rd), g in zz.groupby(["rate", "read"]):
+    if {"cola", "memento+upd+shed"} <= set(g.spec):
+        gaps.append(mean(g, "cola", "p99_ms") - mean(g, "memento+upd+shed", "p99_ms"))
+put("pnnGapUSLo", min(gaps) if gaps else np.nan, "{:.0f}", "min p99 ms CoLA above CH with updates and shedding")
+put("pnnGapUSHi", max(gaps) if gaps else np.nan, "{:.0f}", "max p99 ms CoLA above CH with updates and shedding")
+mm = os.path.join(RES, "main_summary.csv")
+if os.path.exists(mm):
+    m3 = pd.read_csv(mm)
+    m3 = m3[(m3.alpha == 0.99) & (m3.read == 0.94)]
+    lv = [paired(g, "cola", "memento+upd+shed", "db_rate")[0] for _, g in m3.groupby("rate")]
+    lv = [x for x in lv if not np.isnan(x)]
+    put("loadVsUSLo", min(lv) if lv else np.nan, "{:.0f}", "min % CoLA DB requests below CH with updates and shedding, load sweep")
+    put("loadVsUSHi", max(lv) if lv else np.nan, "{:.0f}", "max % CoLA DB requests below CH with updates and shedding, load sweep")
+put("repsUpd", int(core[core.spec == "memento+upd"].rep.nunique()), "{:d}", "runs of CH with in-place updates, core")
+
 # Real memcached on the cluster (results/paper_mc): costs without server overload.
 mcd = RES if os.path.exists(os.path.join(RES, "mc_summary.csv")) else os.path.join(os.path.dirname(os.path.abspath(RES)), "paper_mc")
 if os.path.exists(os.path.join(mcd, "mc_summary.csv")):
@@ -436,6 +476,9 @@ if os.path.exists(os.path.join(mcd, "mc_summary.csv")):
     put("mccGiveupCH", mean(g, "memento", "lease_giveup_per_s"), "{:,.0f}", "real memcached: lease give-ups/s, CH, 10% writes")
     put("mccGiveupUpd", mean(g, "memento+upd", "lease_giveup_per_s"), "{:,.1f}", "real memcached: lease give-ups/s, CH with updates, 10% writes")
     put("mccPnnShed", mean(g, "memento+shed", "p99_ms"), "{:.1f}", "real memcached: p99 ms, CH with shedding, 10% writes")
+    pus = [mean(gg, "memento+upd+shed", "p99_ms") for _, gg in m.groupby(["alpha", "read"])]
+    put("mccPnnUSLo", min(pus), "{:.1f}", "real memcached: min p99 ms, CH with updates and shedding")
+    put("mccPnnUSHi", max(pus), "{:.1f}", "real memcached: max p99 ms, CH with updates and shedding")
     put("mccPnnCHten", mean(g, "memento", "p99_ms"), "{:.1f}", "real memcached: p99 ms, CH, 10% writes")
     cal = os.path.join(mcd, "mccal_cluster.json")
     if os.path.exists(cal):

@@ -2,13 +2,14 @@
 \toprule
 Routing & Invalidation & Stale/$10^6$ & Hit & DB reads/s & p99 (ms) & Max $\rho$ & Inv./write \\
 \midrule
-CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,366 $\pm$ 23 & 8.9 $\pm$ 0.4 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.01 \\
- & update, no shedding & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,364 $\pm$ 23 & 6.6 $\pm$ 0.0 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.00 \\
+CoLA (hot set) & update + shedding & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,366 $\pm$ 23 & 8.2 $\pm$ 0.6 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.01 \\
+ & update, no shedding & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,364 $\pm$ 24 & 6.6 $\pm$ 0.0 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.01 \\
 CH-BL & primary-only & 71,522 $\pm$ 18,396 & 0.814 $\pm$ 0.002 & 3,499 $\pm$ 38 & 6.5 $\pm$ 0.0 & 0.02 $\pm$ 0.00 & 1.00 $\pm$ 0.00 \\
  & local tracking & 1,807 $\pm$ 283 & 0.791 $\pm$ 0.003 & 3,936 $\pm$ 60 & 6.5 $\pm$ 0.0 & 0.02 $\pm$ 0.00 & 1.62 $\pm$ 0.10 \\
  & whole candidate set & 0 $\pm$ 0 & 0.790 $\pm$ 0.003 & 3,946 $\pm$ 53 & 6.5 $\pm$ 0.0 & 0.02 $\pm$ 0.00 & 3.00 $\pm$ 0.00 \\
 CH (no load balancing) & -- & 0 $\pm$ 0 & 0.815 $\pm$ 0.001 & 3,483 $\pm$ 27 & 6.5 $\pm$ 0.0 & 0.03 $\pm$ 0.00 & 1.00 $\pm$ 0.00 \\
  & shedding & 0 $\pm$ 0 & 0.814 $\pm$ 0.001 & 3,493 $\pm$ 26 & 9.4 $\pm$ 1.1 & 0.03 $\pm$ 0.00 & 1.00 $\pm$ 0.00 \\
- & in-place updates & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,364 $\pm$ 20 & 6.6 $\pm$ 0.0 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.00 \\
+ & in-place updates & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,367 $\pm$ 26 & 6.6 $\pm$ 0.0 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.01 \\
+ & in-place updates + shedding & 0 $\pm$ 0 & 0.874 $\pm$ 0.001 & 2,365 $\pm$ 22 & 8.6 $\pm$ 0.8 & 0.03 $\pm$ 0.00 & 0.52 $\pm$ 0.01 \\
 \bottomrule
 \end{tabular}

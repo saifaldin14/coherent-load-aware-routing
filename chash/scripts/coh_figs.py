@@ -193,16 +193,17 @@ def fig_saturation():
               ("24k req/s", z[(z.alpha == 0.99) & (z.rate == 24000)])]
     if any(not len(g) for _, g in groups):
         return False
-    bars = [("CH", "memento", BASE), ("CH + in-place updates", "memento+upd", "#5a5a5a"),
+    bars = [("CH", "memento", BASE), ("CH + updates", "memento+upd", "#5a5a5a"),
+            ("CH + updates + shedding", "memento+upd+shed", "#2f4f6f"),
             ("CoLA, no shedding", "pegasus+upd", LIGHT), ("CoLA", "cola", COLA)]
     fig, ax = plt.subplots(figsize=(3.3, 2.3))
-    w = 0.2
+    w = 0.16
     for i, (name, sp, c) in enumerate(bars):
-        xs = np.arange(len(groups)) + (i - 1.5) * w
+        xs = np.arange(len(groups)) + (i - 2) * w
         vals = [100 * mean(g, sp, "timeout_share") for _, g in groups]
         ax.bar(xs, vals, w * 0.92, color=c, label=name)
         for x, v in zip(xs, vals):
-            ax.text(x, v + 0.6, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", ha="center", fontsize=6.8, color="#333")
+            ax.text(x, v + 0.6, f"{v:.0f}%" if v >= 1 else f"{v:.1f}%", ha="center", fontsize=6.0, color="#333")
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels([g[0] for g in groups])
     ax.set_title("Timeouts (%)")

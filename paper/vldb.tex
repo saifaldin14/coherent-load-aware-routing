@@ -45,16 +45,16 @@ mappings in a live cache, the busiest server receives \numcmpReqLo--\numcmpReqHi
 load. Load-aware routers, such as the bounded-load hashing in Envoy and HAProxy, let several servers
 hold a hot key. In front of a mutable database they return stale data when the application
 invalidates through the same router, because a read fills a copy that the next write never reaches;
-in our reimplementation this happens on \numstaleCHBL{} of reads, on emulated servers and on real
-memcached. Invalidating every server a key may occupy restores coherence but costs more database
-reads than not balancing. \cola{} has two parts. It updates written hot keys in place instead of
-deleting them, which cut database reads by \nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real
-memcached. When servers overload, it also spreads a small hot set that all proxies agree on, sheds
-cold-key reads, and stages replica-set changes so that every write maintains every readable copy.
-On an overloaded tier this reads a further \numcolaVsUpdLo--\numcolaVsUpdHi\% less from the database
-and cuts cache timeouts from \numtoUpdLo--\numtoUpdHi\% to \numtoColaLo--\numtoColaHi\% of reads;
-without overload it only adds latency. TLA+ models, a checker that runs the proxy's code, and
-\numcheckedCola{} million checked reads of \cola{} found no stale read.
+in our reimplementation this happens on \numstaleCHBL{} of reads on emulated servers and
+\nummccStaleCHBL{} on real memcached. Invalidating every server a key may occupy restores coherence
+but costs more database reads than not balancing. Two simple changes do better. Updating written hot
+keys in place, under a version guard, instead of deleting them cuts database reads by
+\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real memcached, and shedding cold-key reads under
+overload keeps servers below capacity. We also give \cola{}, a protocol that keeps load-aware
+replication coherent for independent proxies while replica sets change, model-checked in TLA+. On
+an overloaded tier, replication adds up to \numcolaVsUSHi\% fewer database reads over the two simple
+changes, nothing at the highest skew, and costs up to \numpnnGapUSHi\,ms of p99. No coherent scheme
+returned a stale read among \numcheckedCoh{} million checked reads.
 \end{abstract}
 
 \maketitle
@@ -75,8 +75,8 @@ without overload it only adds latency. TLA+ models, a checker that runs the prox
 \begin{figure*}[t]
 \centering
 \evalfig[0.92\textwidth]{fig_headline.pdf}
-\caption{Load-aware routers with primary-only invalidation return stale data. Among coherent schemes, in-place updates and \cola{} make the fewest database reads (16 overloaded servers, 4 proxies, 10\% writes).}
-\Description{Two horizontal bar charts. Left: share of reads that return stale data: CH-BL with primary-only invalidation \numstaleCHBL, D-Choices with primary-only invalidation \numstaleDC, CH-BL with per-proxy tracking 0.2 percent, consistent hashing with shedding, consistent hashing with in-place updates and CoLA none. Right: database reads per second: CH with in-place updates \numdbUpd, CoLA lowest at \numdbCola.}
+\caption{Load-aware routers with primary-only invalidation return stale data. Among coherent schemes, in-place updates with shedding and \cola{} make the fewest database reads (16 overloaded servers, 4 proxies, 10\% writes).}
+\Description{Two horizontal bar charts. Left: share of reads that return stale data: CH-BL with primary-only invalidation \numstaleCHBL, D-Choices with primary-only invalidation \numstaleDC, CH-BL with per-proxy tracking 0.2 percent, the CH variants and CoLA none. Right: database reads per second: CH with in-place updates \numdbUpd, CH with in-place updates and shedding \numdbUS, CoLA \numdbCola.}
 \label{fig:headline}
 \end{figure*}
 Most large web services read through a tier of in-memory cache servers that sits beside the
@@ -121,20 +121,20 @@ remaining problem is to keep every writer's target set complete while proxies, w
 requests independently, adopt load-dependent replica sets at different times, without a switch and
 without fanning every write out over the key space.
 
-\paragraph{CoLA\@.} Our design has two parts, and we measure each. The first updates the copies of
-written hot keys in place, under compare-and-swap version guards, instead of deleting them. Deleting
-a hot key sends every read that arrives before the refill to the database; on real memcached, plain
-consistent hashing gives up on \nummccGiveupCH{} fill leases per second at 10\% writes for this
-reason. This part needs no replication, and with consistent hashing alone it cuts database reads by
-\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real memcached. The second part handles servers that run
-out of capacity. A controller chooses a small hot set, which all proxies agree on through
-epoch-ordered plans, spreads its reads over several servers, and sheds reads of cold keys to the
-database. A new replica becomes readable only after every proxy that trusts its plan writes to it,
-and a write whose cache maintenance fails is reported as failed. On our overloaded tier this part
-reads \numcolaVsUpdLo--\numcolaVsUpdHi\% less from the database than in-place updates alone. When no
-server is overloaded it adds nothing, and its shedding path raises p99 from
-\nummccPnnUpdLo--\nummccPnnUpdHi{} to \nummccPnnColaLo--\nummccPnnColaHi\,ms. \cola{} served no stale
-read among \numcheckedCola{} million checked reads.
+\paragraph{What helps.} We measure three mechanisms separately, on an overloaded emulated tier and on
+real memcached. The first updates the copies of written hot keys in place, under compare-and-swap
+version guards, instead of deleting them. Deleting a hot key sends every read that arrives before the
+refill to the database; on real memcached, plain consistent hashing gives up on \nummccGiveupCH{}
+fill leases per second at 10\% writes for this reason, and in-place updates cut database reads by
+\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\%. The second sheds reads of cold keys to the database when
+a server overloads; with in-place updates it keeps the busiest server below capacity in every
+configuration we ran. The third, \cola{}, spreads the reads of a small hot set that all proxies agree
+on through epoch-ordered plans, and stages replica-set changes so that every write maintains every
+readable copy; a write whose cache maintenance fails is reported as failed. Against the first two
+together, \cola{} reads \numcolaVsUSLo--\numcolaVsUSHi\% less from the database at Zipf 0.99, nothing
+less at 1.2, and nothing less without overload, at up to \numpnnGapUSHi\,ms of extra p99. In-place
+updates and shedding are where most of the benefit lies; \cola{} is what load-aware routing must do
+to stay coherent, and it pays off only modestly.
 
 \paragraph{Contributions.} We make four contributions.
 \begin{enumerate}[leftmargin=1.2em]
@@ -146,18 +146,19 @@ read among \numcheckedCola{} million checked reads.
         real memcached, give a model that predicts how often, and show that the direct fixes either
         stay stale or cost more database reads than not balancing (\S\ref{sec:problem},
         \S\ref{sec:naive}).
-  \item We design \cola{} for independent proxies and stock memcached. It updates written hot keys
-        in place and, under overload, spreads a small agreed hot set and stages replica-set changes so
-        that every readable copy stays maintained (\S\ref{sec:design}).
+  \item We show that version-guarded in-place updates of written hot keys, with overload shedding,
+        remove most of the database load that skew causes, without load balancing, and we design
+        \cola{}, a protocol that keeps load-aware replication coherent for independent proxies and
+        stock memcached while replica sets change (\S\ref{sec:design}).
   \item We model-check the protocol with fixed and changing replica sets in TLA+, check the proxy's
         code with an interleaving checker (\S\ref{sec:verify}), and evaluate staleness and cost on
-        emulated servers and on real memcached, measuring the two parts of \cola{} separately and
-        reporting where they do not help (\S\ref{sec:eval}).
+        emulated servers and on real memcached, measuring each mechanism against the strongest
+        simple baseline and reporting where replication does not pay off (\S\ref{sec:eval}).
 \end{enumerate}
 
 \begin{table}[t]
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
-\caption{Approaches to hot keys. Of these, only \cola{} is load-aware and coherent without a programmable switch.}
+\caption{Approaches to hot keys. Of these, only \cola{} replicates by load and stays coherent without a programmable switch.}
 \label{tab:position}
 \begin{tabular}{@{}lcccl@{}}
 \toprule
@@ -534,12 +535,12 @@ database reads (\numdbCHBLwhole/s against \numdbCH/s). D-Choices with whole-set 
 make \numdbDCwhole{} and \numdbPKG{} database reads/s. A larger candidate set costs more, since every
 write must reach all $c$ candidates (supplementary Figure~A2).
 \section{\cola{}: Coherent Load-Aware Routing}\label{sec:design}
-\cola{} keeps the coherence argument of Lemma~\ref{lem:coh} but applies it only where it pays off.
-It has two parts. The first updates the copies of written hot keys in place instead of deleting them,
-which removes the refill misses that deleting a hot key causes; it needs no replication, and with an
-empty replicated set \cola{} is consistent hashing with in-place updates. The second spreads the reads
-of a small hot set over several servers, keeps those copies coherent while replica sets change, and
-sheds reads of cold keys when a server overloads. It is designed to meet four requirements.
+\cola{} keeps the coherence argument of Lemma~\ref{lem:coh} but applies it only to a small hot set.
+It combines three mechanisms that we evaluate separately. In-place updates of written hot keys
+remove the refill misses that deleting a hot key causes and need no replication; shedding sends reads
+of cold keys to the database when a server overloads; replication spreads the reads of a small hot
+set over several servers and keeps those copies coherent while replica sets change. With an empty
+replicated set, \cola{} is consistent hashing with in-place updates and shedding. It is designed to meet four requirements.
 \begin{enumerate}[leftmargin=1.4em,label=\textbf{R\arabic*.}]
   \item No read is stale, whichever proxies serve a key's reads and writes, including while the
         plan changes.
@@ -776,7 +777,7 @@ whose servers do not overload at our request rates (RQ6).
 \centering
 \evalfig[0.9\textwidth]{fig_writes.pdf}
 \caption{Database reads and p99 as the write ratio grows (20k req/s, overloaded servers); dashed lines are stale schemes.}
-\Description{Two line charts versus write ratio 1 to 20 percent for eight schemes. Database reads: CoLA lowest at every ratio, CH with in-place updates between CoLA and CH. p99: CoLA above CH with shedding at every ratio.}
+\Description{Two line charts versus write ratio 1 to 20 percent. Database reads: CoLA and CH with in-place updates and shedding lowest, CH with in-place updates between them and CH. p99: CoLA above CH with in-place updates and shedding at most ratios.}
 \label{fig:writes}
 \end{figure*}
 
@@ -815,13 +816,13 @@ consistent hashing (memento hashing) without load balancing. \emph{CH-BL} ($\var
 \emph{D-Choices} and \emph{PKG} each come in three variants: \emph{primary-only invalidation};
 \emph{per-proxy tracking}, which invalidates what the writing proxy knows (for CH-BL the servers it
 routed the key to, for D-Choices and PKG its own candidate list); and \emph{whole-candidate-set
-invalidation} of all $c$ candidates ($c=3$ unless stated). \emph{CH with in-place updates} is \cola{}'s
-first part alone, consistent hashing whose writes update the copies of the same update set $U$.
-\cola{} adds replication and shedding; its ablations drop shedding or use deletes. CH and CH-BL also
-run with \cola{}'s shedding (\emph{+ shedding}). We class CH, CH with shedding, CH with in-place
-updates, the whole-set variants and PKG with tracking, which invalidates both of its candidates, as
-\emph{coherent by design}, and compare \cola{} with the \emph{best coherent baseline} of each
-configuration, the one with the fewest database reads.
+invalidation} of all $c$ candidates ($c=3$ unless stated). \emph{CH + updates} is consistent hashing
+whose writes update the copies of \cola{}'s update set $U$ in place; \emph{CH + updates + shedding}
+adds \cola{}'s shedding, and \cola{} adds replication to that. Its ablations drop shedding or use
+deletes. CH and CH-BL also run with shedding alone. We class CH and its three variants, the whole-set
+variants and PKG with tracking, which invalidates both of its candidates, as \emph{coherent by
+design}; the \emph{best coherent baseline} of a configuration is the one with the fewest database
+reads, in every overloaded configuration CH + updates + shedding.
 
 \paragraph{RQ1: staleness.} With primary-only invalidation, CH-BL, D-Choices and PKG returned stale
 data in every configuration we ran them in, and per-proxy tracking left CH-BL stale with four and
@@ -834,36 +835,31 @@ With versions assigned by the store instead of the load generator, \cola{} also 
 \numdbverStale{} stale reads and \numdbverCola{} database reads/s.
 
 \paragraph{RQ2: cost of coherence.} In the core configuration the cache servers overload: under plain
-CH the busiest receives \numrhoCH{} times its capacity. \cola{} makes \numdbCola{} database reads/s
-(Figure~\ref{fig:headline}), \numcolaVsCH{} fewer than plain CH and \numcolaVsUpd{} fewer than the best
-coherent baseline, CH with in-place updates (\numdbUpd/s; paired 95\% interval
-$\pm$\numcolaVsUpdCI{} points). The first part alone accounts for the larger share: CH with in-place
-updates reads \numupdVsCHshed{} ($\pm$\numupdVsCHshedCI) less than CH with shedding. The second part
-also cuts cache timeouts from \numtoUpd{} to \numtoCola{} of reads, keeps the busiest server at
-\numrhoCola{} of capacity, and raises the hit ratio to \numhitCola. Spreading the hot set with deletes
-instead of updates reads only \numablDelVsCHshed{} less than CH with shedding, and shedding lowers
-\cola{}'s database reads by a further \numcolaVsAblUpd{} ($\pm$\numcolaVsAblUpdCI) and its p99 from
-\numpnnAblUpd{} to \numpnnCola\,ms.
+CH the busiest receives \numrhoCH{} times its capacity. In-place updates alone read \numupdVsCHshed{}
+($\pm$\numupdVsCHshedCI{} points, paired over \numrepsUpd{} runs) less than CH with shedding, and
+adding shedding to them reads a further \numusVsUpd\% ($\pm$\numusVsUpdCI) less and cuts cache
+timeouts from \numtoUpd{} to \numtoUS{} of reads (Figure~\ref{fig:headline}). \cola{} makes
+\numdbCola{} database reads/s against \numdbUS{} for CH + updates + shedding, \numcolaVsUS\%
+($\pm$\numcolaVsUSCI) fewer, a difference the runs do not resolve, and its p99 is \numpnnCola{}
+against \numpnnUS\,ms. Spreading the hot set with deletes instead of updates reads only
+\numablDelVsCHshed{} less than CH with shedding, and without shedding \cola{}'s p99 rises to
+\numpnnAblUpd\,ms.
 
-The price is tail latency and cache work. \cola{}'s p99 is \numpnnCola\,ms against \numpnnCHshed\,ms
-for CH with shedding and \numpnnMinCoh\,ms for the fastest coherent baseline (\numnameMinCoh); the
-medians are \numpfiftyCola{} and \numpfiftyCHshed\,ms. \cola{} issues \numopsReqCola{} cache operations
-per request, against \numopsReqCH{} for CH and \numopsReqCHBLwhole{} for CH-BL with whole-set
-invalidation. Its four proxies use \numcpuProxyCola{} CPU cores against \numcpuProxyCH{} for CH, and
-the controller \numcpuCtl{} cores and \numnetCtl{} MB/s, most of it for shedding (\numnetCtlNoShed{}
-MB/s without). As the offered load grows from 16k to 24k requests/s (6\% writes;
-Figure~\ref{fig:load}), \cola{} makes \numloadVsLo--\numloadVsHi\% fewer database requests than CH with
-shedding, the best coherent baseline we ran in that sweep.
+\cola{} issues \numopsReqCola{} cache operations per request, against \numopsReqCH{} for CH and
+\numopsReqCHBLwhole{} for CH-BL with whole-set invalidation. Its four proxies use \numcpuProxyCola{}
+CPU cores and \numrssProxyCola{} MB of memory against \numcpuProxyCH{} cores and \numrssProxyCH{} MB
+for CH, and send \numnetProxyCola{} MB/s against \numnetProxyCH; the controller uses \numcpuCtl{} cores
+and \numnetCtl{} MB/s, most of it for shedding (\numnetCtlNoShed{} MB/s without). As the offered load
+grows from 16k to 24k requests/s (6\% writes; Figure~\ref{fig:load}), \cola{} makes
+\numloadVsUSLo--\numloadVsUSHi\% fewer database requests than CH + updates + shedding.
 
 \paragraph{RQ3: write ratio.} Figure~\ref{fig:writes} varies the write ratio from 1\% to 20\%.
 Staleness with primary-only invalidation barely depends on it, because a single write during a
-copy's lifetime makes the copy stale. \cola{} reads \numwritesVsCohOne, \numwritesVsCohFive,
-\numwritesVsCohTen{} and \numwritesVsCohTwenty\% less from the database than the best coherent
-baseline at 1, 5, 10 and 20\% writes. Without shedding, \cola{} reads \numreplVsUpdOne,
-\numreplVsUpdFive{} and \numreplVsUpdTen\% less than CH with in-place updates at 1, 5 and 10\% writes
-and as much at 20\%, so replication helps less as writes grow, consistent with every replica
-absorbing all writes of its key. At 20\% writes \cola{}'s advantage comes from shedding. Its p99 is
-\numwritesGapShedLo--\numwritesGapShedHi\,ms above that of CH with shedding at every ratio.
+copy's lifetime makes the copy stale. In-place updates help at every ratio: CH + updates reads far
+less than CH, and \cola{} reads \numcolaVsUpdLo--\numcolaVsUpdHi\% less than CH + updates. Against
+CH + updates + shedding, \cola{} reads \numcolaVsUSLo--\numcolaVsUSHi\% less across write ratios and
+loads at Zipf 0.99, most at 1\% writes and 24k requests/s and least in the core configuration. Its
+p99 is \numpnnGapUSLo--\numpnnGapUSHi\,ms above that of CH + updates + shedding.
 
 \paragraph{RQ4: traces.} We replay the first 5\,M requests of Twitter clusters 34 (read-heavy, 20k
 requests/s) and 7 (write-heavy, 12k requests/s). Staleness is lower than under Zipf, because most
@@ -878,35 +874,18 @@ CH.
 \paragraph{RQ5: saturation.} At $\alpha=1.2$ the tier saturates. Plain CH's busiest server reaches
 \numrhoSatCH{} times its capacity and cache operations time out on \numtoSatCH{} of reads, and the
 routers with primary-only invalidation are very stale (CH-BL \numstaleCHBLsat{} and D-Choices
-\numstaleDCsat{} of reads). Neither part of \cola{} helps alone (Figure~\ref{fig:saturation}): CH with
-in-place updates times out on \numtoSatUpd{} of reads and \cola{} without shedding on
-\numtoSatNoShed, consistent with every copy of a hot key absorbing all of its writes. With shedding,
-\cola{} keeps its busiest server at \numrhoSatCola{} of capacity and times out on \numtoSatCola{} of
-reads, with as many database reads as CH with in-place updates (\numdbSatCola/s against
-\numdbSatUpd/s) and a p99 of \numpnnSatCola{} against \numpnnSatUpd\,ms. At 24k requests/s,
-\cola{} times out on \numtoLoadCola{} of reads against \numtoLoadUpd{} and reads
-\numcolaVsUpdLoad\% ($\pm$\numcolaVsUpdLoadCI) less than CH with in-place updates.
-
-\paragraph{RQ6: real memcached.} We repeated the write ratios and $\alpha=1.2$ with 16 unmodified
-memcached 1.6.46 servers (one thread each, pinned to a core) in place of the emulated ones, 5 runs
-each. At 20k requests/s no server used more than \nummccRhoMax{} of its capacity, so \cola{}'s
-controller replicated and shed nothing. In-place updates then decide the database load. CH with
-in-place updates reads \nummccUpdVsCHOne, \nummccUpdVsCHFive, \nummccUpdVsCHTen{} and
-\nummccUpdVsCHTwenty\% less than plain CH at 1, 5, 10 and 20\% writes and \nummccUpdVsCHSat\% less
-at $\alpha=1.2$, because plain CH deletes hot keys and its readers then give up on
-\nummccGiveupCH{} fill leases per second (10\% writes), against \nummccGiveupUpd. \cola{} reads within
-$\pm$0.3\% of CH with in-place updates at $\alpha=0.99$ and \nummccColaMoreSat\% ($\pm$\nummccColaVsUpdSatCI)
-more at $\alpha=1.2$. Its p99 is \nummccPnnColaLo--\nummccPnnColaHi\,ms against
-\nummccPnnUpdLo--\nummccPnnUpdHi{} for CH with in-place updates. The shedding path causes the
-difference even when it sheds nothing, since CH with shedding has the same p99 (\nummccPnnShed{}
-against \nummccPnnCHten\,ms for CH at 10\% writes). Without overload, \cola{}'s second part therefore
-costs latency and saves nothing.
+\numstaleDCsat{} of reads). Neither in-place updates nor replication helps alone
+(Figure~\ref{fig:saturation}): CH + updates times out on \numtoSatUpd{} of reads and \cola{} without
+shedding on \numtoSatNoShed, consistent with every copy of a hot key absorbing all of its writes.
+Shedding does: CH + updates + shedding times out on \numtoSatUS{} and \cola{} on \numtoSatCola. With
+both, replication adds nothing (\numcolaVsUSSat\% $\pm$\numcolaVsUSSatCI{} database reads) and costs
+latency (p99 \numpnnSatCola{} against \numpnnSatUS\,ms).
 
 \begin{figure}[t]
 \centering
 \evalfig[0.85\columnwidth]{fig_saturation.pdf}
-\caption{Cache timeouts per 100 reads under saturation. Neither in-place updates nor replication alone reduces them, and \cola{} with shedding does.}
-\Description{Bar chart of cache timeouts per 100 reads. At alpha 1.2: CH \numtoSatCH, CH with in-place updates \numtoSatUpd, CoLA without shedding \numtoSatNoShed, CoLA \numtoSatCola. At 24k requests per second: CH \numtoLoadCH, CH with in-place updates \numtoLoadUpd, CoLA without shedding \numtoLoadNoShed, CoLA \numtoLoadCola.}
+\caption{Cache timeouts per 100 reads under saturation. Neither in-place updates nor replication alone reduces them; shedding does, with or without replication.}
+\Description{Bar chart of cache timeouts per 100 reads. At alpha 1.2: CH \numtoSatCH, CH with in-place updates \numtoSatUpd, CH with in-place updates and shedding \numtoSatUS, CoLA without shedding \numtoSatNoShed, CoLA \numtoSatCola. At 24k requests per second: CH \numtoLoadCH, CH with in-place updates \numtoLoadUpd, CoLA \numtoLoadCola.}
 \label{fig:saturation}
 \end{figure}
 
@@ -948,9 +927,9 @@ controller, as \cola{}'s plans do, but for application shards rather than cache 
 Memcached's meta protocol can set an item's CAS to an external version (\texttt{E} flag), which
 supports cross-pool version checks~\cite{memcachedmeta}. Updating a cached value on a write instead
 of deleting it is the classic write-update policy; look-aside deployments delete because a plain set
-can install an older value when writes race~\cite{nishtala13}. \cola{}'s first part makes the update
-safe with version-guarded compare-and-swap and confines it to written hot keys; its second part adds
-replica sets that change with load.
+can install an older value when writes race~\cite{nishtala13}. We make the update safe with
+version-guarded compare-and-swap and confine it to written hot keys; \cola{} adds replica sets that
+change with load.
 \paragraph{Cache consistency.} Facebook has measured the anomalies of its
 caches~\cite{lu15} and later built Polaris to monitor cache inconsistency; its description shows races between fills and
 invalidations that version checks alone cannot resolve once a newer version is
@@ -976,9 +955,9 @@ window of recent requests where Envoy and HAProxy count concurrent requests.
 
 \paragraph{Testbed and workloads.} Our emulated cache servers saturate at about 2{,}000
 operations/s, so that four hosts can overload them; real memcached did not overload at the request
-rates our hosts generate, so the benefit of \cola{}'s second part rests on the emulated tier, whose
-relative operation costs match memcached's. Production tiers run hot servers near capacity, but how
-often they overload decides whether the second part pays off. All 16 cache servers share one host and
+rates our hosts generate, so the benefit of shedding and replication rests on the emulated tier,
+whose relative operation costs match memcached's. Production tiers run hot servers near capacity, but
+how often they overload decides whether those mechanisms pay off. All 16 cache servers share one host and
 the proxies two, so network effects between racks are not captured. We replay the first 5\,M
 requests of two Twitter clusters; longer traces and other clusters may differ.
 
@@ -991,11 +970,14 @@ invalidation} costs $N$ operations per write (16 here), against \numopsCola{} on
 in the core configuration.
 \emph{Pinning a key's reads and writes to one proxy} moves the hot spot to that proxy.
 
-\paragraph{Which part to deploy.} In-place updates of written hot keys need only a version in each
-value and compare-and-swap in the cache, and they reduced database reads in every configuration we
-measured with skew. Replication and shedding help when servers overload and cost latency when they do
-not; our prototype pays that cost on every request, because the shedding check runs on the read path
-even when no threshold is set, which an implementation could avoid.
+\paragraph{Which mechanism to deploy.} In-place updates of written hot keys need only a version in each
+value and compare-and-swap in the cache, and they reduced database reads in every skewed configuration
+we measured. Shedding helps when servers overload; our prototype pays its latency on every request,
+because the shedding check runs on the read path even when no threshold is set, which an
+implementation could avoid. Replication with coherent plan changes added at most \numcolaVsUSHi\% over
+the two at Zipf 0.99 and nothing at 1.2. It is what load-aware routing requires to stay coherent, but
+our results do not show it paying for its complexity; workloads whose hottest keys are read far more
+than they are written, or tiers too small for shedding to absorb the excess, may differ.
 
 \paragraph{Deployment assumptions.} Freshness concerns acknowledged writes. A write whose cache
 maintenance fails has already committed, so an application that ignores the error can read the old
@@ -1018,12 +1000,12 @@ balanced skewed requests. Load-aware routing balances skew, but in front of a mu
 serves stale reads at rates a simple model predicts, on emulated servers and on real memcached.
 Invalidating every server a key may occupy restores coherence but costs more database reads than not
 balancing at all. Updating written hot keys in place instead of deleting them cut database reads by
-\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real memcached, without any load balancing. When servers overload, \cola{} also
-spreads a small agreed hot set and sheds cold-key reads, keeping every readable copy maintained
-while replica sets change; this cut database reads by a further \numcolaVsUpdLo--\numcolaVsUpdHi\%
-and cache timeouts several-fold on our overloaded tier, and only added latency where servers had
-headroom. No coherent scheme served a stale read among the \numcheckedCoh{} million reads we checked on
-the emulated tier and \nummccCheckedCoh{} million on real memcached.
+\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real memcached, and shedding cold-key reads kept overloaded
+servers below capacity. \cola{} makes load-aware replication coherent while replica sets change, which
+TLA+ checks exhaustively for small configurations; on our tier it added up to \numcolaVsUSHi\% fewer
+database reads over the two simple mechanisms, and only under overload. No coherent scheme served a
+stale read among the \numcheckedCoh{} million reads we checked on the emulated tier and
+\nummccCheckedCoh{} million on real memcached.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
