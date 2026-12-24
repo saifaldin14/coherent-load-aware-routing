@@ -9,6 +9,10 @@
 // For each operation it drives the server to saturation from -conns
 // connections and reports the throughput and the implied service time
 // (1/throughput), plus the latency of a single unloaded connection.
+//
+// With -rate it instead sends get hits at a fixed total rate for -dur and
+// reports latency measured from each request's intended send time, so server
+// stalls count against every request they delay.
 package main
 
 import (
@@ -17,6 +21,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sort"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -41,7 +46,13 @@ func main() {
 	ops := flag.Int("ops", 200000, "operations per measurement")
 	size := flag.Int("value-size", 109, "value size (bytes); 109 is the median of the cluster-34 sample")
 	keys := flag.Int("keys", 100000, "number of distinct keys")
+	rate := flag.Float64("rate", 0, "send get hits at this many per second instead of calibrating")
+	dur := flag.Duration("dur", 10*time.Second, "-rate: how long")
 	flag.Parse()
+	if *rate > 0 {
+		fixedRate(*addr, *conns, *rate, *dur, *size, *keys)
+		return
+	}
 
 	val := make([]byte, *size)
 	key := func(prefix string, i int) string { return prefix + strconv.Itoa(i%*keys) }
@@ -131,5 +142,56 @@ func main() {
 		fmt.Fprintf(os.Stderr, "%-16s %9.0f ops/s  service %6.2f us  single-conn %6.1f us\n", r.Op, r.Throughput, r.ServiceUS, r.SingleUS)
 	}
 	b, _ := json.MarshalIndent(out, "", "  ")
+	fmt.Println(string(b))
+}
+
+func fixedRate(addr string, conns int, rate float64, dur time.Duration, size, keys int) {
+	dial := func() *proto.Conn {
+		c, err := proto.Dial(addr, 5*time.Second)
+		if err != nil {
+			log.Fatal(err)
+		}
+		return c
+	}
+	key := func(i int) string { return "p" + strconv.Itoa(i%keys) }
+	c := dial()
+	val := make([]byte, size)
+	for i := 0; i < keys; i++ {
+		if _, err := mc.Set(c, key(i), val, 0, 0); err != nil {
+			log.Fatal(err)
+		}
+	}
+	c.Close()
+	total := int(rate * dur.Seconds())
+	lat := make([]time.Duration, total)
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	start := time.Now()
+	for w := 0; w < conns; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c := dial()
+			defer c.Close()
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= total {
+					return
+				}
+				due := start.Add(time.Duration(float64(i) / rate * float64(time.Second)))
+				time.Sleep(time.Until(due))
+				_ = c.C.SetDeadline(time.Now().Add(5 * time.Second))
+				if _, _, err := mc.Get(c, key(i), 0, nil); err != nil {
+					log.Fatal(err)
+				}
+				lat[i] = time.Since(due)
+			}
+		}()
+	}
+	wg.Wait()
+	sent := float64(total) / time.Since(start).Seconds()
+	sort.Slice(lat, func(i, j int) bool { return lat[i] < lat[j] })
+	ms := func(q float64) float64 { return float64(lat[int(q*float64(total-1))].Microseconds()) / 1000 }
+	b, _ := json.Marshal(map[string]float64{"rate": rate, "achieved": sent, "p50_ms": ms(0.5), "p99_ms": ms(0.99), "p999_ms": ms(0.999)})
 	fmt.Println(string(b))
 }

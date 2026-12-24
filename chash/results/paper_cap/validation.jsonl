@@ -1,0 +1,24 @@
+{"quota": "2.6%", "test": "saturation", "op": "get_hit", "ops_per_s": 733}
+{"quota": "2.6%", "test": "saturation", "op": "get_miss_lease", "ops_per_s": 674}
+{"quota": "2.6%", "test": "saturation", "op": "set", "ops_per_s": 673}
+{"quota": "2.6%", "test": "saturation", "op": "cas_update", "ops_per_s": 340}
+{"quota": "2.6%", "test": "saturation", "op": "delete_present", "ops_per_s": 781}
+{"quota": "2.6%", "test": "saturation", "op": "delete_absent", "ops_per_s": 785}
+{"quota": "2.6%", "test": "fixed_rate", "conns": 8, "achieved": 500.0769729103339, "p50_ms": 12.414, "p999_ms": 34.969, "p99_ms": 32.073, "rate": 500}
+{"quota": "2.6%", "test": "fixed_rate", "conns": 8, "achieved": 784.9236044359062, "p50_ms": 1040.176, "p999_ms": 2178.728, "p99_ms": 2152.404, "rate": 1000}
+{"quota": "2.6%", "test": "fixed_rate", "conns": 8, "achieved": 735.9129554188847, "p50_ms": 3718.116, "p999_ms": 8306.798, "p99_ms": 8232.697, "rate": 1500}
+{"quota": "2.6%", "test": "fixed_rate", "conns": 64, "achieved": 497.6017853060354, "p50_ms": 13.858, "p999_ms": 84.855, "p99_ms": 62.726, "rate": 500}
+{"quota": "2.6%", "test": "fixed_rate", "conns": 64, "achieved": 759.1949677402324, "p50_ms": 1202.128, "p999_ms": 2543.224, "p99_ms": 2508.46, "rate": 1000}
+{"quota": "2.6%", "test": "fixed_rate", "conns": 64, "achieved": 753.6862184815365, "p50_ms": 3832.797, "p999_ms": 7885.39, "p99_ms": 7806.517, "rate": 1500}
+{"quota": "5%", "test": "saturation", "op": "get_hit", "ops_per_s": 1502}
+{"quota": "5%", "test": "saturation", "op": "get_miss_lease", "ops_per_s": 1568}
+{"quota": "5%", "test": "saturation", "op": "set", "ops_per_s": 1506}
+{"quota": "5%", "test": "saturation", "op": "cas_update", "ops_per_s": 722}
+{"quota": "5%", "test": "saturation", "op": "delete_present", "ops_per_s": 1658}
+{"quota": "5%", "test": "saturation", "op": "delete_absent", "ops_per_s": 1681}
+{"quota": "5%", "test": "fixed_rate", "conns": 8, "achieved": 500.053390137905, "p50_ms": 1.103, "p999_ms": 12.908, "p99_ms": 10.743, "rate": 500}
+{"quota": "5%", "test": "fixed_rate", "conns": 8, "achieved": 1000.0402412442926, "p50_ms": 7.16, "p999_ms": 19.076, "p99_ms": 17.061, "rate": 1000}
+{"quota": "5%", "test": "fixed_rate", "conns": 8, "achieved": 1492.58283665242, "p50_ms": 10.585, "p999_ms": 50.114, "p99_ms": 41.55, "rate": 1500}
+{"quota": "5%", "test": "fixed_rate", "conns": 64, "achieved": 500.04437731334235, "p50_ms": 1.144, "p999_ms": 32.74, "p99_ms": 16.798, "rate": 500}
+{"quota": "5%", "test": "fixed_rate", "conns": 64, "achieved": 992.6819341394653, "p50_ms": 7.123, "p999_ms": 44.12, "p99_ms": 18.481, "rate": 1000}
+{"quota": "5%", "test": "fixed_rate", "conns": 64, "achieved": 1379.217889828261, "p50_ms": 190.495, "p999_ms": 688.812, "p99_ms": 665.75, "rate": 1500}
