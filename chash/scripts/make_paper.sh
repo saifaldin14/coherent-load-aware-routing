@@ -4,7 +4,7 @@
 # the cluster front end (baron, via rift).
 #   bash scripts/make_paper.sh          # from results/paper_final (merged by merge_results.py)
 #   SYNC=1 bash scripts/make_paper.sh   # refresh from the cluster first
-# The coherence numbers come from campaign v2 (registered in paper/GUIDE.md);
+# The coherence numbers come from campaign v2 (registered in paper/REGISTRATIONS.md);
 # the archived v1 rows stay in results/paper/ and are not used.
 set -eu
 cd "$(dirname "$0")/.."
@@ -30,7 +30,7 @@ if [ "${SYNC:-0}" = 1 ]; then
   done
 fi
 if [ "${SYNC:-0}" = 1 ]; then
-  # Campaign v3 (protocol fixes, registered in paper/GUIDE.md).
+  # Campaign v3 (protocol fixes, registered in paper/REGISTRATIONS.md).
   mkdir -p results/paper_v3
   for f in stale_summary stale_extra stale_overhead stale_seconds main_summary main_extra main_overhead main_seconds \
            mc_summary mc_extra mc_overhead mc_seconds dbver_summary dbver_extra dbver_overhead dbver_seconds; do

@@ -1,0 +1,207 @@
+# Experiment registrations
+
+Each entry was written before the runs it covers. The entries dated up to 15 December 2026 were
+kept in a working file outside the repository while the campaigns ran and were copied here on
+24 December, so git does not timestamp them. Later entries are committed before their runs.
+
+## Campaign v2 (written 10 December 2026, before any run)
+
+**Why.** An external review found that the load generator checked only values of at least 8 bytes (60–77% of reads; 24–25 of CoLA's 64 hot keys unchecked), that most configurations had 2 runs, and that overhead was not measured. The code now checks every read (values padded to 8 bytes), reports a write as failed when its cache maintenance fails, orders plans, and records CPU, memory and network per run (commit e75bf4c and the restart fix).
+
+**What changes against the archived runs.**
+- Minimum value size 8 bytes.
+- Failed writes are counted.
+- Plans with older versions are rejected.
+- The controller reset sends `cold=1` (caches are emptied by `CAP` before every run).
+- New `<exp>_overhead.csv`.
+
+Everything else is unchanged: hosts, 16 cache servers at 0.5 ms per operation, the 60 s warm-up and 30 s window, the workloads, and the scheme parameters.
+
+**Configurations** (`scripts/paper_queue_v2.sh`, results in `/tmp/chash-paper/res_v2`). Phase 1 runs 5 repeats of everything; phase 2 adds repeats 6–10 to the headline configurations.
+
+Headline configurations (10 repeats):
+- **Core:** α = 0.99, 10% writes, 20k req/s, 4 proxies. Schemes: cola, pegasus+upd, pegasus, CH-BL (primary-only, tracking, whole set, +shed), D-Choices (primary-only, tracking, whole set), PKG (primary-only, tracking), memento, memento+shed.
+- **Write ratios 20/5/1%:** cola, pegasus+upd, memento, memento+shed, CH-BL (primary-only, tracking, whole set, +shed), D-Choices primary-only.
+- **α = 1.2 and 24k req/s:** cola, pegasus+upd, memento, memento+shed, CH-BL (primary-only, tracking, +shed), D-Choices primary-only.
+
+Other configurations (5 repeats):
+- **1 and 8 proxies:** the core schemes without the shedding baselines.
+- **Traces c34 (20k) and c7 (12k):** the write-ratio schemes without whole-set.
+- **Candidate-set size 2 and 4.**
+- **Load sweep 16k/20k/24k** (`main`, 6% writes): cola, pegasus+upd, pegasus, memento, memento+shed, dchoices, CH-BL (tracking, +shed).
+
+**Hypotheses.**
+- **H1:** CoLA, plain CH, CH + shedding, whole-set invalidation and PKG with tracking serve 0 stale reads among all checked reads. Primary-only invalidation is stale in every configuration. CH-BL with tracking is stale with 4 and 8 proxies.
+- **H2:** In the core configuration CoLA makes fewer database reads than every coherent baseline. The 95% paired interval of the difference to the best coherent baseline excludes 0; expected size 20–35%.
+- **H3:** At 5–20% writes CoLA reads least among coherent schemes. At 1% writes CoLA and CoLA without shedding tie (interval includes 0).
+- **H4:** At α = 1.2 and 24k req/s CoLA's timeout share is below CH's and below CoLA without shedding.
+- **H5:** On both traces CoLA's database reads are within 5% of plain CH's.
+- **H6:** Every read is checked (unchecked = 0, malformed = 0) and no write fails (write_errors = 0) when no server fails.
+
+**Analysis.**
+- Runs are paired by repeat (same workload seed and key salt); 95% t intervals on per-repeat differences.
+- Baselines are classed as coherent by design (CH, CH + shed, whole set, PKG, CoLA), measured-only (CH-BL and D-Choices with tracking), or stale (primary-only).
+- The paper reports both a fixed baseline (CH + shedding) and the best coherent-by-design baseline per configuration.
+
+**Exclusions.**
+- A run whose generator stalls is retried (bench, up to 3 attempts); a run that collapses (backlog over 1 s of load) is kept and flagged.
+- Retries and collapses per scheme come from the manifests and are reported.
+- No run is dropped for its result.
+- The archived v1 data stays in `results/archive`.
+
+**Timing assumption (from the TLA+ check).** New replicas are readable only after the controller's grace (4 s). Proxies trust a plan for 2 s, and plans must arrive in strictly less than 4 s − 2 s; cluster delivery takes milliseconds.
+
+## Real-memcached costs and database-assigned versions (written 12 December 2026, before any run)
+
+**Why.** Campaign v2 measures costs on emulated cache servers only (0.5 ms per operation). Reviewers will ask whether CoLA's database-read advantage survives on real memcached, and whether it depends on the load generator numbering writes.
+
+**Setup.** Same hosts, proxies, load generator, store and binaries as campaign v2 (bin11 = bin10 with an `mcshim` that accepts `OPCOST`; `sproxy`, `controller`, `bench`, `backend` byte-identical). The cache host runs 33 memcached 1.6.46 instances (`-t 1`, each pinned to one core, `-m 64`) behind `mcshim`. The `-cache-svc` passed to the controller and the shedding baselines is the get-hit service time `mccal` measures on the cache host just before the runs. At 20k requests/s no memcached instance comes near saturation, so this campaign tests the regime without server overload.
+
+**Configurations** (`scripts/paper_queue_mc.sh`, 5 runs each, results in `/tmp/chash-paper/res_mc`):
+- **mc:** α = 0.99, 20k req/s, 4 proxies, writes 1/5/10/20%; α = 1.2 at 10% writes. Schemes: cola, pegasus+upd, memento, memento+shed, chbl-e0.25+coh, chbl-e0.25+naive, chbl-e0.25.
+- **dbver** (emulated servers): core configuration with `-db-versions assign`. Schemes: cola, memento+shed, chbl-e0.25+coh.
+
+**Hypotheses.**
+- **M1:** On real memcached, CoLA, CH, CH + shedding and whole-set invalidation serve 0 stale reads; CH-BL primary-only and with tracking are stale.
+- **M2:** CoLA makes fewer database reads than every coherent-by-design baseline at 5–20% writes (paired 95% interval excludes 0). Because no server overloads, the gain comes from in-place updates and is expected to be smaller than on the emulated tier; no size is predicted.
+- **D1:** With database-assigned versions, CoLA serves 0 stale reads and its database reads are within the 95% interval of the client-versioned core runs.
+
+**Reporting.** All results are reported, including a loss. No run is dropped; runs below 95% of offered load are flagged.
+
+## CH with in-place updates (written 12 December 2026, 21:10, before any run)
+
+**Why.** In the real-memcached runs no server came near capacity, so CoLA's controller replicated no key and shed nothing; CoLA's 10–90% fewer database reads came entirely from updating its update set in place instead of deleting (CH's readers gave up on leases 1,000–4,500 times/s after deletes of hot keys). The obvious question is whether plain consistent hashing with the same in-place updates, and no replication, gets the same gain. Spec `memento+upd` (controller mode `updonly`) is exactly that: CoLA's update set, single copies, no replication, no shedding.
+
+**Configurations** (5 runs, repeat indices 0–4 so runs pair with the existing rows): emulated tier: core, writes 1/5/20%, α = 1.2, 24k req/s (into `res_v2`, exp `stale`); real memcached: the five `mc` configurations (into `res_mc`, exp `mc`). Same binaries (bin11).
+
+**Hypotheses.**
+- **U1:** `memento+upd` serves 0 stale reads (coherent by design: single copy, version-guarded updates).
+- **U2:** On real memcached (no overload), `memento+upd` makes as many database reads as CoLA (paired interval includes 0).
+- **U3:** On the emulated tier, where servers overload, CoLA makes fewer database reads than `memento+upd` at 10–20% writes and at α = 1.2; this is the part of CoLA's gain that replication and shedding add.
+
+**Reporting.** CH with in-place updates is added to the coherent-by-design class, so it can become the best coherent baseline, and the paper reports CoLA's gain against it whatever it is.
+
+## Campaign v3, rerun with the protocol fixes (written 14 December 2026, before any run)
+
+**Why.** An independent review found three protocol gaps that the experiments never exercised: (1) a proxy process that starts trusts an empty plan; (2) a fill can land up to one lease lifetime after its read was routed, which the retirement and quiet windows did not cover (with real memcached's whole-second clock the margin vanished); (3) a restarted cache server reissues CAS tokens. Fixes: no trusted plan at process start; retirement and quiet windows of T_r + G + L with L = 3 s; CAS tokens seeded from the clock. Also the review asked for the combined baseline CH with in-place updates and shedding (`memento+upd+shed`, controller mode `updshed`) and for 10 matched runs of the in-place-update baseline.
+
+**Binaries.** bin12 = current source. Only `sproxy`, `controller`, `cacheserver` and `bench` change. For schemes without controller plans (CH, CH-BL, D-Choices, PKG, CH with shedding) the changes are inert: fills and placeholders behave identically, the startup path is not used (the harness reconfigures before every run), and no cache server restarts. Their campaign v2 rows are kept.
+
+**Rerun** (`scripts/paper_queue_v3.sh`, results in `/tmp/chash-paper/res_v3`, same configurations, seeds-by-repeat and run lengths as v2): every scheme whose behaviour the fixes can change or that is new — `cola`, `pegasus+upd`, `pegasus`, `memento+upd`, `memento+upd+shed` — wherever the paper uses it:
+- headline configurations (core, writes 1/5/20%, α = 1.2, 24k req/s): 10 runs each of cola, pegasus+upd, memento+upd, memento+upd+shed; pegasus in the core configuration;
+- 1 and 8 proxies: cola, pegasus+upd, pegasus, 5 runs;
+- traces c34 and c7: cola, pegasus+upd, memento+upd, 5 runs;
+- load sweep 16k/20k/24k (`main`): cola, pegasus+upd, pegasus, memento+upd, memento+upd+shed, 5 runs;
+- real memcached (the five `mc` configurations): cola, pegasus+upd, memento+upd, memento+upd+shed, 5 runs.
+
+**Hypotheses.**
+- **V1:** 0 stale reads for every rerun scheme, 0 unchecked reads.
+- **V2:** CoLA's database reads in each headline configuration lie within the 95% interval of its v2 runs (the fixes change only rare paths).
+- **V3:** CH with in-place updates and shedding makes fewer database reads than CH with in-place updates on the overloaded tier at 10–20% writes; CoLA's gain over it is smaller than over CH with in-place updates. No size predicted.
+
+**Analysis.** The paper uses v3 rows for the rerun schemes and v2 rows for all others (`scripts/merge_results.py` builds `results/paper_final`); v2 rows of the rerun schemes are kept in the archive and compared with v3 (V2). Comparisons are paired by repeat over the runs both schemes have; the paper states n.
+
+## Lease waiting in the plain baselines (written 15 December 2026, before any run)
+
+**Why.** In every campaign, a reader that finds another reader's fill lease reads the database at once (proxy option `zretries=0`). Facebook's memcache leases make such readers wait briefly and retry. Plain CH deletes hot keys, so its readers hit lease contention often (1,054 give-ups/s on memcached at 10% writes), and the immediate give-up inflates the measured benefit of in-place updates, the paper's main positive result.
+
+**Change.** Spec suffix `+wait`: wait 2 ms and retry, up to 10 times (20 ms, the cache timeout), then read the database. Every other spec now sends `zretries=0` explicitly (the previous default, so their behaviour is unchanged). bin13 = bin12 with this bench; all other binaries identical.
+
+**Runs** (`scripts/paper_queue_wait.sh`, results in `/tmp/chash-paper/res_wait`, repeat indices 0–4, pairing with existing rows):
+- emulated tier: `memento+wait`, `memento+shed+wait`, `memento+upd+shed+wait`; core, writes 1/5/20%, α = 1.2, 24k req/s;
+- real memcached: `memento+wait`, `memento+upd+wait`; writes 1/5/10/20%, α = 1.2.
+
+**Hypotheses.**
+- **L1:** Waiting lowers plain CH's database reads, most at high write ratios and α = 1.2.
+- **L2:** In-place updates still read fewer database reads than plain CH with waiting on real memcached at 5–20% writes (paired 95% interval excludes 0). No size predicted.
+- **L3:** Waiting raises p99.
+
+**Reporting.** The paper's comparison for in-place updates becomes the stronger of the two plain-CH variants (with or without waiting) in each configuration, and the paper reports both. Whatever the result, the abstract states the gain against the waiting baseline.
+
+## Update or delete (written 24 December 2026, before any run)
+
+**Why.** In the trace runs, in-place updates reached only keys among the 64 most read per server, so
+they almost never ran (at most 0.006% of writes). The replay also treated every `set` as a database
+write, although many are refills after a miss. Real memcached never overloaded. The questions are when
+updating instead of deleting saves database reads, and whether the overload findings hold on real
+memcached.
+
+### Replay interpretation
+
+- A `set` or `add` is a **refill** when the previous request for the key was a `get` or `gets` that
+  returned size 0, from the same client, at most 1 s earlier. Refills are removed from the request
+  stream, because the proxy fills on its own misses.
+- Every other `set`, `add`, `replace`, `cas`, `append`, `prepend`, `incr`, `decr` and `delete` is a
+  database write.
+- TTLs are ignored.
+- Sensitivities: a 10 s window; every `set` and `add` a write.
+
+Seen before writing this: the share of `set`s and `add`s that follow a same-client `get`, and whether
+that `get` returned size 0, for clusters 7, 26, 29, 34, 45 and 52. No saving was computed.
+
+### Offline survey (`cmd/tracetool`)
+
+The first 5,000,000 requests of each of the 54 Twitter clusters. One LRU holding 25% of the data bytes
+of the keys in the sample (the load generator's rule), pre-loaded with the most requested keys. The
+first 2,400,000 requests of the stream warm it and the rest are measured. A miss is one database read.
+Policies: **delete**; **update-all** (a write updates a cached copy and moves it to the front);
+**update-hot** (only keys among the 1,024 most read in the previous 500,000 requests are updated, the
+others deleted). Saving = 1 − database reads(update) / database reads(delete). Concurrency is not
+modelled, so the prediction is compared with readers that wait on leases.
+
+A cluster is left out of the summary statistics, and listed, if reads are under 1% of its requests or
+delete makes database reads for under 1% of its reads.
+
+### Trace runs on real memcached
+
+Clusters: among those in the summary whose mean value size times 20,000 requests/s is under 50 MB/s
+(1 Gb/s links), sort by predicted update-all saving and take the 8 at evenly spaced ranks from lowest
+to highest, plus clusters 34 and 7. Uncapped memcached, 20,000 requests/s, 4 proxies, 5 paired runs.
+Schemes: `memento`, `memento+wait`, `memento+upd`, `memento+updall`, `cola`, `chbl-e0.25+naive`.
+
+**Hypotheses.**
+- **T1:** Update-all saves at least 10% of delete's database reads in at least 10 clusters, and under
+  5% in at least half of the clusters in the summary.
+- **T2:** In the median cluster among those where update-all saves at least 10%, update-hot gets less
+  than half of update-all's saving.
+- **T3:** On each replayed cluster, the measured saving of `memento+updall` over `memento+wait` is
+  within 10 percentage points of the saving predicted on the same requests.
+- **T4:** Update-all lowers the read hit ratio by more than 1 point in no replayed cluster.
+
+### Update-all scheme
+
+`memento+updall` (and `memento+updall+shed`): every committed write updates the home copy under a
+version guard if there is one, leaves a missing copy missing, and deletes a lease placeholder.
+Emulated tier: core, writes 1/5/20%, α = 1.2 and 24,000 requests/s, 10 paired runs.
+
+**Hypotheses.**
+- **A1:** 0 stale reads.
+- **A2:** At 10% and 20% writes on Zipf, `memento+updall` makes fewer database reads than
+  `memento+upd` (paired 95% interval excludes 0).
+- **A3:** In the core configuration `memento+updall+shed` makes database reads within 5% of `cola`'s.
+
+### Real memcached under overload
+
+One memcached thread serves about 76,000 operations/s (13 µs each). At 20,000 requests/s the busiest
+server ran at 0.035 of that, so overloading it would take about 34 times our request rate, more than
+the 1 Gb/s links carry. Each instance is therefore capped with a cgroup CPU quota
+(`systemd-run --user`, 10 ms period) chosen so that it serves about 2,000 operations/s, like the
+emulated servers. Before use, the cap must hold every instance within 15% of that rate at saturation,
+and keep p99 operation latency under 5 ms at half of it. If it fails either test, the campaign is not
+run on capped memcached and the paper says why.
+
+Schemes: `memento`, `memento+wait`, `memento+upd`, `memento+updall`, `memento+shed`,
+`memento+upd+shed`, `memento+updall+shed`, `cola`. Configurations: core (10 runs), writes 1/5/20% and
+α = 1.2 (5 runs).
+
+**Hypotheses.**
+- **O1:** Shedding keeps the busiest server under capacity; in-place updates without shedding do not.
+- **O2:** Waiting raises plain CH's database reads in the core configuration.
+- **O3:** `memento+updall+shed` makes database reads within 5% of `cola`'s in the core configuration.
+- **O4:** 0 stale reads for every scheme.
+
+### Analysis and reporting
+
+Paired by repeat, 95% Student-t intervals. No run is dropped; runs below 95% of offered load are
+flagged. Every hypothesis is reported as held or failed. If update-all saves under 5% in more than 80%
+of the clusters in the summary, the paper leads with that.

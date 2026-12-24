@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CH with in-place updates (memento+upd), registered in paper/GUIDE.md before
+# CH with in-place updates (memento+upd), registered in paper/REGISTRATIONS.md before
 # running. Waits until the TLC jobs on the cache host have finished, then adds
 # 5 runs per configuration on the emulated tier (res_v2) and on real memcached (res_mc).
 #   setsid -f bash paper_queue_upd.sh > /tmp/chash-paper/queue_upd.log 2>&1 < /dev/null

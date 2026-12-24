@@ -64,7 +64,7 @@ Numbers are macros from `chash/scripts/comp_numbers.py` (values in `eval/numbers
 | C22 | No published work measures this staleness or keeps load-aware copies coherent without a switch; D-HASH notes that its alternate node may serve outdated data and accepts it, and the coherent designs are switch-based (§9) | literature search | `related_work_matrix.md` | manual DBLP/Scholar check before submission |
 | C23 | The finding reproduces on one machine in about 3 minutes | measured | `chash/scripts/smoke.sh` | run it |
 
-Experiment protocol (campaign v2, registered in `GUIDE.md` before running): 10 runs for the headline
+Experiment protocol (campaign v2, registered in `REGISTRATIONS.md` before running): 10 runs for the headline
 configurations and 5 for the others; 60 s warm-up, 30 s measurement, open-loop arrivals; runs paired by
 repeat index (same workload seed and key layout); no run dropped, runs below 95% of offered load
 flagged (`\numlowRuns`). Per-run configuration, seed, outcome and binary SHA-256 are in

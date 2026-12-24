@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge campaign v3 (protocol fixes, registered in paper/GUIDE.md) into the
+"""Merge campaign v3 (protocol fixes, registered in paper/REGISTRATIONS.md) into the
 campaign v2 results for the paper.
 
 Usage: python3 scripts/merge_results.py

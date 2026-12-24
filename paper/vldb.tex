@@ -116,7 +116,7 @@ reduce the database load that skew causes? And what does it take to keep load-aw
 coherent when independent proxies change replica sets at different times? We answer them on a
 four-host cluster with emulated cache servers that overload, and on real memcached, with every read
 checked against the versions acknowledged before it began (\numcheckedAll{} million reads in the
-main campaign), campaigns registered before they ran, and paired comparisons over 5 to 10 runs. Our
+main campaign), hypotheses written before each campaign ran, and paired comparisons over 5 to 10 runs. Our
 findings are these.
 \begin{enumerate}[leftmargin=1.2em]
   \item No key-to-server mapping balances skew; across ten, including the recent minimal-memory
@@ -660,8 +660,8 @@ sizes from Twitter cluster 34~\cite{yang20}, or replays the public Twitter trace
 numbers each key's writes, and the store keeps the highest version.
 
 \paragraph{Methodology.} Each run warms up for 60\,s and measures for 30\,s, starting from empty
-caches. Before running, we registered the configurations, hypotheses, metrics and exclusion rules
-in the artifact. The headline configurations (the core one, the write ratios, $\alpha=1.2$ and 24k
+caches. Before each campaign we wrote down its configurations, hypotheses, metrics and exclusion
+rules (\texttt{paper/REGISTRATIONS.md} in the artifact). The headline configurations (the core one, the write ratios, $\alpha=1.2$ and 24k
 requests/s) have 10 runs and the others 5. Runs with the same index share the workload seed and key
 layout, so we compare two schemes by their per-run differences and give 95\% Student-$t$ intervals
 of those differences. No run is dropped. A run that serves less than 95\% of its offered load is

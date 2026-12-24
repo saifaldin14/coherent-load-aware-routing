@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lease waiting in the plain baselines (registered in paper/GUIDE.md).
+# Lease waiting in the plain baselines (registered in paper/REGISTRATIONS.md).
 # Waits for the TLC reruns on baron, then runs the emulated and real-memcached configurations.
 #   setsid -f bash paper_queue_wait.sh > /tmp/chash-paper/queue_wait.log 2>&1 < /dev/null
 set -u

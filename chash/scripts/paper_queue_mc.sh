@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Real-memcached costs and database-assigned versions (registered in
-# paper/GUIDE.md before running). Waits for campaign v2 to finish, then:
+# paper/REGISTRATIONS.md before running). Waits for campaign v2 to finish, then:
 #   1. dbver: core configuration on the emulated tier with versions assigned by the store;
 #   2. calibration: mccal against one memcached on the cache host;
 #   3. mc: write ratios and alpha 1.2 on real memcached, -cache-svc from step 2.

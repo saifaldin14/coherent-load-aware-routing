@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Campaign v3 (registered in paper/GUIDE.md before running): reruns, with the
+# Campaign v3 (registered in paper/REGISTRATIONS.md before running): reruns, with the
 # protocol fixes (bin12), every scheme whose behaviour the fixes can change or
 # that is new, in every configuration the paper uses it. Results in res_v3;
 # the analysis merges them with campaign v2 (scripts/merge_results.py).

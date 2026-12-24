@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Campaign v2 (registered in paper/GUIDE.md before running): every read checked,
+# Campaign v2 (registered in paper/REGISTRATIONS.md before running): every read checked,
 # more repeats, overhead metrics. Phase 1 runs 5 repeats of every configuration,
 # phase 2 brings the headline configurations to 10 (bench skips runs already
 # recorded, so the queue can be stopped and restarted at any point).
