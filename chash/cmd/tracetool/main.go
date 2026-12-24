@@ -13,6 +13,7 @@ import (
 	"math/rand"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 
 	"chash/internal/stats"
@@ -58,7 +59,38 @@ func main() {
 	sizesOut := flag.String("sizes-out", "data/value_sizes_cluster34.txt", "write value sizes of this cluster")
 	sizesFrom := flag.String("sizes-from", "cluster34", "cluster whose value sizes are written")
 	out := flag.String("out", "results/trace_validation.csv", "validation table")
+	surveyName := flag.String("survey", "", "simulate delete against update on the trace on stdin and write CSV rows under this name")
+	rows := flag.Int("rows", 5_000_000, "-survey: trace rows read")
+	warm := flag.Int("warm", 2_400_000, "-survey: requests that warm the cache")
+	measure := flag.Int("measure", 0, "-survey: requests measured after -warm (0: all)")
+	windows := flag.String("windows", "1,10,-1", "-survey: refill windows in seconds (negative: no refills)")
+	sizesIn := flag.String("sizes-in", "data/value_sizes_cluster34.txt", "-survey: sizes of values the trace never shows")
+	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
+	if *header {
+		fmt.Println(surveyHeader)
+		return
+	}
+	if *surveyName != "" {
+		sizes, err := workload.LoadSizes(*sizesIn)
+		if err != nil {
+			log.Fatal(err)
+		}
+		var ws []int64
+		for _, x := range strings.Split(*windows, ",") {
+			v, err := strconv.ParseInt(x, 10, 64)
+			if err != nil {
+				log.Fatal(err)
+			}
+			ws = append(ws, v)
+		}
+		recs, err := workload.ScanTrace(os.Stdin, *rows)
+		if err != nil {
+			log.Fatal(err)
+		}
+		survey(os.Stdout, *surveyName, recs, sizes.WithMin(8), ws, *warm, *measure)
+		return
+	}
 
 	fh, err := os.Create(*out)
 	if err != nil {

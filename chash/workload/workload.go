@@ -3,6 +3,7 @@ package workload
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"math/rand"
 	"os"
 	"sort"
@@ -146,6 +147,7 @@ type TraceRecord struct {
 	Key       string
 	ValueSize int
 	Op        string
+	Client    string
 }
 
 // ReadTrace parses up to max records (max<=0 means all), skipping malformed
@@ -156,6 +158,11 @@ func ReadTrace(path string, max int) ([]TraceRecord, error) {
 		return nil, err
 	}
 	defer f.Close()
+	return ScanTrace(f, max)
+}
+
+// ScanTrace is ReadTrace on an open stream.
+func ScanTrace(f io.Reader, max int) ([]TraceRecord, error) {
 	var out []TraceRecord
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
@@ -169,7 +176,7 @@ func ReadTrace(path string, max int) ([]TraceRecord, error) {
 		if err1 != nil || err2 != nil {
 			continue
 		}
-		out = append(out, TraceRecord{Time: ts, Key: p[1], ValueSize: vs, Op: p[5]})
+		out = append(out, TraceRecord{Time: ts, Key: p[1], ValueSize: vs, Op: p[5], Client: p[4]})
 		if max > 0 && len(out) >= max {
 			break
 		}

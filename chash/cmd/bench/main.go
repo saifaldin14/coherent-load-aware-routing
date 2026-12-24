@@ -1205,6 +1205,8 @@ func main() {
 	flag.Float64Var(&e.controllerTarget, "target", 0.8, "replication target (fraction of mu)")
 	flag.Float64Var(&e.controllerSC, "shed-cap", 0.9, "shedding cap (fraction of mu)")
 	flag.IntVar(&e.traceMax, "trace-max", 0, "max trace records (0 = all)")
+	traceRules := flag.Bool("trace-rules", false, "read traces as a database sees them: refills removed, delete/incr/decr are writes")
+	refillWindow := flag.Int64("refill-window", 1, "with -trace-rules, seconds after a miss within which the same client's set/add is a refill (negative: never)")
 	flag.Parse()
 
 	e.proxies = splitList(*proxies)
@@ -1231,6 +1233,11 @@ func main() {
 				log.Fatal(err)
 			}
 			log.Printf("trace %s: %d records", name, len(recs))
+			if *traceRules {
+				var refills int
+				recs, refills = workload.Interpret(recs, *refillWindow)
+				log.Printf("trace %s: %d refills removed (window %d s)", name, refills, *refillWindow)
+			}
 			e.traces[name] = recs
 			wlNames = append(wlNames, "trace:"+name)
 		} else {
