@@ -3,7 +3,8 @@
 #   1. trace: the selected Twitter clusters on real memcached, read by the registered
 #      replay rules (1 s refill window), 5 paired runs;
 #   2. udz: update-all on the emulated tier, with CH + updates and CoLA from the same
-#      binaries as paired controls, 10 runs.
+#      binaries as paired controls, 10 runs;
+#   3. survey_traces.sh again (needs it in ~/chash-mh).
 #   setsid -f bash paper_queue_ud.sh cluster... > /tmp/chash-paper/queue_ud.log 2>&1 < /dev/null
 # Runs already in <exp>_summary.csv are skipped, so it can be restarted.
 set -u
@@ -28,11 +29,13 @@ bench() {
 
 echo "=== start $(date)"
 restart MEMCACHED=1
-TS=memento,memento+wait,memento+upd,memento+updall,cola,chbl-e0.25+naive
+TS=memento,memento+wait,memento+upd,memento+updall
+# One server: split over 16, the caches are a few MB each and memcached strands
+# most of it in one 1 MB page per item-size class.
 # 512 store slots: write-heavy clusters offer up to 40,000 writes/s during warm-up.
 for name in "$@"; do
   c=${name#cluster}
-  bench trace 13us 512 -specs $TS -rates 20000 -reps 5 -trace-rules -refill-window 1 -workloads "trace:c$c=$T/c$c.head5M.csv"
+  bench trace 13us 512 -specs $TS -ns 1 -min-cache $((64 << 20)) -rates 20000 -reps 5 -trace-rules -refill-window 1 -workloads "trace:c$c=$T/c$c.head5M.csv"
 done
 echo "=== TRACE DONE $(date)"
 
@@ -42,4 +45,8 @@ bench udz 500us 128 -specs $US -alphas 0.99 -reads 0.9,0.8,0.95,0.99 -rates 2000
 bench udz 500us 128 -specs $US -alphas 1.2 -reads 0.9 -rates 20000 -reps 10
 bench udz 500us 128 -specs $US -alphas 0.99 -reads 0.9 -rates 24000 -reps 10
 bash $H stop > /dev/null
+echo "=== UD RUNS DONE $(date)"
+
+# 3. The offline survey again, with the exploratory read-since-stored policy.
+bash survey_traces.sh $BIN/tracetool $BIN/value_sizes_cluster34.txt /tmp/chash-paper/survey2 8
 echo "=== UD QUEUE DONE $(date)"

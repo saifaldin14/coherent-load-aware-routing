@@ -121,7 +121,8 @@ Other configurations (5 repeats):
 ## 8-proxy rerun (written 24 December 2026, before the rerun)
 
 **Why.** Four `sproxy` processes of the `bin10` build, started on 11 December, were still holding the
-proxy ports on the second proxy host on 24 December. Proxies started there afterwards failed to bind,
+proxy ports on the second proxy host on 24 December. `paper_cluster.sh stop` had
+stopped only the first proxy host unless told otherwise. Proxies started there afterwards failed to bind,
 so every later run with 8 proxies sent half of its requests to `bin10` proxies. The runs with 8
 proxies before that date used `bin10` on purpose, and runs with 1 or 4 proxies never used that host.
 The affected runs are the 15 of campaign v3 with 8 proxies (`cola`, `pegasus+upd`, `pegasus`).
@@ -219,3 +220,20 @@ Schemes: `memento`, `memento+wait`, `memento+upd`, `memento+updall`, `memento+sh
 Paired by repeat, 95% Student-t intervals. No run is dropped; runs below 95% of offered load are
 flagged. Every hypothesis is reported as held or failed. If update-all saves under 5% in more than 80%
 of the clusters in the summary, the paper leads with that.
+
+## Trace runs on one server (written 24 December 2026, after 5 test runs of cluster48)
+
+**Why.** In the first 5 runs (cluster48, 16 servers), delete, lease waiting and both update schemes
+had the same hit ratio (0.37), where the predictor expects 0.67 for delete. Each memcached server had a
+9 MB limit, memcached assigns memory in 1 MB pages to item-size classes, and with more than ten classes
+in use each class was held to about one page. The runs did not test updating. They are not used.
+
+**Change.** The trace runs use one memcached server holding 25% of the data, and at least 64 MB
+(`bench -ns 1 -min-cache`), and the predictions are recomputed on the same requests with that capacity
+(`scripts/trace_runs_prep.sh`). Replication needs more than one server, so `cola` is dropped;
+`chbl-e0.25+naive` is dropped too, since one server leaves nothing to route. Schemes: `memento`,
+`memento+wait`, `memento+upd`, `memento+updall`, 5 paired runs. Clusters and hypotheses T1–T4 are
+unchanged. Seen before writing this: the database reads and hit ratios of those 5 runs.
+
+**Also.** For the same reason the earlier Zipf runs on memcached (at least 8 MB per server) held 90 MB
+of data where the emulated servers held 63 MB. The paper now says so.

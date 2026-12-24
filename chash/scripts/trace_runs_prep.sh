@@ -2,7 +2,7 @@
 # Fetch the clusters chosen by scripts/select_clusters.py (first 5M requests), check
 # them against the survey's checksums, and predict the database reads of the
 # cluster runs: same requests, 2.4M warm-up and 600k measured requests (60 s at
-# 40,000/s, then 30 s at 20,000/s), and memcached's 8 MB per server minimum.
+# 40,000/s, then 30 s at 20,000/s), one server, and a cache of at least 64 MB.
 #   usage: trace_runs_prep.sh <tracetool> <value sizes> <survey sha256> <trace dir> <out csv> cluster...
 set -eu
 TOOL=$1 SIZES=$2 SUMS=$3 DIR=$4 OUT=$5
@@ -17,6 +17,6 @@ for name in "$@"; do
   want=$(awk -v n="$name" '$1==n {print $2}' "$SUMS")
   got=$(sha256sum < "$f" | cut -d' ' -f1)
   [ "$want" = "$got" ] || { echo "$name: checksum mismatch" >&2; exit 1; }
-  "$TOOL" -survey "$name" -sizes-in "$SIZES" -windows 1 -warm 2400000 -measure 600000 -min-cap $((16 << 23)) < "$f" >> "$OUT"
+  "$TOOL" -survey "$name" -sizes-in "$SIZES" -windows 1 -warm 2400000 -measure 600000 -min-cap $((64 << 20)) < "$f" >> "$OUT"
   echo "$name ok, largest value $(awk -F, '$4+0>m {m=$4+0} END {print m}' "$f") bytes" >&2
 done

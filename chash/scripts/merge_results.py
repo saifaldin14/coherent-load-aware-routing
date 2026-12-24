@@ -6,18 +6,33 @@ Usage: python3 scripts/merge_results.py
 Reads results/paper_v2 (emulated, v2), results/paper_mc (real memcached and
 store-assigned versions, v2) and results/paper_v3 (all v3 runs), and writes
 results/paper_final: every row of the schemes rerun in v3 comes from v3; every
-other row from v2. The inputs are left untouched.
+other row from v2. The 8-proxy rows of v3 are replaced by results/paper_v3p8
+(paper/REGISTRATIONS.md, "8-proxy rerun"). The inputs are left untouched.
 """
 import json
 import os
 import shutil
 
 import pandas as pd
+from scipy import stats
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 V2, MC, V3, WAIT, OUT = (os.path.join(ROOT, d) for d in ("paper_v2", "paper_mc", "paper_v3", "paper_wait", "paper_final"))
 RERUN = {"cola", "pegasus+upd", "pegasus", "memento+upd", "memento+upd+shed"}
+V3P8 = os.path.join(ROOT, "paper_v3p8")
 SOURCES = {"stale": V2, "main": V2, "mc": MC, "dbver": MC}
+
+
+def check_rerun(old, new):
+    """The registered check of the 8-proxy rerun: each scheme's mean database reads
+    against the 95% interval of the rows it replaces, and stale reads."""
+    for spec, g in old.groupby("spec"):
+        x, y = g.db_reads, new[new.spec == spec].db_reads
+        if len(x) < 2 or not len(y):
+            continue
+        h = stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / len(x) ** 0.5
+        print(f"8-proxy rerun {spec}: DB reads {x.mean():,.0f} +/- {h:,.0f} before, {y.mean():,.0f} after "
+              f"({'within' if abs(y.mean() - x.mean()) <= h else 'OUTSIDE'}); stale {int(new[new.spec == spec].stale.sum())}")
 
 
 def merge_csv(exp, kind):
@@ -28,7 +43,14 @@ def merge_csv(exp, kind):
         d = pd.read_csv(old)
         frames.append(d[~d.spec.isin(RERUN)])
     if os.path.exists(new):
-        frames.append(pd.read_csv(new))
+        d = pd.read_csv(new)
+        fix = os.path.join(V3P8, f"{exp}_{kind}.csv")
+        if os.path.exists(fix):
+            new8 = pd.read_csv(fix)
+            if kind == "summary":
+                check_rerun(d[d.proxies == 8], new8)
+            d = pd.concat([d[d.proxies != 8], new8], ignore_index=True)
+        frames.append(d)
     # Lease-waiting baselines (new specs only, so they never replace a row).
     w = os.path.join(WAIT, f"{exp}_{kind}.csv")
     if os.path.exists(w):
@@ -39,7 +61,9 @@ def merge_csv(exp, kind):
 
 def merge_manifest(exp):
     rows = []
-    for src, keep in ((SOURCES[exp], lambda m: m.get("spec") not in RERUN), (V3, lambda m: True), (WAIT, lambda m: True)):
+    stale8 = os.path.exists(os.path.join(V3P8, f"{exp}_manifest.jsonl"))
+    for src, keep in ((SOURCES[exp], lambda m: m.get("spec") not in RERUN), (V3, lambda m: not (stale8 and m.get("proxies") == 8)),
+                      (V3P8, lambda m: True), (WAIT, lambda m: True)):
         p = os.path.join(src, f"{exp}_manifest.jsonl")
         if os.path.exists(p):
             rows += [line for line in open(p) if line.strip() and keep(json.loads(line))]

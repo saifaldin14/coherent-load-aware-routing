@@ -172,6 +172,7 @@ type env struct {
 	warm, dur, eventAt             int
 	nkeys                          int
 	cacheFrac                      float64
+	minCache                       int64
 	sizes                          *workload.SizeDist
 	minSize                        int
 	traces                         map[string][]workload.TraceRecord
@@ -796,7 +797,8 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 	for _, k := range warmKeys {
 		dataBytes += itemBytes(k)
 	}
-	perServer := int64(e.cacheFrac * float64(dataBytes) / float64(c.n))
+	capacity := max(int64(e.cacheFrac*float64(dataBytes)), e.minCache)
+	perServer := capacity / int64(c.n)
 	for _, nd := range e.nodes {
 		adminCall(nd.admin, "RECOVER")
 		adminCall(nd.admin, "SVC 0")
@@ -835,7 +837,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 	}
 	// Pre-warm the most popular keys that fit, least popular first.
 	var acc int64
-	limit := int64(0.95 * e.cacheFrac * float64(dataBytes))
+	limit := int64(0.95 * float64(capacity))
 	cut := 0
 	for cut < len(warmKeys) && acc+itemBytes(warmKeys[cut]) <= limit {
 		acc += itemBytes(warmKeys[cut])
@@ -1203,6 +1205,7 @@ func main() {
 	flag.IntVar(&e.eventAt, "event-at", 20, "second of the event")
 	flag.IntVar(&e.nkeys, "keys", 1000000, "key-space size")
 	flag.Float64Var(&e.cacheFrac, "cache-frac", 0.25, "total cache as a fraction of data bytes")
+	flag.Int64Var(&e.minCache, "min-cache", 0, "smallest total cache in bytes (memcached needs memory per item-size class)")
 	flag.IntVar(&e.workers, "workers", 1024, "generator connections")
 	flag.IntVar(&e.gutterN, "gutter", 1, "gutter servers (taken from the highest IDs)")
 	flag.StringVar(&e.outDir, "out", "results/paper", "output directory")

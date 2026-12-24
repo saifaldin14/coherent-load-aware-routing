@@ -32,7 +32,9 @@ stop_host() { # host
 
 case "${1:-}" in
 stop)
-  for h in $CACHE $PROXY_HOSTS; do stop_host "$h"; done
+  # Also every host the last "start" used, so that a "stop" without the same
+  # environment cannot leave services behind.
+  for h in $(cat $D/hosts 2>/dev/null) $CACHE $PROXY_HOSTS; do stop_host "$h"; done
   stop_host "$FRONT"
   echo stopped
   ;;
@@ -47,6 +49,7 @@ start)
   done
   mkdir -p $D
   : > $D/pids
+  echo $CACHE $PROXY_HOSTS > $D/hosts
   bg() { name=$1; shift; setsid "$@" > "$D/$name.log" 2>&1 < /dev/null & echo $! >> $D/pids; }
   bg membership "$BIN/membership" -listen :9100 -timeout 1500ms
   bg backend "$BIN/backend" -listen :9200 -service "$STORE_SVC" -concurrency "$STORE_CONC" ${PG:+-pg "$PG"}

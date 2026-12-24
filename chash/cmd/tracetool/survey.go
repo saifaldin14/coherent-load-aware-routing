@@ -21,6 +21,7 @@ const (
 type entry struct {
 	h          uint64
 	bytes      int64
+	read       bool // hit since stored (memcached's "h" flag)
 	prev, next *entry
 }
 
@@ -71,6 +72,7 @@ func (c *lru) get(h uint64) bool {
 	}
 	c.unlink(e)
 	c.front(e)
+	e.read = true
 	return true
 }
 
@@ -80,6 +82,7 @@ const (
 	polDelete policy = iota
 	polUpdateAll
 	polUpdateHot
+	polUpdateRead // exploratory: update a copy hit since it was stored, else delete
 	numPolicies
 )
 
@@ -140,7 +143,7 @@ func simulate(reqs, warm []workload.Request, capacity int64, from, measure int) 
 			if c.m[r.H] == nil {
 				continue
 			}
-			if policy(p) == polUpdateAll || (policy(p) == polUpdateHot && hot[r.H]) {
+			if policy(p) == polUpdateAll || (policy(p) == polUpdateHot && hot[r.H]) || (policy(p) == polUpdateRead && c.m[r.H].read) {
 				c.put(r.H, itemBytes(r))
 			} else {
 				c.remove(r.H)
@@ -169,7 +172,7 @@ func topKeys(seen map[uint64]int, n int) map[uint64]bool {
 }
 
 const surveyHeader = "cluster,window,rows,requests,refills,keys,mean_value_bytes,reads,writes," +
-	"db_delete,db_updall,db_updhot"
+	"db_delete,db_updall,db_updhot,db_updread"
 
 // survey writes one CSV row per replay interpretation of the trace.
 // minCap is the smallest total capacity (memcached grants at least 8 MB per
@@ -202,8 +205,8 @@ func survey(w io.Writer, name string, recs []workload.TraceRecord, sizes *worklo
 		capacity := max(dataBytes/4, minCap)
 		log.Printf("%s window %d: data %d bytes, cache %d bytes", name, window, dataBytes, capacity)
 		res := simulate(reqs, keys, capacity, from, measure)
-		fmt.Fprintf(w, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%d,%d,%d\n", name, window, len(recs), len(reqs), refills, len(keys),
+		fmt.Fprintf(w, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%d,%d,%d,%d\n", name, window, len(recs), len(reqs), refills, len(keys),
 			float64(valueBytes)/float64(max(1, len(reqs))), res.Reads, res.Writes,
-			res.DB[polDelete], res.DB[polUpdateAll], res.DB[polUpdateHot])
+			res.DB[polDelete], res.DB[polUpdateAll], res.DB[polUpdateHot], res.DB[polUpdateRead])
 	}
 }
