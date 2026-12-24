@@ -47,12 +47,14 @@ hot key. We study what this does to a look-aside cache in front of a mutable dat
 costs to fix. Across ten key-to-server mappings, none balances skew, and the busiest of 16 servers
 carries \numcmpReqLo--\numcmpReqHi{} times the mean load. Load-aware routing with primary-only
 invalidation returns stale data on \numstaleCHBL{} of reads on emulated servers and
-\nummccStaleCHBL{} on real memcached, at rates a simple model predicts, and invalidating every
-candidate server restores freshness but costs more database reads than not balancing. Updating
-written hot keys in place under a version guard, instead of deleting them, reads
-\nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from the database on real memcached than
-consistent hashing whose readers wait for held fill leases, at no higher p99, and shedding cold-key
-reads keeps overloaded servers below capacity. In our core configuration they achieve \numusShareOfCola{} of the
+\nummccStaleCHBL{} on real memcached, as a simple model explains, and invalidating every
+candidate server restores freshness but costs more database reads than not balancing. Under Zipf
+popularity on real memcached, updating written hot keys in place under a version guard, instead of
+deleting them, reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from the database than
+consistent hashing whose readers wait for held fill leases, at equal or lower measured p99. On two
+replayed Twitter traces it changes database reads by at most \numtrUpdVsCH{} against plain consistent
+hashing. Shedding cold-key reads keeps overloaded servers below
+capacity. In our core configuration, updates and shedding together achieve \numusShareOfCola{} of the
 reduction of the most elaborate scheme we built, \cola{}, which keeps load-aware replication coherent while
 independent proxies change replica sets and whose rules TLA+ checks; replication adds at most
 \numcolaVsUSHi\%, only under overload, at up to \numpnnGapUSHi\,ms of p99. No coherent scheme
@@ -122,21 +124,22 @@ findings are these.
         (\S\ref{sec:motivation}).
   \item Load-aware routing with primary-only invalidation, which is what an application gets when it
         deletes through the router, returns stale data on \numstaleCHBL{} of reads (\nummccStaleCHBL{}
-        on memcached), at a rate a simple model predicts. Tracking copies per proxy stays stale with
+        on memcached), which a simple model explains. Tracking copies per proxy stays stale with
         several proxies, and invalidating every candidate is coherent but costs more database reads
         than not balancing (\S\ref{sec:problem}, \S\ref{sec:naive}).
   \item Updating written hot keys in place, under compare-and-swap version guards, instead of
         deleting them reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from real memcached at
         1--20\% writes, and \nummccUpdVsWaitSat\% less at Zipf 1.2, than consistent hashing whose
         readers wait for held fill leases. A delete makes every reader of a hot key wait for the
-        refill or go to the database (\S\ref{sec:eval}, RQ6).
+        refill or go to the database. On the two Twitter traces we replayed, in-place updates changed
+        database reads by at most \numtrUpdVsCH{} (\S\ref{sec:eval}, RQ4 and RQ6).
   \item Under overload, shedding cold-key reads keeps every server below capacity; with in-place
         updates it captures \numusShareOfCola{} of the database-read reduction of the most
         elaborate scheme we built (RQ2, RQ5).
   \item Load-aware replication can be kept coherent across independent proxies and changing
         replica sets with stock memcached. \cola{} does so with agreed hot sets, staged changes and
         failed-write reporting, and TLA+ finds no violation in models of up to
-        \numtlaMaxStates{} states, while removing any of its rules gives a counterexample
+        \numtlaMaxStates{} states, while removing any of its rules but one gives a counterexample
         (\S\ref{sec:design}, \S\ref{sec:verify}). On top of in-place updates and shedding it
         reduces database reads by at most \numcolaVsUSHi\% ($\pm$\numcolaVsUSMaxCI), only under
         overload, and costs up to \numpnnGapUSHi\,ms of p99.
@@ -506,8 +509,11 @@ plan every second. Four rules keep the obligation. (i) A server \emph{joins} a k
 write-only. For $G$ it is in the key's write list but not its read list. A plan sent before the join
 is trusted until at most $\Delta+g$ after it was sent, so if $G>\Delta+g$, every proxy that may read
 the new replica already writes to it. (ii) A server that \emph{leaves} the read list stays in the
-write list for $T_r+G+L$, where $L$ (3\,s) bounds how long after a read is routed its fill can land:
-the cache rejects a fill once its lease placeholder has expired. Replica copies are filled, and updated
+write list for $T_r+G+L$, where $L$ (3\,s) bounds how long after a read is routed its fill can land.
+The bound holds because a proxy drops a read whose cache reply misses its 20\,ms deadline and the
+cache rejects a fill once its lease placeholder has expired (1\,s, up to 2\,s with memcached's
+whole-second clock), provided no proxy stalls between routing a read and sending it for the rest of
+$L$. Replica copies are filled, and updated
 in place, with TTL $T_r$, so they
 expire before the server stops being maintained. (iii) A proxy installs a plan only if its epoch is
 newer than the current one. A proxy whose plan is older than $g$, or that has none after a restart,
@@ -640,7 +646,7 @@ whose servers do not overload at our request rates (RQ6).
 \end{figure*}
 
 \paragraph{Cluster testbed.} The coherence experiments run on four cluster hosts. A front-end host
-runs the load generator, the backing store (a versioned key--value service with 128-way concurrency)
+runs the load generator, the backing store (a versioned key--value service, 5\,ms per request and 128-way concurrency)
 and the controller, a second runs 16 cache servers, and two more run up to eight proxies. Cache
 servers serve each operation in 0.5\,ms with bounded queues, so a server saturates at about
 2{,}000 operations/s and overload appears as timeouts. Because the hot-server problem depends on a
@@ -738,7 +744,8 @@ and \numtrWrDCdep; CH-BL with per-proxy tracking serves \numtrRdCHBL{} and \numt
 skew to correct, \cola{} gains nothing on database reads (within \numtrRdColaVsCH{} of plain CH),
 though it lowers the busiest server's load on cluster 34 from \numtrRdRhoCH{} to \numtrRdRhoCola. On
 the write-heavy cluster 7 its p99 is higher, \numtrWrPnnCola\,ms against \numtrWrPnnCH\,ms for plain
-CH.
+CH. In-place updates alone change database reads by at most \numtrUpdVsCH{} on both traces, so the
+benefit they give under Zipf popularity does not carry over to these two workloads.
 
 \paragraph{RQ5: saturation.} At $\alpha=1.2$ the tier saturates. Plain CH's busiest server reaches
 \numrhoSatCH{} times its capacity and cache operations time out on \numtoSatCH{} of reads, and the
@@ -857,7 +864,9 @@ window of recent requests where Envoy and HAProxy count concurrent requests.
 operations/s, so that four hosts can overload them; real memcached did not overload at the request
 rates our hosts generate, so the benefit of shedding and replication rests on the emulated tier,
 whose relative operation costs match memcached's. Production tiers run hot servers near capacity, but
-how often they overload decides whether those mechanisms pay off. All 16 cache servers share one host and
+how often they overload decides whether those mechanisms pay off. The store answers in 5\,ms, waiting
+clients use one policy (up to 10 retries, 2\,ms apart), and reads and writes follow one popularity
+distribution. All three affect how often a reader meets a held lease, and we did not vary them. All 16 cache servers share one host and
 the proxies two, so network effects between racks are not captured. We replay the first 5\,M
 requests of two Twitter clusters; longer traces and other clusters may differ.
 
@@ -873,8 +882,8 @@ in the core configuration.
 \paragraph{Deployment guidance.} Our results suggest the following order, each step for the condition
 named. With low skew or ample capacity, plain consistent hashing suffices. When written hot keys
 cause refill misses, update them in place under a version guard; this needs only a version in each
-value and compare-and-swap in the cache, and it reduced database reads in every skewed configuration
-we measured, against lease-waiting clients too. Waiting on leases is worth adding where updating is
+value and compare-and-swap in the cache, and it reduced database reads in every Zipf configuration
+we measured, against lease-waiting clients too, though not on the two Twitter traces, where we did not run waiting clients. Waiting on leases is worth adding where updating is
 not possible and servers have headroom, at a cost in p99; on overloaded servers it made things worse. When servers overload, add shedding of cold-key reads, ideally without a check on every
 read, which costs our prototype latency even when nothing is shed. Consider coherent replication
 only when the hottest keys are read far more than they are written, servers stay overloaded after
@@ -892,7 +901,9 @@ Plan epochs come from the controller's clock, so a controller that restarts with
 issues plans that proxies reject until the clock passes the last epoch; meanwhile proxies fall back
 to home-only reads, which is safe. A cache server must not reissue CAS tokens after a restart. Ours start the counter
 from the clock; memcached restarts its counter, so a restarted memcached must stay out of the view
-for longer than a lease (1\,s) before it serves again. We claim freshness for a fixed membership
+for longer than a lease (1\,s) before it serves again. An update uses its token within two 200\,ms
+operation deadlines, so the same wait also outlives outstanding tokens unless a proxy stalls in
+between. We claim freshness for a fixed membership
 view. When a server joins, a proxy that has not yet seen the new view reads some keys from their old
 home while a writer with the new view maintains only the new one, so a stale read is possible for
 any routing, plain consistent hashing included, until every proxy holds the new view. Writes that
@@ -906,12 +917,12 @@ data in front of a mutable database unless every copy is maintained on every wri
 candidate server is coherent but costs more database reads than not balancing. Much of the database
 load that skew causes comes from deleting hot keys. Updating them in place under a version guard
 cut database reads by \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% on real memcached at 1--20\%
-writes, against lease-waiting clients, and shedding cold-key reads kept overloaded servers below
-capacity. Coherent load-aware replication is possible for
+writes under Zipf popularity, against lease-waiting clients, but by at most \numtrUpdVsCH{} on two
+Twitter traces against plain consistent hashing, and shedding cold-key reads kept overloaded servers below capacity. Coherent load-aware replication is possible for
 independent proxies and stock memcached, with agreed hot sets, staged replica-set changes and
 failed-write reporting, and TLA+ found a counterexample for every rule we removed but one. On our
 tier it added at most \numcolaVsUSHi\% over the two simpler mechanisms, only under overload, and cost
-latency. Every read of every run was checked against the versions acknowledged before it.
+latency. Every read of every coherence run was checked against the versions acknowledged before it.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}

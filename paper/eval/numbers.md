@@ -135,6 +135,7 @@
 | `\numtrWrRhoCH` | 0.48 | trace:c7: CH max load |
 | `\numtrWrPnnCola` | 20.1 | trace:c7: CoLA p99 ms |
 | `\numtrWrPnnCH` | 10.7 | trace:c7: CH p99 ms |
+| `\numtrUpdVsCH` | 0.1% | largest absolute difference between CH + updates' and CH's DB reads over the two traces |
 | `\numloadVsLo` | 2 | min % CoLA DB requests below the best coherent baseline, 16k-24k |
 | `\numloadVsHi` | 11 | max % CoLA DB requests below the best coherent baseline, 16k-24k |
 | `\numopsCola` | 3.2 | CoLA cache operations per write, upper bound (deletes + 2 x updates), core |
