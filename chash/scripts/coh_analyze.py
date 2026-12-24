@@ -25,7 +25,7 @@ os.makedirs(FIG, exist_ok=True)
 
 FAMILY = {"cola": "CoLA (hot set)", "pegasus+upd": "CoLA (hot set)", "pegasus": "CoLA (hot set)", "chbl-e0.25": "CH-BL", "dchoices": "D-Choices",
           "pkg": "PKG", "memento": "CH (no load balancing)"}
-MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates", "in-place updates + shedding", "lease waiting", "shedding, lease waiting", "in-place updates, lease waiting", "in-place updates + shedding, lease waiting"]
+MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates", "in-place updates + shedding", "update-all", "update-all + shedding", "lease waiting", "shedding, lease waiting", "in-place updates, lease waiting", "in-place updates + shedding, lease waiting"]
 
 
 def label(spec):
@@ -42,6 +42,10 @@ def label(spec):
         return FAMILY[spec], "delete, no shedding"
     if spec == "memento+upd":
         return FAMILY["memento"], "in-place updates"
+    if spec == "memento+updall":
+        return FAMILY["memento"], "update-all"
+    if spec == "memento+updall+shed":
+        return FAMILY["memento"], "update-all + shedding"
     if spec.endswith("+shed"):
         base = spec[:-5]
         return FAMILY.get(base, base), ("local tracking + shedding" if base != "memento" else "shedding")

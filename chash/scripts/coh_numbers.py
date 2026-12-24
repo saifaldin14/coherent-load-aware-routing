@@ -142,7 +142,7 @@ bc, bcn = best_coherent(core)
 put("dbBestCoh", bc, "{:,.0f}", f"DB reads/s of the best coherent baseline, core ({bcn})")
 put("colaVsBestCoh", gain(core, "cola", bcn) if bcn else np.nan, "{:.0f}\\%",
     "CoLA DB reads below the best coherent baseline, core")
-NAMES = {"memento": "CH", "memento+shed": "CH with shedding", "memento+upd": "CH with in-place updates", "memento+upd+shed": "CH with in-place updates and shedding", "chbl-e0.25+coh": "CH-BL with whole-set invalidation",
+NAMES = {"memento": "CH", "memento+shed": "CH with shedding", "memento+upd": "CH with in-place updates", "memento+upd+shed": "CH with in-place updates and shedding", "memento+updall": "CH with update-all", "memento+updall+shed": "CH with update-all and shedding", "chbl-e0.25+coh": "CH-BL with whole-set invalidation",
          "chbl-e0.25+coh2": "CH-BL with whole-set invalidation ($c=2$)", "dchoices+coh": "D-Choices with whole-set invalidation",
          "dchoices+coh2": "D-Choices with whole-set invalidation ($c=2$)", "pkg": "PKG with tracking"}
 macros["nameBestCoh"] = NAMES.get(bcn, "??")
