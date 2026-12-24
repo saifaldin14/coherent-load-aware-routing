@@ -1,0 +1,984 @@
+TLC2 Version 2026.12.11.044615 (rev: 308bdb6)
+Running breadth-first search Model-Checking with fp 68 and seed 8815108426438417151 with 14 workers on 32 cores with 18204MB heap and 64MB offheap memory [pid: 3807574] (Linux 6.8.0-59-generic amd64, Ubuntu 21.0.7 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/sa29ali/chash-mh/spec3/LookAsideDynamic.tla
+Parsing file /tmp/tlc-16285302344110392291/Naturals.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-16285302344110392291/FiniteSets.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-16285302344110392291/TLC.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-16285302344110392291/_TLCTrace.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-16285302344110392291/Sequences.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-16285302344110392291/TLCExt.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-16285302344110392291/Integers.tla (jar:file:/home/sa29ali/chash-mh/spec3/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module LookAsideDynamic
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module LookAsideDynamic
+Starting... (2026-12-15 07:14:25)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-15 07:14:25.
+Progress(14) at 2026-12-15 07:14:28: 666,052 states generated (666,052 s/min), 185,981 distinct states found (185,981 ds/min), 122,769 states left on queue.
+Progress(17) at 2026-12-15 07:15:28: 37,993,613 states generated (37,327,561 s/min), 6,924,304 distinct states found (6,738,323 ds/min), 4,062,273 states left on queue.
+Progress(18) at 2026-12-15 07:16:28: 78,481,410 states generated (40,487,797 s/min), 13,073,933 distinct states found (6,149,629 ds/min), 7,304,749 states left on queue.
+Progress(19) at 2026-12-15 07:17:28: 118,954,490 states generated (40,473,080 s/min), 19,006,643 distinct states found (5,932,710 ds/min), 10,385,714 states left on queue.
+Progress(19) at 2026-12-15 07:18:28: 161,780,843 states generated (42,826,353 s/min), 24,645,213 distinct states found (5,638,570 ds/min), 13,105,751 states left on queue.
+Progress(19) at 2026-12-15 07:19:28: 203,220,596 states generated (41,439,753 s/min), 29,971,349 distinct states found (5,326,136 ds/min), 15,561,426 states left on queue.
+Progress(20) at 2026-12-15 07:20:28: 244,849,828 states generated (41,629,232 s/min), 35,646,489 distinct states found (5,675,140 ds/min), 18,364,188 states left on queue.
+Progress(20) at 2026-12-15 07:21:28: 287,757,251 states generated (42,907,423 s/min), 41,013,737 distinct states found (5,367,248 ds/min), 20,852,240 states left on queue.
+Progress(20) at 2026-12-15 07:22:28: 330,441,143 states generated (42,683,892 s/min), 45,944,777 distinct states found (4,931,040 ds/min), 22,975,685 states left on queue.
+Progress(20) at 2026-12-15 07:23:28: 372,581,216 states generated (42,140,073 s/min), 50,897,015 distinct states found (4,952,238 ds/min), 25,057,732 states left on queue.
+Progress(20) at 2026-12-15 07:24:28: 414,257,028 states generated (41,675,812 s/min), 55,919,185 distinct states found (5,022,170 ds/min), 27,170,339 states left on queue.
+Progress(20) at 2026-12-15 07:25:28: 456,474,059 states generated (42,217,031 s/min), 60,734,937 distinct states found (4,815,752 ds/min), 29,301,003 states left on queue.
+Progress(20) at 2026-12-15 07:26:28: 498,005,769 states generated (41,531,710 s/min), 66,278,193 distinct states found (5,543,256 ds/min), 31,967,399 states left on queue.
+Progress(21) at 2026-12-15 07:27:28: 539,889,082 states generated (41,883,313 s/min), 71,255,555 distinct states found (4,977,362 ds/min), 33,956,368 states left on queue.
+Progress(21) at 2026-12-15 07:28:28: 581,344,314 states generated (41,455,232 s/min), 76,050,322 distinct states found (4,794,767 ds/min), 36,064,664 states left on queue.
+Progress(21) at 2026-12-15 07:29:28: 625,310,759 states generated (43,966,445 s/min), 80,555,539 distinct states found (4,505,217 ds/min), 37,878,516 states left on queue.
+Progress(21) at 2026-12-15 07:30:28: 668,667,043 states generated (43,356,284 s/min), 85,162,901 distinct states found (4,607,362 ds/min), 39,593,990 states left on queue.
+Progress(21) at 2026-12-15 07:31:28: 711,263,244 states generated (42,596,201 s/min), 89,937,473 distinct states found (4,774,572 ds/min), 41,539,389 states left on queue.
+Progress(21) at 2026-12-15 07:32:28: 753,714,165 states generated (42,450,921 s/min), 94,349,132 distinct states found (4,411,659 ds/min), 43,101,028 states left on queue.
+Progress(21) at 2026-12-15 07:33:28: 795,752,895 states generated (42,038,730 s/min), 99,317,180 distinct states found (4,968,048 ds/min), 45,113,631 states left on queue.
+Progress(21) at 2026-12-15 07:34:28: 838,111,872 states generated (42,358,977 s/min), 103,838,943 distinct states found (4,521,763 ds/min), 46,809,909 states left on queue.
+Progress(21) at 2026-12-15 07:35:28: 882,030,713 states generated (43,918,841 s/min), 108,483,542 distinct states found (4,644,599 ds/min), 48,746,404 states left on queue.
+Progress(21) at 2026-12-15 07:36:28: 924,496,173 states generated (42,465,460 s/min), 113,478,775 distinct states found (4,995,233 ds/min), 50,936,039 states left on queue.
+Progress(21) at 2026-12-15 07:37:28: 967,038,300 states generated (42,542,127 s/min), 118,293,975 distinct states found (4,815,200 ds/min), 52,930,610 states left on queue.
+Progress(21) at 2026-12-15 07:38:28: 1,008,100,636 states generated (41,062,336 s/min), 122,964,207 distinct states found (4,670,232 ds/min), 54,685,433 states left on queue.
+Progress(21) at 2026-12-15 07:39:28: 1,050,691,671 states generated (42,591,035 s/min), 127,822,714 distinct states found (4,858,507 ds/min), 56,506,506 states left on queue.
+Progress(21) at 2026-12-15 07:40:28: 1,094,191,486 states generated (43,499,815 s/min), 132,451,324 distinct states found (4,628,610 ds/min), 58,385,590 states left on queue.
+Progress(21) at 2026-12-15 07:41:28: 1,136,148,000 states generated (41,956,514 s/min), 136,761,231 distinct states found (4,309,907 ds/min), 60,084,112 states left on queue.
+Progress(21) at 2026-12-15 07:42:28: 1,180,331,687 states generated (44,183,687 s/min), 141,202,530 distinct states found (4,441,299 ds/min), 61,861,397 states left on queue.
+Progress(21) at 2026-12-15 07:43:28: 1,224,696,239 states generated (44,364,552 s/min), 145,317,084 distinct states found (4,114,554 ds/min), 63,127,360 states left on queue.
+Checkpointing of run /tmp/tlc-sa29ali/dyn_bug_slowPlans/26-12-15-07-14-24.290
+Checkpointing completed at (2026-12-15 07:44:28)
+Progress(21) at 2026-12-15 07:44:28: 1,268,616,838 states generated (43,920,599 s/min), 149,552,177 distinct states found (4,235,093 ds/min), 64,473,568 states left on queue.
+Progress(21) at 2026-12-15 07:45:28: 1,310,297,369 states generated (41,680,531 s/min), 153,973,218 distinct states found (4,421,041 ds/min), 66,192,694 states left on queue.
+Progress(21) at 2026-12-15 07:46:28: 1,352,514,755 states generated (42,217,386 s/min), 158,215,644 distinct states found (4,242,426 ds/min), 67,612,641 states left on queue.
+Progress(21) at 2026-12-15 07:47:28: 1,396,011,048 states generated (43,496,293 s/min), 162,551,261 distinct states found (4,335,617 ds/min), 69,082,861 states left on queue.
+Progress(21) at 2026-12-15 07:48:28: 1,436,314,106 states generated (40,303,058 s/min), 166,609,560 distinct states found (4,058,299 ds/min), 70,366,226 states left on queue.
+Progress(22) at 2026-12-15 07:49:28: 1,474,900,792 states generated (38,586,686 s/min), 171,072,750 distinct states found (4,463,190 ds/min), 72,196,563 states left on queue.
+Progress(22) at 2026-12-15 07:50:28: 1,507,886,544 states generated (32,985,752 s/min), 174,373,085 distinct states found (3,300,335 ds/min), 73,303,287 states left on queue.
+Progress(22) at 2026-12-15 07:51:29: 1,544,616,235 states generated (36,729,691 s/min), 178,022,152 distinct states found (3,649,067 ds/min), 74,519,206 states left on queue.
+Progress(22) at 2026-12-15 07:52:29: 1,579,539,737 states generated (34,923,502 s/min), 181,207,132 distinct states found (3,184,980 ds/min), 75,557,252 states left on queue.
+Progress(22) at 2026-12-15 07:53:29: 1,611,629,200 states generated (32,089,463 s/min), 184,719,155 distinct states found (3,512,023 ds/min), 77,067,215 states left on queue.
+Progress(22) at 2026-12-15 07:54:29: 1,643,393,157 states generated (31,763,957 s/min), 187,719,160 distinct states found (3,000,005 ds/min), 78,129,483 states left on queue.
+Progress(22) at 2026-12-15 07:55:29: 1,673,355,700 states generated (29,962,543 s/min), 191,300,317 distinct states found (3,581,157 ds/min), 79,654,294 states left on queue.
+Progress(22) at 2026-12-15 07:56:29: 1,705,065,875 states generated (31,710,175 s/min), 194,836,980 distinct states found (3,536,663 ds/min), 81,149,145 states left on queue.
+Progress(22) at 2026-12-15 07:57:29: 1,738,548,010 states generated (33,482,135 s/min), 198,494,149 distinct states found (3,657,169 ds/min), 82,627,237 states left on queue.
+Progress(22) at 2026-12-15 07:58:29: 1,771,461,721 states generated (32,913,711 s/min), 201,729,676 distinct states found (3,235,527 ds/min), 83,669,597 states left on queue.
+Progress(22) at 2026-12-15 07:59:29: 1,803,398,879 states generated (31,937,158 s/min), 205,271,701 distinct states found (3,542,025 ds/min), 84,940,017 states left on queue.
+Progress(22) at 2026-12-15 08:00:29: 1,836,755,811 states generated (33,356,932 s/min), 208,650,386 distinct states found (3,378,685 ds/min), 86,022,549 states left on queue.
+Progress(22) at 2026-12-15 08:01:29: 1,870,064,024 states generated (33,308,213 s/min), 212,155,798 distinct states found (3,505,412 ds/min), 87,175,691 states left on queue.
+Progress(22) at 2026-12-15 08:02:29: 1,901,626,043 states generated (31,562,019 s/min), 215,589,636 distinct states found (3,433,838 ds/min), 88,318,820 states left on queue.
+Progress(22) at 2026-12-15 08:03:29: 1,934,855,308 states generated (33,229,265 s/min), 218,941,184 distinct states found (3,351,548 ds/min), 89,470,207 states left on queue.
+Progress(22) at 2026-12-15 08:04:29: 1,967,695,117 states generated (32,839,809 s/min), 222,168,832 distinct states found (3,227,648 ds/min), 90,738,701 states left on queue.
+Progress(22) at 2026-12-15 08:05:29: 2,000,596,295 states generated (32,901,178 s/min), 225,588,308 distinct states found (3,419,476 ds/min), 92,113,037 states left on queue.
+Progress(22) at 2026-12-15 08:06:29: 2,032,445,979 states generated (31,849,684 s/min), 228,771,787 distinct states found (3,183,479 ds/min), 93,263,071 states left on queue.
+Progress(22) at 2026-12-15 08:07:29: 2,067,977,459 states generated (35,531,480 s/min), 231,951,924 distinct states found (3,180,137 ds/min), 94,326,591 states left on queue.
+Progress(22) at 2026-12-15 08:08:29: 2,101,212,787 states generated (33,235,328 s/min), 235,067,699 distinct states found (3,115,775 ds/min), 95,518,064 states left on queue.
+Progress(22) at 2026-12-15 08:09:29: 2,135,287,144 states generated (34,074,357 s/min), 237,989,742 distinct states found (2,922,043 ds/min), 96,427,272 states left on queue.
+Progress(22) at 2026-12-15 08:10:29: 2,171,163,760 states generated (35,876,616 s/min), 240,722,526 distinct states found (2,732,784 ds/min), 96,914,360 states left on queue.
+Progress(22) at 2026-12-15 08:11:29: 2,204,519,738 states generated (33,355,978 s/min), 244,005,595 distinct states found (3,283,069 ds/min), 98,041,162 states left on queue.
+Progress(22) at 2026-12-15 08:12:29: 2,237,377,678 states generated (32,857,940 s/min), 247,436,448 distinct states found (3,430,853 ds/min), 99,128,445 states left on queue.
+Progress(22) at 2026-12-15 08:13:29: 2,272,379,916 states generated (35,002,238 s/min), 250,415,215 distinct states found (2,978,767 ds/min), 100,003,854 states left on queue.
+Checkpointing of run /tmp/tlc-sa29ali/dyn_bug_slowPlans/26-12-15-07-14-24.290
+Checkpointing completed at (2026-12-15 08:14:32)
+Progress(22) at 2026-12-15 08:14:32: 2,309,005,499 states generated (36,625,583 s/min), 253,927,810 distinct states found (3,512,595 ds/min), 101,163,161 states left on queue.
+Progress(22) at 2026-12-15 08:15:32: 2,348,328,528 states generated (39,323,029 s/min), 257,674,634 distinct states found (3,746,824 ds/min), 102,488,517 states left on queue.
+Progress(22) at 2026-12-15 08:16:32: 2,387,571,808 states generated (39,243,280 s/min), 261,494,686 distinct states found (3,820,052 ds/min), 103,647,161 states left on queue.
+Progress(22) at 2026-12-15 08:17:32: 2,428,250,388 states generated (40,678,580 s/min), 265,103,424 distinct states found (3,608,738 ds/min), 104,596,704 states left on queue.
+Progress(22) at 2026-12-15 08:18:32: 2,460,310,722 states generated (32,060,334 s/min), 268,432,081 distinct states found (3,328,657 ds/min), 105,775,450 states left on queue.
+Progress(22) at 2026-12-15 08:19:32: 2,460,425,819 states generated (115,097 s/min), 268,442,973 distinct states found (10,892 ds/min), 105,780,639 states left on queue.
+Progress(22) at 2026-12-15 08:20:32: 2,479,407,750 states generated (18,981,931 s/min), 270,212,910 distinct states found (1,769,937 ds/min), 106,261,728 states left on queue.
+Progress(22) at 2026-12-15 08:21:32: 2,504,507,568 states generated (25,099,818 s/min), 272,833,440 distinct states found (2,620,530 ds/min), 107,077,039 states left on queue.
+Progress(22) at 2026-12-15 08:22:32: 2,534,301,883 states generated (29,794,315 s/min), 275,861,004 distinct states found (3,027,564 ds/min), 108,097,408 states left on queue.
+Progress(22) at 2026-12-15 08:23:32: 2,569,004,967 states generated (34,703,084 s/min), 279,586,562 distinct states found (3,725,558 ds/min), 109,565,437 states left on queue.
+Progress(23) at 2026-12-15 08:24:32: 2,585,774,490 states generated (16,769,523 s/min), 281,341,193 distinct states found (1,754,631 ds/min), 110,168,526 states left on queue.
+Progress(23) at 2026-12-15 08:25:32: 2,611,607,761 states generated (25,833,271 s/min), 283,912,206 distinct states found (2,571,013 ds/min), 111,032,343 states left on queue.
+Progress(23) at 2026-12-15 08:26:32: 2,648,889,806 states generated (37,282,045 s/min), 287,158,980 distinct states found (3,246,774 ds/min), 111,846,544 states left on queue.
+Progress(23) at 2026-12-15 08:27:32: 2,669,814,872 states generated (20,925,066 s/min), 289,040,130 distinct states found (1,881,150 ds/min), 112,378,699 states left on queue.
+Progress(23) at 2026-12-15 08:28:32: 2,686,943,900 states generated (17,129,028 s/min), 290,867,765 distinct states found (1,827,635 ds/min), 113,009,157 states left on queue.
+Progress(23) at 2026-12-15 08:29:32: 2,706,817,500 states generated (19,873,600 s/min), 292,812,093 distinct states found (1,944,328 ds/min), 113,659,655 states left on queue.
+Progress(23) at 2026-12-15 08:30:32: 2,730,292,810 states generated (23,475,310 s/min), 294,685,169 distinct states found (1,873,076 ds/min), 114,142,365 states left on queue.
+Progress(23) at 2026-12-15 08:31:32: 2,754,445,630 states generated (24,152,820 s/min), 296,765,250 distinct states found (2,080,081 ds/min), 114,788,851 states left on queue.
+Progress(23) at 2026-12-15 08:32:32: 2,777,423,502 states generated (22,977,872 s/min), 299,226,233 distinct states found (2,460,983 ds/min), 115,823,704 states left on queue.
+Progress(23) at 2026-12-15 08:33:32: 2,805,318,472 states generated (27,894,970 s/min), 302,178,942 distinct states found (2,952,709 ds/min), 116,991,221 states left on queue.
+Progress(23) at 2026-12-15 08:34:32: 2,836,283,689 states generated (30,965,217 s/min), 304,833,464 distinct states found (2,654,522 ds/min), 117,815,921 states left on queue.
+Progress(23) at 2026-12-15 08:35:32: 2,859,805,630 states generated (23,521,941 s/min), 307,422,973 distinct states found (2,589,509 ds/min), 118,823,650 states left on queue.
+Progress(23) at 2026-12-15 08:36:32: 2,878,647,533 states generated (18,841,903 s/min), 309,416,321 distinct states found (1,993,348 ds/min), 119,494,172 states left on queue.
+Progress(23) at 2026-12-15 08:37:32: 2,892,523,637 states generated (13,876,104 s/min), 311,002,883 distinct states found (1,586,562 ds/min), 120,160,968 states left on queue.
+Progress(23) at 2026-12-15 08:38:32: 2,909,434,218 states generated (16,910,581 s/min), 312,864,500 distinct states found (1,861,617 ds/min), 120,945,442 states left on queue.
+Progress(23) at 2026-12-15 08:39:32: 2,926,208,210 states generated (16,773,992 s/min), 314,566,399 distinct states found (1,701,899 ds/min), 121,543,716 states left on queue.
+Progress(23) at 2026-12-15 08:40:32: 2,942,312,572 states generated (16,104,362 s/min), 316,183,168 distinct states found (1,616,769 ds/min), 122,112,905 states left on queue.
+Progress(23) at 2026-12-15 08:41:32: 2,962,711,959 states generated (20,399,387 s/min), 318,110,711 distinct states found (1,927,543 ds/min), 122,832,725 states left on queue.
+Progress(23) at 2026-12-15 08:42:32: 2,997,603,933 states generated (34,891,974 s/min), 321,789,207 distinct states found (3,678,496 ds/min), 124,245,997 states left on queue.
+Progress(23) at 2026-12-15 08:43:32: 3,021,537,342 states generated (23,933,409 s/min), 323,998,023 distinct states found (2,208,816 ds/min), 124,897,866 states left on queue.
+Checkpointing of run /tmp/tlc-sa29ali/dyn_bug_slowPlans/26-12-15-07-14-24.290
+Checkpointing completed at (2026-12-15 08:44:34)
+Progress(23) at 2026-12-15 08:44:34: 3,042,582,985 states generated (21,045,643 s/min), 326,059,778 distinct states found (2,061,755 ds/min), 125,487,099 states left on queue.
+Progress(23) at 2026-12-15 08:45:34: 3,057,590,784 states generated (15,007,799 s/min), 327,393,481 distinct states found (1,333,703 ds/min), 125,871,363 states left on queue.
+Progress(23) at 2026-12-15 08:46:34: 3,083,993,694 states generated (26,402,910 s/min), 330,139,393 distinct states found (2,745,912 ds/min), 126,807,811 states left on queue.
+Progress(23) at 2026-12-15 08:47:34: 3,112,951,284 states generated (28,957,590 s/min), 332,913,758 distinct states found (2,774,365 ds/min), 127,526,264 states left on queue.
+Progress(23) at 2026-12-15 08:48:34: 3,149,288,468 states generated (36,337,184 s/min), 336,580,935 distinct states found (3,667,177 ds/min), 128,704,754 states left on queue.
+Progress(23) at 2026-12-15 08:49:34: 3,185,394,249 states generated (36,105,781 s/min), 340,150,015 distinct states found (3,569,080 ds/min), 129,728,894 states left on queue.
+Progress(23) at 2026-12-15 08:50:34: 3,211,656,963 states generated (26,262,714 s/min), 342,673,147 distinct states found (2,523,132 ds/min), 130,424,523 states left on queue.
+Progress(23) at 2026-12-15 08:51:34: 3,229,705,708 states generated (18,048,745 s/min), 344,889,047 distinct states found (2,215,900 ds/min), 131,169,362 states left on queue.
+Progress(23) at 2026-12-15 08:52:34: 3,261,798,015 states generated (32,092,307 s/min), 347,814,001 distinct states found (2,924,954 ds/min), 131,960,303 states left on queue.
+Progress(23) at 2026-12-15 08:53:34: 3,295,829,269 states generated (34,031,254 s/min), 351,209,214 distinct states found (3,395,213 ds/min), 133,100,262 states left on queue.
+Progress(23) at 2026-12-15 08:54:34: 3,315,803,660 states generated (19,974,391 s/min), 353,113,880 distinct states found (1,904,666 ds/min), 133,720,844 states left on queue.
+Progress(23) at 2026-12-15 08:55:34: 3,339,705,756 states generated (23,902,096 s/min), 355,435,019 distinct states found (2,321,139 ds/min), 134,671,730 states left on queue.
+Progress(23) at 2026-12-15 08:56:34: 3,365,424,670 states generated (25,718,914 s/min), 357,566,206 distinct states found (2,131,187 ds/min), 135,288,375 states left on queue.
+Progress(23) at 2026-12-15 08:57:34: 3,386,443,454 states generated (21,018,784 s/min), 359,532,288 distinct states found (1,966,082 ds/min), 135,976,246 states left on queue.
+Progress(23) at 2026-12-15 08:58:34: 3,407,621,389 states generated (21,177,935 s/min), 361,588,481 distinct states found (2,056,193 ds/min), 136,724,967 states left on queue.
+Progress(23) at 2026-12-15 08:59:34: 3,435,989,857 states generated (28,368,468 s/min), 364,273,509 distinct states found (2,685,028 ds/min), 137,705,200 states left on queue.
+Progress(23) at 2026-12-15 09:00:34: 3,455,635,652 states generated (19,645,795 s/min), 366,372,612 distinct states found (2,099,103 ds/min), 138,463,739 states left on queue.
+Progress(23) at 2026-12-15 09:01:34: 3,478,536,338 states generated (22,900,686 s/min), 368,188,888 distinct states found (1,816,276 ds/min), 138,934,201 states left on queue.
+Progress(23) at 2026-12-15 09:02:34: 3,501,450,633 states generated (22,914,295 s/min), 370,218,143 distinct states found (2,029,255 ds/min), 139,602,604 states left on queue.
+Progress(23) at 2026-12-15 09:03:34: 3,527,645,727 states generated (26,195,094 s/min), 372,540,366 distinct states found (2,322,223 ds/min), 140,315,264 states left on queue.
+Progress(23) at 2026-12-15 09:04:34: 3,561,293,171 states generated (33,647,444 s/min), 375,482,112 distinct states found (2,941,746 ds/min), 141,305,977 states left on queue.
+Progress(23) at 2026-12-15 09:05:34: 3,584,893,618 states generated (23,600,447 s/min), 377,545,892 distinct states found (2,063,780 ds/min), 142,110,247 states left on queue.
+Progress(23) at 2026-12-15 09:06:34: 3,612,157,263 states generated (27,263,645 s/min), 379,732,080 distinct states found (2,186,188 ds/min), 142,746,988 states left on queue.
+Progress(23) at 2026-12-15 09:07:34: 3,641,526,018 states generated (29,368,755 s/min), 381,803,528 distinct states found (2,071,448 ds/min), 143,043,760 states left on queue.
+Progress(23) at 2026-12-15 09:08:34: 3,670,813,132 states generated (29,287,114 s/min), 383,878,910 distinct states found (2,075,382 ds/min), 143,284,280 states left on queue.
+Progress(23) at 2026-12-15 09:09:34: 3,694,741,633 states generated (23,928,501 s/min), 386,541,312 distinct states found (2,662,402 ds/min), 144,310,758 states left on queue.
+Progress(23) at 2026-12-15 09:10:34: 3,726,778,706 states generated (32,037,073 s/min), 389,138,175 distinct states found (2,596,863 ds/min), 144,909,221 states left on queue.
+Progress(23) at 2026-12-15 09:11:34: 3,746,975,230 states generated (20,196,524 s/min), 391,456,513 distinct states found (2,318,338 ds/min), 145,706,559 states left on queue.
+Progress(23) at 2026-12-15 09:12:34: 3,768,783,403 states generated (21,808,173 s/min), 393,348,923 distinct states found (1,892,410 ds/min), 146,125,412 states left on queue.
+Progress(23) at 2026-12-15 09:13:34: 3,793,593,337 states generated (24,809,934 s/min), 395,118,339 distinct states found (1,769,416 ds/min), 146,447,747 states left on queue.
+Checkpointing of run /tmp/tlc-sa29ali/dyn_bug_slowPlans/26-12-15-07-14-24.290
+Checkpointing completed at (2026-12-15 09:14:36)
+Progress(23) at 2026-12-15 09:14:36: 3,824,602,288 states generated (31,008,951 s/min), 397,895,423 distinct states found (2,777,084 ds/min), 147,314,954 states left on queue.
+Progress(23) at 2026-12-15 09:15:36: 3,838,708,518 states generated (14,106,230 s/min), 399,206,167 distinct states found (1,310,744 ds/min), 147,716,236 states left on queue.
+Progress(23) at 2026-12-15 09:16:36: 3,864,310,510 states generated (25,601,992 s/min), 401,370,954 distinct states found (2,164,787 ds/min), 148,288,516 states left on queue.
+Progress(23) at 2026-12-15 09:17:36: 3,887,834,339 states generated (23,523,829 s/min), 403,744,509 distinct states found (2,373,555 ds/min), 149,140,080 states left on queue.
+Progress(23) at 2026-12-15 09:18:36: 3,913,957,775 states generated (26,123,436 s/min), 405,956,643 distinct states found (2,212,134 ds/min), 149,731,523 states left on queue.
+Progress(23) at 2026-12-15 09:19:36: 3,943,162,296 states generated (29,204,521 s/min), 408,397,568 distinct states found (2,440,925 ds/min), 150,465,493 states left on queue.
+Error: Invariant FreshRead is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 0
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 2: <Ctl line 320, col 61 to line 320, col 72 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]} @@
+  p2 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]} )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 0
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 3: <Deliver(p1) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 0
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 4: <Deliver(p2) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0] )
+/\ changes = 0
+/\ planAge = (p1 :> 0 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 5: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = (p1 :> {} @@ p2 :> {})
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
+/\ changes = 0
+/\ planAge = (p1 :> 1 @@ p2 :> 1)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 6: <Ctl line 320, col 61 to line 320, col 72 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 1
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]} @@
+  p2 :> {[role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0]} )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "out"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
+/\ changes = 0
+/\ planAge = (p1 :> 1 @@ p2 :> 1)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 7: <Ctl line 320, col 6 to line 320, col 15 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 0] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = TRUE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1] )
+/\ changes = 1
+/\ planAge = (p1 :> 1 @@ p2 :> 1)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 8: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 1
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 1],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 1] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] )
+/\ changes = 1
+/\ planAge = (p1 :> 2 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 9: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 2
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 2] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 2] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] )
+/\ changes = 1
+/\ planAge = (p1 :> 2 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 10: <Deliver(p1) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 2
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 2]} @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 2] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 2] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] )
+/\ changes = 1
+/\ planAge = (p1 :> 0 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 11: <Tick line 296, col 3 to line 310, col 39 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 2
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 3
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :> {[role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3]} @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "joining"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 4] )
+/\ changes = 1
+/\ planAge = (p1 :> 1 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 12: <Ctl line 320, col 20 to line 320, col 27 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 4] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 2)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 13: <Deliver(p2) line 122, col 3 to line 129, col 41 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 0)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "home")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 14: <RStart(r1) line 188, col 3 to line 194, col 48 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "mg")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 0
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 0)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0] ]
+
+State 15: <RGet(r1) line 197, col 3 to line 214, col 58 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "dbFill")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 1
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 1] ]
+
+State 16: <RDb(r1) line 217, col 3 to line 221, col 64 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "fill")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 1
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 1, k |-> "ph", v |-> 0, life |-> 1] ]
+
+State 17: <RFill(r1) line 224, col 3 to line 232, col 70 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 0
+/\ roleAge = 0
+/\ dbVer = 0
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "done")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 0)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 0)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 18: <WCommit(w1) line 243, col 3 to line 249, col 97 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {"home"})
+/\ rpc = (r1 :> "done")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 19: <RNext(r1) line 235, col 3 to line 238, col 70 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {"home"})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 20: <WCopy(w1) line 254, col 3 to line 266, col 20 of module LookAsideDynamic>
+/\ ackVer = 0
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "copies")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 21: <WAck(w1) line 279, col 3 to line 283, col 20 of module LookAsideDynamic>
+/\ ackVer = 1
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 1)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "idle")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 0)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 22: <RStart(r1) line 188, col 3 to line 194, col 48 of module LookAsideDynamic>
+/\ ackVer = 1
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 2)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "mg")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 1)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+State 23: <RGet(r1) line 197, col 3 to line 214, col 58 of module LookAsideDynamic>
+/\ ackVer = 1
+/\ epoch = 3
+/\ ctlRestarts = 0
+/\ failures = 0
+/\ verCtr = 1
+/\ roleAge = 0
+/\ dbVer = 1
+/\ rcount = (r1 :> 2)
+/\ prxRestarts = 0
+/\ allLeft = 0
+/\ wtodo = (w1 :> {})
+/\ rpc = (r1 :> "done")
+/\ rsrv = (r1 :> "rep")
+/\ inflight = ( p1 :>
+      { [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } @@
+  p2 :>
+      { [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3],
+        [role |-> "joining", ep |-> 2, all |-> FALSE, age |-> 3] } )
+/\ rval = (r1 :> 0)
+/\ quietLeft = 0
+/\ sent = FALSE
+/\ casCtr = 2
+/\ wver = (w1 :> 1)
+/\ role = "in"
+/\ rstart = (r1 :> 1)
+/\ rcas = (r1 :> 1)
+/\ plan = ( p1 :> [role |-> "out", ep |-> 1, all |-> FALSE, age |-> 3] @@
+  p2 :> [role |-> "in", ep |-> 3, all |-> FALSE, age |-> 0] )
+/\ changes = 2
+/\ planAge = (p1 :> 1 @@ p2 :> 0)
+/\ wpc = (w1 :> "idle")
+/\ wcount = (w1 :> 1)
+/\ cache = [ home |-> [c |-> 0, k |-> "none", v |-> 0, life |-> 0],
+  rep |-> [c |-> 2, k |-> "val", v |-> 0, life |-> 2] ]
+
+3960561593 states generated, 409956497 distinct states found, 150904684 states left on queue.
+The depth of the complete state graph search is 23.
+Finished in 02h 05min at (2026-12-15 09:20:16)
+Trace exploration spec path: ./LookAsideDynamic_TTrace_1797336864.tla

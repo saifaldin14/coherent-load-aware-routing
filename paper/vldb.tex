@@ -49,9 +49,10 @@ carries \numcmpReqLo--\numcmpReqHi{} times the mean load. Load-aware routing wit
 invalidation returns stale data on \numstaleCHBL{} of reads on emulated servers and
 \nummccStaleCHBL{} on real memcached, at rates a simple model predicts, and invalidating every
 candidate server restores freshness but costs more database reads than not balancing. Updating
-written hot keys in place under a version guard cuts database reads by
-\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real memcached, and shedding cold-key reads keeps
-overloaded servers below capacity. In our core configuration they achieve \numusShareOfCola{} of the
+written hot keys in place under a version guard, instead of deleting them, reads
+\nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from the database on real memcached than
+consistent hashing whose readers wait for held fill leases, at no higher p99, and shedding cold-key
+reads keeps overloaded servers below capacity. In our core configuration they achieve \numusShareOfCola{} of the
 reduction of the most elaborate scheme we built, \cola{}, which keeps load-aware replication coherent while
 independent proxies change replica sets and whose rules TLA+ checks; replication adds at most
 \numcolaVsUSHi\%, only under overload, at up to \numpnnGapUSHi\,ms of p99. No coherent scheme
@@ -113,7 +114,7 @@ reduce the database load that skew causes? And what does it take to keep load-aw
 coherent when independent proxies change replica sets at different times? We answer them on a
 four-host cluster with emulated cache servers that overload, and on real memcached, with every read
 checked against the versions acknowledged before it began (\numcheckedAll{} million reads in the
-main campaign), campaigns registered before they ran, and paired comparisons over 10 runs. Our
+main campaign), campaigns registered before they ran, and paired comparisons over 5 to 10 runs. Our
 findings are these.
 \begin{enumerate}[leftmargin=1.2em]
   \item No key-to-server mapping balances skew; across ten, including the recent minimal-memory
@@ -125,8 +126,10 @@ findings are these.
         several proxies, and invalidating every candidate is coherent but costs more database reads
         than not balancing (\S\ref{sec:problem}, \S\ref{sec:naive}).
   \item Updating written hot keys in place, under compare-and-swap version guards, instead of
-        deleting them removes most of the database load that skew causes, because deleting a hot
-        key sends every read before the refill to the database (\S\ref{sec:eval}, RQ2 and RQ6).
+        deleting them reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from real memcached at
+        1--20\% writes, and \nummccUpdVsWaitSat\% less at Zipf 1.2, than consistent hashing whose
+        readers wait for held fill leases. A delete makes every reader of a hot key wait for the
+        refill or go to the database (\S\ref{sec:eval}, RQ6).
   \item Under overload, shedding cold-key reads keeps every server below capacity; with in-place
         updates it captures \numusShareOfCola{} of the database-read reduction of the most
         elaborate scheme we built (RQ2, RQ5).
@@ -675,7 +678,9 @@ routed the key to, for D-Choices and PKG its own candidate list); and \emph{whol
 invalidation} of all $c$ candidates ($c=3$ unless stated). \emph{CH + updates} is consistent hashing
 whose writes update the copies of \cola{}'s update set $U$ in place; \emph{CH + updates + shedding}
 adds \cola{}'s shedding, and \cola{} adds replication to that. Its ablations drop shedding or use
-deletes. CH and CH-BL also run with shedding alone. We class CH and its three variants, the whole-set
+deletes. CH and CH-BL also run with shedding alone. A reader that finds another reader's fill
+lease reads the database at once, except in the variants marked \emph{+ wait}, which wait 2\,ms and
+retry up to 10 times first, as Facebook's lease clients do~\cite{nishtala13}. We class CH and its three variants, the whole-set
 variants and PKG with tracking, which invalidates both of its candidates, as \emph{coherent by
 design}; the \emph{best coherent baseline} of a configuration is the one with the fewest database
 reads, in every overloaded configuration CH + updates + shedding.
@@ -698,7 +703,12 @@ timeouts from \numtoUpd{} to \numtoUS{} of reads (Figure~\ref{fig:headline}). \c
 \numdbCola{} database reads/s against \numdbUS{} for CH + updates + shedding, \numcolaVsUS\%
 ($\pm$\numcolaVsUSCI) fewer, a difference the runs do not resolve, and its p99 is \numpnnCola{}
 against \numpnnUS\,ms, \numpnnColaVsUSPct{} higher. Measured from plain CH, CH + updates + shedding
-achieves \numusShareOfCola{} of \cola{}'s reduction in database reads. Spreading the hot set with deletes instead of updates reads only
+achieves \numusShareOfCola{} of \cola{}'s reduction in database reads. Contrary to our registered
+prediction, waiting for held leases does not help on this tier, where every retry is another
+operation for an overloaded server. CH +
+wait reads \numemuWaitMoreLo--\numemuWaitMoreHi\% more than CH, at
+\numemuWaitPnnLo--\numemuWaitPnnHi{} times its p99, so the emulated comparisons use CH without
+waiting. Spreading the hot set with deletes instead of updates reads only
 \numablDelVsCHshed{} less than CH with shedding, and without shedding \cola{}'s p99 rises to
 \numpnnAblUpd\,ms.
 
@@ -743,30 +753,33 @@ latency (p99 \numpnnSatCola{} against \numpnnSatUS\,ms).
 \paragraph{RQ6: real memcached.} We repeated the write ratios and $\alpha=1.2$ with 16 unmodified
 memcached 1.6.46 servers (one thread each, pinned to a core) in place of the emulated ones
 (Table~\ref{tab:mc}). At 20k requests/s no server used more than \nummccRhoMax{} of its capacity, so
-\cola{}'s controller replicated and shed nothing, and in-place updates decide the database load.
-Plain CH deletes hot keys, and its readers then give up on \nummccGiveupCH{} fill leases per second
-at 10\% writes, against \nummccGiveupUpd{} with in-place updates. CH + updates reads
-\nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% less than plain CH at 1--20\% writes and
-\nummccUpdVsCHSat\% less at $\alpha=1.2$. \cola{} reads as much as CH + updates at $\alpha=0.99$ and
-\nummccColaMoreSat\% ($\pm$\nummccColaVsUpdSatCI) more at $\alpha=1.2$, and its p99 is
+\cola{}'s controller replicated and shed nothing, and the write path decides the database load. Plain
+CH deletes hot keys, and its readers then give up on \nummccGiveupCH{} fill leases per second at
+10\% writes. Letting them wait helps here, where servers have headroom: CH + wait reads
+\nummccWaitVsCHTen\% less than CH at 10\% writes and \nummccWaitVsCHSat\% less at $\alpha=1.2$, but its
+p99 rises to \nummccPnnWaitTen{} and \nummccPnnWaitSat\,ms. In-place updates do better on both. CH +
+updates reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less than CH + wait at 1--20\% writes and
+\nummccUpdVsWaitSat\% less at $\alpha=1.2$, with p99 of \nummccPnnUpdTen{} and \nummccPnnUpdSat\,ms.
+\cola{} reads as much as CH + updates at $\alpha=0.99$ and \nummccColaMoreSat\%
+($\pm$\nummccColaVsUpdSatCI) more at $\alpha=1.2$, and its p99 is
 \nummccPnnColaLo--\nummccPnnColaHi\,ms against \nummccPnnUpdLo--\nummccPnnUpdHi. The shedding path
 causes the difference even when it sheds nothing: CH + updates + shedding has
 \nummccPnnUSLo--\nummccPnnUSHi\,ms. Without overload, in-place updates are all that helps, and
 shedding and replication cost latency.
 
-\begin{table}[t]
-\centering\footnotesize\setlength{\tabcolsep}{2.2pt}
-\caption{Real memcached (16 servers, 4 proxies, 20k req/s, 5 paired runs; 95\% intervals). Updates: CH with in-place updates; +wait: CH whose readers wait for a held fill lease.}
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\caption{Real memcached (16 servers, 4 proxies, 20k req/s, 5 paired runs; 95\% intervals). Updates is CH with in-place updates; CH+wait is CH whose readers wait for a held fill lease. \cola{} vs Updates is the \% fewer database reads of \cola{} than of Updates.}
 \label{tab:mc}
-\begin{tabular}{@{}lrrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-& \multicolumn{2}{c}{DB reads/s} & \multicolumn{2}{c}{Updates: \% fewer than} & \cola{} vs & \multicolumn{3}{c}{p99 (ms)} \\
-Writes & CH & Updates & CH & CH+wait & Updates (\%) & CH & Upd. & \cola{} \\
+& \multicolumn{3}{c}{DB reads/s} & \multicolumn{2}{c}{Updates reads \% fewer than} & \cola{} vs & \multicolumn{4}{c}{p99 (ms)} \\
+Writes & CH & CH+wait & Updates & CH & CH+wait & Updates & CH & CH+wait & Updates & \cola{} \\
 \midrule
 \mcrows
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \begin{figure}[t]
 \centering
@@ -861,7 +874,8 @@ in the core configuration.
 named. With low skew or ample capacity, plain consistent hashing suffices. When written hot keys
 cause refill misses, update them in place under a version guard; this needs only a version in each
 value and compare-and-swap in the cache, and it reduced database reads in every skewed configuration
-we measured. When servers overload, add shedding of cold-key reads, ideally without a check on every
+we measured, against lease-waiting clients too. Waiting on leases is worth adding where updating is
+not possible and servers have headroom, at a cost in p99; on overloaded servers it made things worse. When servers overload, add shedding of cold-key reads, ideally without a check on every
 read, which costs our prototype latency even when nothing is shed. Consider coherent replication
 only when the hottest keys are read far more than they are written, servers stay overloaded after
 shedding, and plans can be delivered within a known bound; in our tests it added at most
@@ -889,10 +903,11 @@ chosen; we use Pegasus's rule, and a per-key choice of update versus delete is a
 \section{Conclusion}
 No key-to-server mapping balances skewed requests, and load-aware routing, which does, returns stale
 data in front of a mutable database unless every copy is maintained on every write. Invalidating every
-candidate server is coherent but costs more database reads than not balancing. Most of the database
-load that skew causes comes from deleting hot keys: updating them in place under a version guard cut
-database reads by \nummccUpdVsCHOne--\nummccUpdVsCHTwenty\% on real memcached, and shedding cold-key
-reads kept overloaded servers below capacity. Coherent load-aware replication is possible for
+candidate server is coherent but costs more database reads than not balancing. Much of the database
+load that skew causes comes from deleting hot keys. Updating them in place under a version guard
+cut database reads by \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% on real memcached at 1--20\%
+writes, against lease-waiting clients, and shedding cold-key reads kept overloaded servers below
+capacity. Coherent load-aware replication is possible for
 independent proxies and stock memcached, with agreed hot sets, staged replica-set changes and
 failed-write reporting, and TLA+ found a counterexample for every rule we removed but one. On our
 tier it added at most \numcolaVsUSHi\% over the two simpler mechanisms, only under overload, and cost

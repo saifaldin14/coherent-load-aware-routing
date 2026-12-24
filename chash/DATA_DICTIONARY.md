@@ -32,6 +32,7 @@ campaign v2 (`paper_v2`, `paper_mc`) and the rerun with the protocol fixes (`pap
 | `memento+shed` | CH with shedding |
 | `memento+upd` | CH with in-place updates (CoLA's first part alone) |
 | `memento+upd+shed` | CH with in-place updates and shedding, no replication |
+| `…+wait` | Same scheme, but a reader that finds another reader's fill lease waits 2 ms and retries, up to 10 times, before reading the store (every other scheme reads the store at once) |
 | `chbl-e0.25+naive`, `dchoices+naive`, `pkg+naive` | CH-BL, D-Choices, PKG with primary-only invalidation |
 | `chbl-e0.25`, `dchoices`, `pkg` | Per-proxy tracking (PKG always invalidates both candidates) |
 | `chbl-e0.25+coh[c]`, `dchoices+coh[c]` | Whole-candidate-set invalidation, c candidates (3 if omitted) |

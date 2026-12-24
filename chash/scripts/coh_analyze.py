@@ -25,10 +25,13 @@ os.makedirs(FIG, exist_ok=True)
 
 FAMILY = {"cola": "CoLA (hot set)", "pegasus+upd": "CoLA (hot set)", "pegasus": "CoLA (hot set)", "chbl-e0.25": "CH-BL", "dchoices": "D-Choices",
           "pkg": "PKG", "memento": "CH (no load balancing)"}
-MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates", "in-place updates + shedding"]
+MODE_ORDER = ["update + shedding", "update, no shedding", "delete, no shedding", "primary-only", "local tracking", "whole candidate set, c=2", "whole candidate set", "whole candidate set, c=4", "local tracking + shedding", "—", "shedding", "in-place updates", "in-place updates + shedding", "lease waiting", "shedding, lease waiting", "in-place updates, lease waiting", "in-place updates + shedding, lease waiting"]
 
 
 def label(spec):
+    if spec.endswith("+wait"):
+        fam, mode = label(spec[:-5])
+        return fam, ("lease waiting" if mode == "—" else mode + ", lease waiting")
     if spec == "memento+upd+shed":
         return FAMILY["memento"], "in-place updates + shedding"
     if spec == "cola":

@@ -153,12 +153,12 @@
 | `\nummcUnchecked` | 0 | unchecked or malformed reads, real memcached |
 | `\nummcWriteErrors` | 3 | failed writes, real memcached |
 | `\nummcRates` | 3k/10k | offered loads, real memcached |
-| `\numrunsAll` | 910 | runs in the coherence campaign |
-| `\numcheckedAll` | 495 | checked reads, all runs, millions |
+| `\numrunsAll` | 1,000 | runs in the coherence campaign |
+| `\numcheckedAll` | 546 | checked reads, all runs, millions |
 | `\numuncheckedAll` | 0 | reads not checked or malformed, all runs |
-| `\numwriteErrorsAll` | 8 | writes reported failed, all runs |
+| `\numwriteErrorsAll` | 15 | writes reported failed, all runs |
 | `\numlowRuns` | 0 | runs that served under 95% of the offered load |
-| `\numcheckedCoh` | 310 | checked reads of CoLA, its ablations and coherent-by-design baselines, millions |
+| `\numcheckedCoh` | 360 | checked reads of CoLA, its ablations and coherent-by-design baselines, millions |
 | `\numstaleCoh` | 0 | stale reads of CoLA, its ablations and coherent-by-design baselines |
 | `\numcheckedCola` | 43.3 | checked reads of CoLA, all runs, millions |
 | `\numstaleCola` | 0 | stale reads of CoLA, all runs |
@@ -247,12 +247,12 @@
 | `\numrssProxyUS` | 436 | proxy memory MB, core, memento+upd+shed |
 | `\numnetProxyUS` | 12.9 | proxy network MB/s, core, memento+upd+shed |
 | `\numopsReqUS` | 1.11 | cache ops per request, core, memento+upd+shed |
-| `\nummccRuns` | 225 | runs on real memcached (cluster) |
+| `\nummccRuns` | 275 | runs on real memcached (cluster) |
 | `\nummccLow` | 0 | real-memcached runs below 95% of offered load |
 | `\nummccWriteErrors` | 0 | failed writes, real memcached (cluster) |
-| `\nummccCheckedCoh` | 95 | checked reads of coherent schemes on real memcached, millions |
+| `\nummccCheckedCoh` | 123 | checked reads of coherent schemes on real memcached, millions |
 | `\nummccStaleCoh` | 0 | stale reads of coherent schemes on real memcached |
-| `\nummccRhoMax` | 0.09 | largest server load / capacity on real memcached |
+| `\nummccRhoMax` | 0.37 | largest server load / capacity on real memcached |
 | `\nummccStaleCHBL` | 7.1% | CH-BL primary-only stale share, real memcached, alpha 0.99 |
 | `\nummccStaleTrack` | 1,884 | CH-BL per-proxy tracking stale per million, real memcached, alpha 0.99 (mean over write ratios) |
 | `\nummccStaleCHBLsat` | 30% | CH-BL primary-only stale share, real memcached, alpha 1.2 |
@@ -273,6 +273,29 @@
 | `\nummccColaMoreSat` | 4.3 | real memcached alpha 1.2: % more DB reads of CoLA than CH with updates |
 | `\nummccUpdVsCHSat` | 91 | real memcached: % CH with in-place updates below CH (Sat) |
 | `\nummccColaVsUpdLo` | -0.1 | real memcached alpha 0.99: min % CoLA below CH with updates |
+| `\nummccUpdVsWaitTwenty` | 39 | real memcached: % CH with updates below CH with lease waiting (Twenty) |
+| `\nummccUpdVsWaitTwentyCI` | 0.4 | 95% half-width (Twenty) |
+| `\nummccWaitVsCHTwenty` | 22 | real memcached: % CH with waiting below CH (Twenty) |
+| `\nummccUpdVsWaitTen` | 26 | real memcached: % CH with updates below CH with lease waiting (Ten) |
+| `\nummccUpdVsWaitTenCI` | 0.4 | 95% half-width (Ten) |
+| `\nummccWaitVsCHTen` | 23 | real memcached: % CH with waiting below CH (Ten) |
+| `\nummccUpdVsWaitFive` | 16 | real memcached: % CH with updates below CH with lease waiting (Five) |
+| `\nummccUpdVsWaitFiveCI` | 0.6 | 95% half-width (Five) |
+| `\nummccWaitVsCHFive` | 19 | real memcached: % CH with waiting below CH (Five) |
+| `\nummccUpdVsWaitOne` | 3.6 | real memcached: % CH with updates below CH with lease waiting (One) |
+| `\nummccUpdVsWaitOneCI` | 0.4 | 95% half-width (One) |
+| `\nummccWaitVsCHOne` | 7 | real memcached: % CH with waiting below CH (One) |
+| `\nummccUpdVsWaitSat` | 81 | real memcached: % CH with updates below CH with lease waiting (Sat) |
+| `\nummccUpdVsWaitSatCI` | 0.3 | 95% half-width (Sat) |
+| `\nummccWaitVsCHSat` | 52 | real memcached: % CH with waiting below CH (Sat) |
+| `\nummccPnnWaitTen` | 9.8 | real memcached: p99 ms CH with waiting (Ten) |
+| `\nummccPnnUpdTen` | 6.6 | real memcached: p99 ms CH with updates (Ten) |
+| `\nummccPnnWaitSat` | 29.5 | real memcached: p99 ms CH with waiting (Sat) |
+| `\nummccPnnUpdSat` | 6.8 | real memcached: p99 ms CH with updates (Sat) |
+| `\numemuWaitMoreLo` | 4 | emulated: min % more DB reads of CH with waiting than CH |
+| `\numemuWaitMoreHi` | 10 | emulated: max % more DB reads of CH with waiting than CH |
+| `\numemuWaitPnnLo` | 2.1 | emulated: min p99 ratio CH with waiting / CH |
+| `\numemuWaitPnnHi` | 3.2 | emulated: max p99 ratio CH with waiting / CH |
 | `\nummccColaVsUpdHi` | 0.1 | real memcached alpha 0.99: max % CoLA below CH with updates |
 | `\nummccPnnColaLo` | 8.2 | real memcached: min p99 ms, Cola |
 | `\nummccPnnColaHi` | 10.6 | real memcached: max p99 ms, Cola |

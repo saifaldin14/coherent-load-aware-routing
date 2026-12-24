@@ -62,6 +62,9 @@ script.
 
     bash scripts/paper_queue_v2.sh      # campaign v2 (registered in advance): every scheme and configuration,
                                         # 5 runs each, then the headline configurations to 10
+    bash scripts/paper_queue_mc.sh      # real memcached (then paper_queue_upd.sh: CH with in-place updates)
+    bash scripts/paper_queue_v3.sh      # rerun after the protocol fixes, and CH + updates + shedding
+    bash scripts/paper_queue_wait.sh    # plain baselines whose readers wait for held fill leases
 
 The earlier queues (`paper_queue_coh.sh`, `_cola`, `_shed`, `_ttl`) produced the archived v1 results
 in `results/paper/`, which the paper no longer uses.
