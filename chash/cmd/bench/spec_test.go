@@ -15,9 +15,19 @@ func TestWaitSuffix(t *testing.T) {
 	if p := parseSpec("memento+shed+wait"); p.ctlMode != "shedonly" || p.name != "memento+shed+wait" {
 		t.Fatalf("base spec lost: %+v", p)
 	}
-	for _, n := range []string{"memento", "cola", "memento+upd"} {
-		if o := strings.Join(parseSpec(n).opts, " "); !strings.Contains(o, "zretries=0") {
-			t.Fatalf("%s opts %q: want zretries=0", n, o)
+}
+
+// TestUpdallSuffix: "+updall" keeps the base scheme (and its shedding) and
+// turns update-all on; every other scheme turns it off.
+func TestUpdallSuffix(t *testing.T) {
+	p := parseSpec("memento+updall+shed")
+	o := strings.Join(p.opts, " ")
+	if p.scheme != "memento" || p.ctlMode != "shedonly" || !strings.Contains(o, "updall=1") || strings.Contains(o, "updall=0") {
+		t.Fatalf("memento+updall+shed: %+v", p)
+	}
+	for _, n := range []string{"memento", "cola", "memento+upd+shed"} {
+		if o := strings.Join(parseSpec(n).opts, " "); !strings.Contains(o, "updall=0") {
+			t.Fatalf("%s opts %q: want updall=0", n, o)
 		}
 	}
 }

@@ -276,6 +276,7 @@ const (
 	trR2
 	trLB      // load-aware routing (D-Choices, d=2), coherent: writes invalidate both candidates
 	trLBNaive // load-aware routing as deployed: writes invalidate only the primary
+	trUA      // update-all: writes update the home copy without a plan entry
 )
 
 type scenario struct {
@@ -350,6 +351,7 @@ func runOnce(sc scenario, sch *sched) outcome {
 			p.naive.Store(t == trLBNaive)
 		}
 		p.setMembersLocked()
+		p.updAll.Store(t == trUA)
 		pl := &Plan{Hot: map[string]*hotKey{}}
 		hs := strconv.FormatUint(h, 10)
 		switch t {
@@ -486,12 +488,17 @@ func TestProtocolChecker(t *testing.T) {
 		{sc: scenario{name: "D, 2 readers, 2 writers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trD}, evicts: 1}},
 		{sc: scenario{name: "U, 2 readers, 2 writers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trU}, evicts: 1}},
 		{sc: scenario{name: "mixed U/D writers, 2 readers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trU, trD}, evicts: 1}},
+		{sc: scenario{name: "update-all, 2 readers, 1 writer, 1 eviction", servers: 1, readers: 2, writers: 1, treat: []treat{trUA}, evicts: 1}, exhaustive: true},
+		{sc: scenario{name: "update-all, 1 reader, 2 writers, 1 eviction", servers: 1, readers: 1, writers: 2, treat: []treat{trUA}, evicts: 1}, exhaustive: true},
+		{sc: scenario{name: "update-all, 2 readers, 2 writers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trUA}, evicts: 1}},
+		{sc: scenario{name: "mixed update-all/D writers, 2 readers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trUA, trD}, evicts: 1}},
 		{sc: scenario{name: "R2, 2 readers (one per replica), 1 writer, 1 eviction", servers: 2, readers: 2, writers: 1, treat: []treat{trR2}, evicts: 1}, fullEnum: true},
 		{sc: scenario{name: "R2, 2 readers, 2 writers, 1 eviction", servers: 2, readers: 2, writers: 2, treat: []treat{trR2}, evicts: 1}},
 		{sc: scenario{name: "coherent load-aware routing (d=2), 2 readers (one per candidate), 1 writer, 1 eviction", servers: 2, readers: 2, writers: 1, treat: []treat{trLB}, evicts: 1, warm: true}, fullEnum: true},
 		{sc: scenario{name: "coherent load-aware routing (d=2), 2 readers, 2 writers, 1 eviction", servers: 2, readers: 2, writers: 2, treat: []treat{trLB}, evicts: 1, warm: true}},
 		{sc: scenario{name: "primary-only invalidation: load-aware routing invalidating only the primary", servers: 2, readers: 2, writers: 1, treat: []treat{trLBNaive}, warm: true}, wantBug: true, exhaustive: true},
 		{sc: scenario{name: "mutation: update overwrites placeholder", servers: 1, readers: 2, writers: 2, treat: []treat{trU}}, wantBug: true, mutation: true},
+		{sc: scenario{name: "mutation: update-all overwrites placeholder", servers: 1, readers: 2, writers: 2, treat: []treat{trUA}}, wantBug: true, mutation: true},
 		{sc: scenario{name: "mutation: acknowledge before invalidation", servers: 1, readers: 2, writers: 1, treat: []treat{trD}, ackEarly: true}, wantBug: true, exhaustive: true},
 	}
 	for _, c := range cases {

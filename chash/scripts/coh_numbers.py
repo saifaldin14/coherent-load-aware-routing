@@ -50,7 +50,7 @@ BASELINES = r"^(memento|memento\+shed|chbl-e0\.25|chbl-e0\.25\+coh\d*|dchoices|d
 # Registered classes: coherent by design (CH, CH + shedding, CH + in-place updates, whole set, PKG with
 # tracking, which invalidates both of its candidates); measured only (CH-BL and
 # D-Choices with tracking); stale (primary-only invalidation).
-BY_DESIGN = r"^(memento|memento\+shed|memento\+upd|memento\+upd\+shed|memento\+wait|memento\+shed\+wait|memento\+upd\+wait|memento\+upd\+shed\+wait|chbl-e0\.25\+coh\d*|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
+BY_DESIGN = r"^(memento|memento\+shed|memento\+upd|memento\+upd\+shed|memento\+updall|memento\+updall\+shed|memento\+wait|memento\+shed\+wait|memento\+upd\+wait|memento\+upd\+shed\+wait|chbl-e0\.25\+coh\d*|dchoices\+coh\d*|pkg|pkg\+coh\d*)$"
 
 
 def mean(frame, spec, col):

@@ -65,6 +65,18 @@ func parseSpec(name string) spec {
 		s.opts = append(s.opts, "zretries=10", "zwait=2ms")
 		return s
 	}
+	// "+updall": every write updates the home copy in place, not only writes of
+	// the controller's hot keys.
+	if base, rest, ok := strings.Cut(name, "+updall"); ok {
+		s := parseSpec(base + rest)
+		s.name = name
+		for i, o := range s.opts {
+			if strings.HasPrefix(o, "updall=") {
+				s.opts[i] = "updall=1"
+			}
+		}
+		return s
+	}
 	s := spec{name: name, scheme: name, ctlMode: "off", opts: []string{"shed=0"}}
 	switch {
 	case name == "sel":
@@ -119,6 +131,9 @@ func parseSpec(name string) spec {
 	// coalescing, admission and naive invalidation are off unless the spec
 	// turns them on
 	on := strings.Join(s.opts, " ")
+	if !strings.Contains(on, "updall=") {
+		s.opts = append(s.opts, "updall=0")
+	}
 	if !strings.Contains(on, "naive=") {
 		s.opts = append(s.opts, "naive=0")
 	}

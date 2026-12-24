@@ -315,6 +315,9 @@ type sproxy struct {
 	onCommit func()
 	coalesce atomic.Bool
 	naive    atomic.Bool // as-deployed load balancing: invalidate only the primary copy
+	// updAll: every write updates the home copy in place, whatever the plan
+	// says (a missing copy stays missing; other copies are maintained as usual).
+	updAll atomic.Bool
 	// coh > 0: coherent load-aware routing. Reads go to one of the key's first
 	// coh candidates (a set every proxy agrees on) and writes invalidate all
 	// of them.
@@ -888,6 +891,13 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 				}
 			}
 		}
+	}
+	if p.updAll.Load() && len(payload) >= 8 {
+		p.mu.RLock()
+		if p.r != nil {
+			upd[p.r.Lookup(h)] = true
+		}
+		p.mu.RUnlock()
 	}
 	p.mu.RLock()
 	replAll := p.kind == kindReplAll
@@ -1472,6 +1482,8 @@ func (p *sproxy) setOpt(kv string) error {
 		p.coalesce.Store(v == "1")
 	case "naive":
 		p.naive.Store(v == "1")
+	case "updall":
+		p.updAll.Store(v == "1")
 	case "coh":
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 {
