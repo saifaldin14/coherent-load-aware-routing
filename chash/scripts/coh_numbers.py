@@ -247,8 +247,12 @@ for wl, nm in (("trace:c34", "Rd"), ("trace:c7", "Wr")):
     put(f"tr{nm}PnnCola", mean(t, "cola", "p99_ms"), "{:.1f}", f"{wl}: CoLA p99 ms")
     put(f"tr{nm}PnnCH", mean(t, "memento", "p99_ms"), "{:.1f}", f"{wl}: CH p99 ms")
 
-v = [abs(gain(d[(d.workload == wl) & (d.proxies == 4)], "memento+upd", "memento")) for wl in ("trace:c34", "trace:c7")]
-put("trUpdVsCH", max(v), "{:.1f}\\%", "largest absolute difference between CH + updates' and CH's DB reads over the two traces")
+xp = os.path.join(RES, "stale_extra.csv")
+if os.path.exists(xp):
+    x = pd.read_csv(xp)
+    x = x[(x.spec == "memento+upd") & x.workload.str.startswith("trace")]
+    put("trUpdShare", 100 * x.updates_per_write.max() if len(x) else np.nan, "{:.3f}\\%",
+        "largest share of trace writes that updated a cached copy, CH + updates")
 
 # Load sweep (main experiment: 6% writes, 4 proxies): CoLA vs the better of CH and CH-BL.
 mp = os.path.join(RES, "main_summary.csv")

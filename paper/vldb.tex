@@ -51,9 +51,9 @@ invalidation returns stale data on \numstaleCHBL{} of reads on emulated servers 
 candidate server restores freshness but costs more database reads than not balancing. Under Zipf
 popularity on real memcached, updating written hot keys in place under a version guard, instead of
 deleting them, reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from the database than
-consistent hashing whose readers wait for held fill leases, at equal or lower measured p99. On two
-replayed Twitter traces it changes database reads by at most \numtrUpdVsCH{} against plain consistent
-hashing. Shedding cold-key reads keeps overloaded servers below
+consistent hashing whose readers wait for held fill leases, at equal or lower measured p99. Replays of
+two Twitter traces do not test this, because at most \numtrUpdShare{} of their writes reached a hot
+key and updated the cache. Shedding cold-key reads keeps overloaded servers below
 capacity. In our core configuration, updates and shedding together achieve \numusShareOfCola{} of the
 reduction of the most elaborate scheme we built, \cola{}, which keeps load-aware replication coherent while
 independent proxies change replica sets and whose rules TLA+ checks; replication adds at most
@@ -131,8 +131,8 @@ findings are these.
         deleting them reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less from real memcached at
         1--20\% writes, and \nummccUpdVsWaitSat\% less at Zipf 1.2, than consistent hashing whose
         readers wait for held fill leases. A delete makes every reader of a hot key wait for the
-        refill or go to the database. On the two Twitter traces we replayed, in-place updates changed
-        database reads by at most \numtrUpdVsCH{} (\S\ref{sec:eval}, RQ4 and RQ6).
+        refill or go to the database. The two Twitter traces we replayed
+        do not test this, because almost no write reached an updated key (\S\ref{sec:eval}, RQ4).
   \item Under overload, shedding cold-key reads keeps every server below capacity; with in-place
         updates it captures \numusShareOfCola{} of the database-read reduction of the most
         elaborate scheme we built (RQ2, RQ5).
@@ -744,8 +744,11 @@ and \numtrWrDCdep; CH-BL with per-proxy tracking serves \numtrRdCHBL{} and \numt
 skew to correct, \cola{} gains nothing on database reads (within \numtrRdColaVsCH{} of plain CH),
 though it lowers the busiest server's load on cluster 34 from \numtrRdRhoCH{} to \numtrRdRhoCola. On
 the write-heavy cluster 7 its p99 is higher, \numtrWrPnnCola\,ms against \numtrWrPnnCH\,ms for plain
-CH. In-place updates alone change database reads by at most \numtrUpdVsCH{} on both traces, so the
-benefit they give under Zipf popularity does not carry over to these two workloads.
+CH. These replays do not test in-place updates. At most \numtrUpdShare{} of writes updated a cached copy,
+because written keys are rarely among the 64 most read keys of a server. The replay also treats every
+\texttt{set} as a database write, although many follow a read of the same key by the same client and
+are probably cache fills, so the stale shares above may not be those the original application would
+see.
 
 \paragraph{RQ5: saturation.} At $\alpha=1.2$ the tier saturates. Plain CH's busiest server reaches
 \numrhoSatCH{} times its capacity and cache operations time out on \numtoSatCH{} of reads, and the
@@ -883,7 +886,7 @@ in the core configuration.
 named. With low skew or ample capacity, plain consistent hashing suffices. When written hot keys
 cause refill misses, update them in place under a version guard; this needs only a version in each
 value and compare-and-swap in the cache, and it reduced database reads in every Zipf configuration
-we measured, against lease-waiting clients too, though not on the two Twitter traces, where we did not run waiting clients. Waiting on leases is worth adding where updating is
+we measured, against lease-waiting clients too, and our Twitter replays did not exercise updates. Waiting on leases is worth adding where updating is
 not possible and servers have headroom, at a cost in p99; on overloaded servers it made things worse. When servers overload, add shedding of cold-key reads, ideally without a check on every
 read, which costs our prototype latency even when nothing is shed. Consider coherent replication
 only when the hottest keys are read far more than they are written, servers stay overloaded after
@@ -917,8 +920,8 @@ data in front of a mutable database unless every copy is maintained on every wri
 candidate server is coherent but costs more database reads than not balancing. Much of the database
 load that skew causes comes from deleting hot keys. Updating them in place under a version guard
 cut database reads by \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% on real memcached at 1--20\%
-writes under Zipf popularity, against lease-waiting clients, but by at most \numtrUpdVsCH{} on two
-Twitter traces against plain consistent hashing, and shedding cold-key reads kept overloaded servers below capacity. Coherent load-aware replication is possible for
+writes under Zipf popularity, against lease-waiting clients, (our replays of two Twitter traces
+did not exercise updates), and shedding cold-key reads kept overloaded servers below capacity. Coherent load-aware replication is possible for
 independent proxies and stock memcached, with agreed hot sets, staged replica-set changes and
 failed-write reporting, and TLA+ found a counterexample for every rule we removed but one. On our
 tier it added at most \numcolaVsUSHi\% over the two simpler mechanisms, only under overload, and cost
