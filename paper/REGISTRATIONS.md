@@ -118,6 +118,20 @@ Other configurations (5 repeats):
 
 **Reporting.** The paper's comparison for in-place updates becomes the stronger of the two plain-CH variants (with or without waiting) in each configuration, and the paper reports both. Whatever the result, the abstract states the gain against the waiting baseline.
 
+## 8-proxy rerun (written 24 December 2026, before the rerun)
+
+**Why.** Four `sproxy` processes of the `bin10` build, started on 11 December, were still holding the
+proxy ports on the second proxy host on 24 December. Proxies started there afterwards failed to bind,
+so every later run with 8 proxies sent half of its requests to `bin10` proxies. The runs with 8
+proxies before that date used `bin10` on purpose, and runs with 1 or 4 proxies never used that host.
+The affected runs are the 15 of campaign v3 with 8 proxies (`cola`, `pegasus+upd`, `pegasus`).
+
+**Rerun** (`scripts/paper_queue_v3p8.sh`): the same 15 runs with `bin12` and the same commands. They
+replace the affected rows. `paper_cluster.sh` now refuses to start while any service port is in use.
+
+**Hypothesis.** The staleness count (0) and the database reads stay within the 95% interval of the
+rows they replace.
+
 ## Update or delete (written 24 December 2026, before any run)
 
 **Why.** In the trace runs, in-place updates reached only keys among the 64 most read per server, so

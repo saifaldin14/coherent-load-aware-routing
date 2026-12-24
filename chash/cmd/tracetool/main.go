@@ -65,6 +65,7 @@ func main() {
 	measure := flag.Int("measure", 0, "-survey: requests measured after -warm (0: all)")
 	windows := flag.String("windows", "1,10,-1", "-survey: refill windows in seconds (negative: no refills)")
 	sizesIn := flag.String("sizes-in", "data/value_sizes_cluster34.txt", "-survey: sizes of values the trace never shows")
+	minCap := flag.Int64("min-cap", 0, "-survey: smallest total cache capacity in bytes")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
 	if *header {
@@ -88,7 +89,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		survey(os.Stdout, *surveyName, recs, sizes.WithMin(8), ws, *warm, *measure)
+		survey(os.Stdout, *surveyName, recs, sizes.WithMin(8), ws, *warm, *measure, *minCap)
 		return
 	}
 

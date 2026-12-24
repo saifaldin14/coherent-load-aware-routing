@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"log"
 	"sort"
 
 	"chash/workload"
@@ -171,7 +172,9 @@ const surveyHeader = "cluster,window,rows,requests,refills,keys,mean_value_bytes
 	"db_delete,db_updall,db_updhot"
 
 // survey writes one CSV row per replay interpretation of the trace.
-func survey(w io.Writer, name string, recs []workload.TraceRecord, sizes *workload.SizeDist, windows []int64, from, measure int) {
+// minCap is the smallest total capacity (memcached grants at least 8 MB per
+// server); 0 leaves the 25% rule alone.
+func survey(w io.Writer, name string, recs []workload.TraceRecord, sizes *workload.SizeDist, windows []int64, from, measure int, minCap int64) {
 	for _, window := range windows {
 		view, refills := workload.Interpret(recs, window)
 		rp := workload.NewReplay(view, sizes, "r0:")
@@ -196,7 +199,9 @@ func survey(w io.Writer, name string, recs []workload.TraceRecord, sizes *worklo
 			}
 			return keys[i].Key < keys[j].Key
 		})
-		res := simulate(reqs, keys, dataBytes/4, from, measure)
+		capacity := max(dataBytes/4, minCap)
+		log.Printf("%s window %d: data %d bytes, cache %d bytes", name, window, dataBytes, capacity)
+		res := simulate(reqs, keys, capacity, from, measure)
 		fmt.Fprintf(w, "%s,%d,%d,%d,%d,%d,%.1f,%d,%d,%d,%d,%d\n", name, window, len(recs), len(reqs), refills, len(keys),
 			float64(valueBytes)/float64(max(1, len(reqs))), res.Reads, res.Writes,
 			res.DB[polDelete], res.DB[polUpdateAll], res.DB[polUpdateHot])

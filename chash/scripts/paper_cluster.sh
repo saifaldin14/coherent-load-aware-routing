@@ -37,6 +37,14 @@ stop)
   echo stopped
   ;;
 start)
+  # Refuse to start over a leftover service: a stale proxy that keeps its port
+  # would silently serve part of the next runs.
+  for h in $PROXY_HOSTS $CACHE $FRONT; do
+    if $SSH "$h" "ss -ltn | grep -qE ':(90[0-7][01]|9100|9200|9400|93[0-9]{2}) '"; then
+      echo "ERROR: service ports already in use on $h; stop the leftover process first" >&2
+      exit 1
+    fi
+  done
   mkdir -p $D
   : > $D/pids
   bg() { name=$1; shift; setsid "$@" > "$D/$name.log" 2>&1 < /dev/null & echo $! >> $D/pids; }
