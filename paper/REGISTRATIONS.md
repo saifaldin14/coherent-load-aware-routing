@@ -340,9 +340,23 @@ Restarted 25 December, 09:42, with `-o hashpower=21,no_lru_crawler` for every sc
 defaults the install runs of cluster48 had one to three stalls of about 100 ms each (p99 17 and 185 ms, 382 and
 5,056 failed writes), and cluster19 had timeouts under delete and update too. On a separate host the
 stalls began when memcached grew its hash table or started its LRU crawler, and one run with the table
-pre-sized and the crawler off had none. The runs made before the restart (clusters 48, 54 and 19) are
+pre-sized and the crawler off had none. The runs made before the restart (clusters 48, 54, 19, 45 and 52) are
 kept in `results/paper_wr_defaults`, are not used for W1 to W4, and are reported as the behaviour of the
 defaults. Seen before the restart: their database reads and latencies.
+
+Restarted again 25 December, 10:05, with two changes. (1) `-c 8192` for every scheme. The first install
+run of cluster48 after the previous restart still stalled (476 failed writes), so the hash table and the crawler were
+not the whole cause. A monitor on the cache host then recorded a stall while memcached was moving
+memory pages between item sizes; the proxies closed the connections that timed out and reconnected, and memcached
+refused about 3,500 connections because it was at its limit of 1,024. This was during an update run of
+cluster19, so it is not specific to installing. (2) A fourth scheme, `memento+adapt+wait`: the proxies
+report the requests of 1/32 of the keys, the controller runs the shadow caches of the frozen policy
+(the same code as the simulation, `internal/shadow`) and tells the proxies which action to use. The 8 runs before this restart
+are kept in `results/paper_wr_conns` and not used for W1 to W4.
+
+**Hypotheses for the adaptive scheme** (written before its first cluster run):
+- **W5:** it makes at most 5% more database reads than the best measured fixed action in at least 8 of the 10 clusters.
+- **W6:** it makes at most 2% more database reads than delete in every cluster.
 
 No run is dropped. If W1 or W3 fails, the simulated results are not used as evidence about memcached.
 

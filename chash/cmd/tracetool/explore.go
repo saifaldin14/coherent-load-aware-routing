@@ -8,18 +8,20 @@ import (
 	"io"
 	"log"
 
+	"chash/internal/shadow"
 	"chash/workload"
-)
-
-const (
-	shadowEpoch = 50_000 // requests between decisions
-	shadowDecay = 0.7    // weight of the past at each decision
 )
 
 const exploreHeader = "cluster,cache_frac,start,reads,writes,db_delete,db_update,db_allocate,db_adaptive,w_delete,w_update,w_allocate"
 
 func newWarm(warm []workload.Request, capacity int64, keep func(uint64) bool) *lru {
 	c := newLRU(capacity)
+	fill(c, warm, capacity, keep)
+	return c
+}
+
+// fill loads the most popular of warm's kept keys, least popular first.
+func fill(c *lru, warm []workload.Request, capacity int64, keep func(uint64) bool) {
 	var acc int64
 	var in []workload.Request
 	for _, r := range warm {
@@ -33,90 +35,53 @@ func newWarm(warm []workload.Request, capacity int64, keep func(uint64) bool) *l
 		in = append(in, r)
 	}
 	for i := len(in) - 1; i >= 0; i-- {
-		c.put(in[i].H, itemBytes(in[i]))
+		c.Put(in[i].H, itemBytes(in[i]))
 	}
-	return c
 }
 
-// What a write does to the cache: delete the copy, update it if there is one, or
-// install the new value whether or not there is one (allocate).
 const (
-	actDelete = iota
-	actUpdate
-	actAllocate
-	numActs
+	actDelete   = int(shadow.Delete)
+	actUpdate   = int(shadow.Update)
+	actAllocate = int(shadow.Install)
+	numActs     = int(shadow.NumActions)
 )
 
-func write(c *lru, r workload.Request, act int) {
-	present := c.m[r.H] != nil
-	switch {
-	case act == actAllocate || (act == actUpdate && present):
-		c.put(r.H, itemBytes(r))
-	case present:
-		c.remove(r.H)
-	}
-}
+func write(c *lru, r workload.Request, act int) { c.Write(r.H, itemBytes(r), shadow.Action(act)) }
 
-// adaptive is one cache whose writes follow whichever action made the fewest
-// misses recently in shadow caches that see 1/rate of the keys.
+// adaptive is one cache whose writes follow a shadow.Chooser.
 type adaptive struct {
-	main   *lru
-	shadow [numActs]*lru
-	miss   [numActs]float64
-	rate   uint64
-	act    int
-	db     int64
-	used   [numActs]int64 // writes handled by each action
+	main *lru
+	ch   *shadow.Chooser
+	db   int64
+	used [numActs]int64 // writes handled by each action
 }
-
-func (a *adaptive) sampled(h uint64) bool { return (h*0x9e3779b97f4a7c15)>>40%a.rate == 0 }
 
 func newAdaptive(warm []workload.Request, capacity int64, rate uint64) *adaptive {
-	a := &adaptive{rate: rate, main: newWarm(warm, capacity, func(uint64) bool { return true })}
-	for i := range a.shadow {
-		a.shadow[i] = newWarm(warm, capacity/int64(rate), a.sampled)
+	a := &adaptive{ch: shadow.NewChooser(capacity, rate), main: newWarm(warm, capacity, func(uint64) bool { return true })}
+	for i := 0; i < numActs; i++ {
+		fill(a.ch.Cache(shadow.Action(i)), warm, capacity/int64(rate), func(h uint64) bool { return shadow.Sampled(h, rate) })
 	}
 	return a
 }
 
-func (a *adaptive) step(i int, r workload.Request, count bool) {
-	if i > 0 && i%shadowEpoch == 0 {
-		for k := range a.miss {
-			if a.miss[k] < a.miss[a.act] {
-				a.act = k
-			}
-		}
-		for k := range a.miss {
-			a.miss[k] *= shadowDecay
-		}
-	}
-	s := a.sampled(r.H)
-	if r.Op != workload.Get {
-		write(a.main, r, a.act)
+func (a *adaptive) step(r workload.Request, count bool) {
+	act := int(a.ch.Action())
+	isWrite := r.Op != workload.Get
+	if isWrite {
+		write(a.main, r, act)
 		if count {
-			a.used[a.act]++
+			a.used[act]++
 		}
-		if s {
-			for k, c := range a.shadow {
-				write(c, r, k)
-			}
-		}
-		return
-	}
-	if !a.main.get(r.H) {
+	} else if !a.main.Get(r.H) {
 		if count {
 			a.db++
 		}
-		a.main.put(r.H, itemBytes(r))
+		a.main.Put(r.H, itemBytes(r))
 	}
-	if s {
-		for k, c := range a.shadow {
-			if !c.get(r.H) {
-				a.miss[k]++
-				c.put(r.H, itemBytes(r))
-			}
-		}
+	if shadow.Sampled(r.H, a.ch.Rate) {
+		a.ch.Access(r.H, itemBytes(r), isWrite)
 	}
+	a.ch.Advance(1)
 }
 
 // explore compares the actions from an empty cache (oracle: from one loaded with
@@ -141,7 +106,7 @@ func explore(w io.Writer, name string, reqs, warm []workload.Request, dataBytes 
 					break
 				}
 				count := i >= from
-				ad.step(i, r, count)
+				ad.step(r, count)
 				if r.Op != workload.Get {
 					if count {
 						writes++
@@ -155,11 +120,11 @@ func explore(w io.Writer, name string, reqs, warm []workload.Request, dataBytes 
 					reads++
 				}
 				for k, c := range cs {
-					if !c.get(r.H) {
+					if !c.Get(r.H) {
 						if count {
 							db[k]++
 						}
-						c.put(r.H, itemBytes(r))
+						c.Put(r.H, itemBytes(r))
 					}
 				}
 			}
@@ -167,5 +132,72 @@ func explore(w io.Writer, name string, reqs, warm []workload.Request, dataBytes 
 			fmt.Fprintf(w, "%s,%.2f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", name, frac, start, reads, writes, db[0], db[1], db[2],
 				ad.db, ad.used[0], ad.used[1], ad.used[2])
 		}
+	}
+}
+
+const causesHeader = "cluster,cache_frac,reads,writes,db_delete,db_update,db_allocate,miss_write_cached,miss_write_absent,miss_other," +
+	"ad_r8,ad_r32,ad_r128,ad_e10k,ad_e200k"
+
+// causes splits delete's misses by what came before them, and varies the
+// adaptive policy's sampling rate and decision interval. miss_write_cached: the
+// key's previous request was a write that removed a copy (updating would have
+// kept it); miss_write_absent: a write that found no copy (only installing would
+// have helped); miss_other: the previous request was a read, or there was none.
+func causes(w io.Writer, name string, reqs []workload.Request, dataBytes int64, from int, fracs []float64) {
+	for _, frac := range fracs {
+		capacity := int64(frac * float64(dataBytes))
+		var cs [numActs]*lru
+		for k := range cs {
+			cs[k] = newLRU(capacity)
+		}
+		ad := []*adaptive{newAdaptive(nil, capacity, 8), newAdaptive(nil, capacity, 32), newAdaptive(nil, capacity, 128),
+			newAdaptive(nil, capacity, 32), newAdaptive(nil, capacity, 32)}
+		ad[3].ch.Epoch, ad[4].ch.Epoch = 10_000, 200_000
+		var db [numActs]int64
+		var miss [3]int64
+		var reads, writes int64
+		last := map[uint64]uint8{} // 1: write that removed a copy, 2: write that found none
+		for i, r := range reqs {
+			count := i >= from
+			for _, a := range ad {
+				a.step(r, count)
+			}
+			if r.Op != workload.Get {
+				if count {
+					writes++
+				}
+				if cs[actDelete].Has(r.H) {
+					last[r.H] = 1
+				} else if last[r.H] != 1 { // a second write in a row keeps the first one's cause
+					last[r.H] = 2
+				}
+				for k, c := range cs {
+					write(c, r, k)
+				}
+				continue
+			}
+			if count {
+				reads++
+			}
+			for k, c := range cs {
+				if c.Get(r.H) {
+					continue
+				}
+				if count {
+					db[k]++
+					if k == actDelete {
+						miss[(last[r.H]+2)%3]++
+					}
+				}
+				c.Put(r.H, itemBytes(r))
+			}
+			delete(last, r.H)
+		}
+		log.Printf("%s frac %.2f causes done", name, frac)
+		fmt.Fprintf(w, "%s,%.2f,%d,%d,%d,%d,%d,%d,%d,%d", name, frac, reads, writes, db[0], db[1], db[2], miss[0], miss[1], miss[2])
+		for _, a := range ad {
+			fmt.Fprintf(w, ",%d", a.db)
+		}
+		fmt.Fprintln(w)
 	}
 }

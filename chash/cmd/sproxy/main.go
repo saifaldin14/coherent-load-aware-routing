@@ -41,6 +41,7 @@ import (
 	"chash/internal/hashing"
 	"chash/internal/mc"
 	"chash/internal/proto"
+	"chash/internal/shadow"
 	"chash/internal/sketch"
 	"chash/router"
 )
@@ -321,6 +322,12 @@ type sproxy struct {
 	// alloc: every write installs its value in the home server, present or not
 	// (see allocToken). Needs a store that assigns versions.
 	alloc atomic.Bool
+	// samp, when on, records the requests of 1/shadow.Rate of the keys for the
+	// controller's shadow caches (admin command SAMPLES).
+	samp    atomic.Bool
+	sampMu  sync.Mutex
+	sampN   int // requests since the last SAMPLES, sampled or not
+	sampLog []byte
 	// coh > 0: coherent load-aware routing. Reads go to one of the key's first
 	// coh candidates (a set every proxy agrees on) and writes invalidate all
 	// of them.
@@ -1057,6 +1064,26 @@ func dbg(key, format string, args ...any) {
 	}
 }
 
+// sample records one request for the shadow caches: arrival time (us), hash,
+// item bytes and whether it is a write.
+func (p *sproxy) sample(key string, size int, write bool) {
+	h := hashing.String(key)
+	hit := shadow.Sampled(h, shadow.Rate)
+	p.sampMu.Lock()
+	defer p.sampMu.Unlock()
+	p.sampN++
+	if !hit || len(p.sampLog) > 1<<22 {
+		return
+	}
+	w := uint64(0)
+	if write {
+		w = 1
+	}
+	p.sampLog = binary.LittleEndian.AppendUint64(p.sampLog, uint64(time.Now().UnixMicro()))
+	p.sampLog = binary.LittleEndian.AppendUint64(p.sampLog, h)
+	p.sampLog = binary.LittleEndian.AppendUint64(p.sampLog, uint64(len(key)+size+48)<<1|w)
+}
+
 // allocToken returns the key's home server and a CAS token for whatever it holds:
 // the cached copy's, or that of a lease placeholder this call creates. It
 // returns token 0 if another client holds the lease or the server did not answer.
@@ -1178,6 +1205,10 @@ func (p *sproxy) handleClient(conn net.Conn) {
 		f := strings.Fields(line)
 		switch {
 		case len(f) == 3 && f[0] == "G":
+			if p.samp.Load() {
+				n, _ := strconv.Atoi(f[2])
+				p.sample(f[1], n, false)
+			}
 			var kind byte
 			val, kind, err = p.read(f[1], f[2], rng, val)
 			if err != nil {
@@ -1189,6 +1220,9 @@ func (p *sproxy) handleClient(conn net.Conn) {
 			n, _ := strconv.Atoi(f[2])
 			if buf, err = pc.ReadPayload(n, buf); err != nil {
 				return
+			}
+			if p.samp.Load() {
+				p.sample(f[1], n, true)
 			}
 			var before uint64
 			if len(buf) >= 8 {
@@ -1550,6 +1584,11 @@ func (p *sproxy) setOpt(kv string) error {
 		p.updAll.Store(v == "1")
 	case "alloc":
 		p.alloc.Store(v == "1")
+	case "sample":
+		p.sampMu.Lock()
+		p.sampN, p.sampLog = 0, nil
+		p.sampMu.Unlock()
+		p.samp.Store(v == "1")
 	case "coh":
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 {
@@ -1638,6 +1677,17 @@ func (p *sproxy) handleAdmin(conn net.Conn) {
 			resp = "END"
 		case f[0] == "RESETSTATS":
 			p.resetStats()
+		case f[0] == "SAMPLES":
+			p.sampMu.Lock()
+			n, log := p.sampN, p.sampLog
+			p.sampN, p.sampLog = 0, nil
+			p.sampMu.Unlock()
+			pc.W.WriteString("B " + strconv.Itoa(len(log)) + " " + strconv.Itoa(n) + "\n")
+			pc.W.Write(log)
+			if pc.Flush() != nil {
+				return
+			}
+			continue
 		case f[0] == "SKETCH":
 			fr := p.sketchFrame()
 			pc.W.WriteString("B " + strconv.Itoa(len(fr)) + "\n")

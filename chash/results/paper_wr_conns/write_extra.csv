@@ -1,0 +1,11 @@
+exp,spec,workload,alpha,rate,read,n,proxies,event,rep,spread_share,updates_per_write,key_bypass_share,update_conflicts_per_s,coalesced_per_s,pk_N,pk_D,pk_U,pk_R
+write,memento+wait,trace:c48,0,20000,0.94,1,4,none,0,0,0,0,0,0,0,0,0,0
+write,memento+updall+wait,trace:c48,0,20000,0.94,1,4,none,0,0,0.991489,0,0.0329938,0,0,0,0,0
+write,memento+alloc+wait,trace:c48,0,20000,0.94,1,4,none,0,0,0.993349,0,0.0329944,0,0,0,0,0
+write,memento+wait,trace:c54,0,20000,0.94,1,4,none,0,0,0,0,0,0,0,0,0,0
+write,memento+updall+wait,trace:c54,0,20000,0.94,1,4,none,0,0,0.999155,0,0,0,0,0,0,0
+write,memento+alloc+wait,trace:c54,0,20000,0.94,1,4,none,0,0,1,0,0,0,0,0,0,0
+write,memento+wait,trace:c19,0,20000,0.94,1,4,none,0,0,0,0,0,0,0,0,0,0
+write,memento+updall+wait,trace:c19,0,20000,0.94,1,4,none,0,0,0.975137,0,18.1789,0,0,0,0,0
+write,memento+alloc+wait,trace:c19,0,20000,0.94,1,4,none,0,0,0.989096,0,16.8269,0,0,0,0,0
+write,memento+wait,trace:c45,0,20000,0.94,1,4,none,0,0,0,0,0,0,0,0,0,0

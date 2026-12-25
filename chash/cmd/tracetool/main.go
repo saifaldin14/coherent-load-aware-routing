@@ -67,6 +67,7 @@ func main() {
 	sizesIn := flag.String("sizes-in", "data/value_sizes_cluster34.txt", "-survey: sizes of values the trace never shows")
 	minCap := flag.Int64("min-cap", 0, "-survey: smallest total cache capacity in bytes")
 	fracs := flag.String("explore", "", "-survey: run the exploratory policies at these cache fractions instead")
+	flag.BoolVar(&exploreCauses, "causes", false, "with -explore: classify delete's misses and vary the adaptive policy's settings")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
 	for _, x := range strings.Split(*fracs, ",") {
@@ -81,7 +82,11 @@ func main() {
 	}
 	if *header {
 		if exploreFracs != nil {
-			fmt.Println(exploreHeader)
+			if exploreCauses {
+				fmt.Println(causesHeader)
+			} else {
+				fmt.Println(exploreHeader)
+			}
 			return
 		}
 		fmt.Println(surveyHeader)

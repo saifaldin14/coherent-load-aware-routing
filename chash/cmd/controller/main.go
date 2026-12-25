@@ -36,6 +36,7 @@ import (
 
 	"chash/internal/policy"
 	"chash/internal/proto"
+	"chash/internal/shadow"
 	"chash/internal/sketch"
 	"chash/router"
 )
@@ -46,6 +47,10 @@ type keyStat struct {
 }
 
 type ctl struct {
+	adaptMu    sync.Mutex
+	adaptStop  chan struct{}
+	adaptLog   []string // changes of the write action, with seconds since the start
+	adaptUse   [shadow.NumActions]time.Duration
 	mu         sync.Mutex
 	proxies    []string
 	mode       string
@@ -1127,6 +1132,11 @@ func (c *ctl) handleAdmin(conn net.Conn) {
 				}
 			}
 			c.mu.Unlock()
+		case f[0] == "ADAPT" && len(f) == 2: // ADAPT off | ADAPT <cache bytes>
+			n, _ := strconv.ParseInt(f[1], 10, 64)
+			c.adapt(n)
+		case f[0] == "ADAPTSTATS":
+			resp = c.adaptStats()
 		case f[0] == "PROXIES" && len(f) == 2:
 			c.mu.Lock()
 			c.proxies = strings.Split(f[1], ",")

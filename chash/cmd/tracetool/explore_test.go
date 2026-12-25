@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"strings"
 	"testing"
 
 	"chash/workload"
@@ -13,7 +15,7 @@ func TestActionsFromEmptyCache(t *testing.T) {
 	for act, want := range []bool{false, false, true} {
 		c := newLRU(1000)
 		write(c, w, act)
-		if c.get(1) != want {
+		if c.Get(1) != want {
 			t.Errorf("action %d: hit %v, want %v", act, !want, want)
 		}
 	}
@@ -27,8 +29,8 @@ func TestAdaptiveFollowsBetterPolicy(t *testing.T) {
 	set := func(h uint64) workload.Request { return workload.Request{H: h, Op: workload.Set, Size: 10} }
 	run := func(reqs []workload.Request, capacity int64) *adaptive {
 		a := newAdaptive(nil, capacity, 8)
-		for i, r := range reqs {
-			a.step(i, r, true)
+		for _, r := range reqs {
+			a.step(r, true)
 		}
 		return a
 	}
@@ -42,10 +44,21 @@ func TestAdaptiveFollowsBetterPolicy(t *testing.T) {
 		k := uint64(1_000_000 + i)
 		lose = append(lose, get(uint64(i%1000)), get(k), set(k))
 	}
-	if a := run(win, 1<<20); a.act == actDelete {
+	if a := run(win, 1<<20); int(a.ch.Action()) == actDelete {
 		t.Error("update wins but the cache deletes")
 	}
-	if a := run(lose, 58*1500); a.act != actDelete {
+	if a := run(lose, 58*1500); int(a.ch.Action()) != actDelete {
 		t.Error("delete wins but the cache updates")
+	}
+}
+
+func TestCausesOfMisses(t *testing.T) {
+	get := func(h uint64) workload.Request { return workload.Request{H: h, Op: workload.Get, Size: 10} }
+	set := func(h uint64) workload.Request { return workload.Request{H: h, Op: workload.Set, Size: 10} }
+	var b bytes.Buffer
+	// Key 1: cold miss, then a write removes its copy. Key 2: written before any read.
+	causes(&b, "x", []workload.Request{get(1), set(1), get(1), set(2), set(2), get(2), get(2)}, 1000, 0, []float64{1})
+	if !strings.HasPrefix(b.String(), "x,1.00,4,3,3,2,1,1,1,1,") {
+		t.Fatalf("got %s", b.String())
 	}
 }

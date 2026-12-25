@@ -48,6 +48,7 @@ type spec struct {
 	name, scheme, ctlMode string
 	opts                  []string
 	gutter                bool
+	adapt                 bool // write action chosen by the controller
 }
 
 func parseSpec(name string) spec {
@@ -85,6 +86,17 @@ func parseSpec(name string) spec {
 		for i, o := range s.opts {
 			if strings.HasPrefix(o, "alloc=") {
 				s.opts[i] = "alloc=1"
+			}
+		}
+		return s
+	}
+	// "+adapt": the controller's shadow caches choose what a write does.
+	if base, rest, ok := strings.Cut(name, "+adapt"); ok {
+		s := parseSpec(base + rest)
+		s.name, s.adapt = name, true
+		for i, o := range s.opts {
+			if strings.HasPrefix(o, "sample=") {
+				s.opts[i] = "sample=1"
 			}
 		}
 		return s
@@ -148,6 +160,9 @@ func parseSpec(name string) spec {
 	}
 	if !strings.Contains(on, "alloc=") {
 		s.opts = append(s.opts, "alloc=0")
+	}
+	if !strings.Contains(on, "sample=") {
+		s.opts = append(s.opts, "sample=0")
 	}
 	if !strings.Contains(on, "naive=") {
 		s.opts = append(s.opts, "naive=0")
@@ -825,6 +840,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 		ids[i] = strconv.Itoa(m)
 	}
 	adminCall(e.controller, "MODE off")
+	adminCall(e.controller, "ADAPT off")
 	adminCall(e.membership, "EVENTS")
 	ver := strings.Fields(adminCall(e.membership, "RESET "+strings.Join(ids, ",")))[1]
 	proxies := e.proxyAdmins[:c.proxies]
@@ -873,6 +889,10 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 			adminCall(nd.admin, fmt.Sprintf("MAXQ %d", int64(e.maxQFrac*float64(e.cacheTimeout.Microseconds()))))
 			adminCall(nd.admin, strings.TrimSpace("OPCOST "+strings.ReplaceAll(e.opCost, ",", " ")))
 		}
+	}
+	if sp.adapt {
+		adminCall(e.controller, "PROXIES "+strings.Join(proxies, ","))
+		adminCall(e.controller, fmt.Sprintf("ADAPT %d", capacity))
 	}
 	vt := newVersionTable()
 	var verCtr atomic.Uint64
@@ -950,6 +970,10 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 	defer func() { e.manifest.record(c, sp, res, started, outcome) }()
 	time.Sleep(300 * time.Millisecond)
 	onSecond(e.dur)
+	if sp.adapt {
+		log.Printf("  write actions: %s", adminCall(e.controller, "ADAPTSTATS"))
+		adminCall(e.controller, "ADAPT off")
+	}
 	adminCall(e.controller, "MODE off")
 	if res.maxLag > e.maxStall {
 		// A backlog of more than a second of load means the system under test

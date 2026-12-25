@@ -1,0 +1,11 @@
+exp,spec,workload,alpha,rate,read,n,proxies,event,rep,proxy_cpu,proxy_net_mbps,proxy_rss_mb,cache_cpu,cache_net_mbps,cache_rss_mb,ctl_cpu,ctl_net_mbps,ctl_rss_mb,db_cpu,db_net_mbps,db_rss_mb,cache_data_mb,cache_ops_per_request
+write,memento+wait,trace:c48,0,20000,0.94,1,4,none,0,3.73244,6.5105,206.045,0,0,0,NaN,NaN,NaN,2.54153,1.96539,147.849,81.3,1.29018
+write,memento+updall+wait,trace:c48,0,20000,0.94,1,4,none,0,3.38822,6.76453,223.838,0,0,0,NaN,NaN,NaN,2.48934,1.93473,151.511,99.6646,1.35089
+write,memento+alloc+wait,trace:c48,0,20000,0.94,1,4,none,0,3.75644,8.39881,235.516,0,0,0,NaN,NaN,NaN,2.55022,1.97836,143.507,122.84,1.89506
+write,memento+wait,trace:c54,0,20000,0.94,1,4,none,0,3.67938,17.7805,210.239,0,0,0,NaN,NaN,NaN,1.54011,3.09955,37.4866,98.9245,1.43826
+write,memento+updall+wait,trace:c54,0,20000,0.94,1,4,none,0,3.81331,17.8871,237.486,0,0,0,NaN,NaN,NaN,1.56148,3.11975,46.6493,95.7749,1.4443
+write,memento+alloc+wait,trace:c54,0,20000,0.94,1,4,none,0,3.86593,18.0077,233.181,0,0,0,NaN,NaN,NaN,1.56311,3.12811,44.802,95.9878,1.46577
+write,memento+wait,trace:c19,0,20000,0.94,1,4,none,0,3.87265,10.7065,218.759,0,0,0,NaN,NaN,NaN,2.54501,2.72991,56.6231,109.753,1.85679
+write,memento+updall+wait,trace:c19,0,20000,0.94,1,4,none,0,3.80474,10.9564,246.485,0,0,0,NaN,NaN,NaN,2.54329,2.72076,69.8327,108.791,1.90169
+write,memento+alloc+wait,trace:c19,0,20000,0.94,1,4,none,0,3.69556,11.0209,257.495,0,0,0,NaN,NaN,NaN,2.56706,2.72672,66.1381,108.822,1.94027
+write,memento+wait,trace:c45,0,20000,0.94,1,4,none,0,3.5934,8.74802,239.862,0,0,0,NaN,NaN,NaN,1.98569,1.96346,74.711,82.6223,1.74239
