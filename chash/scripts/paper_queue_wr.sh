@@ -20,7 +20,7 @@ for name in "$@"; do
   c=${name#cluster}
   bash $H stop > /dev/null
   sleep 2
-  env NCACHE=2 PPH=4 PROXY_HOSTS="$V" CACHE=$C MEMCACHED=1 bash $H start || { echo "=== START FAILED"; exit 1; }
+  env NCACHE=2 PPH=4 PROXY_HOSTS="$V" CACHE=$C MEMCACHED=1 MC_OPTS="-o hashpower=21,no_lru_crawler" bash $H start || { echo "=== START FAILED"; exit 1; }
   echo "=== write c$c $(date)"
   taskset -c 4-31 $BIN/bench -exp write -out "$OUT" -sizes $BIN/value_sizes_cluster34.txt -proxies "$PC" -proxy-admins "$PA" \
     -keys 1000000 -cache-svc 13us -backend-conc 512 -workers 1024 -tau 30 -warm 60 -dur 30 -nproxies 4 -db-versions assign \

@@ -42,7 +42,7 @@ if [ "${SYNC:-0}" = 1 ]; then
     [ -s "results/paper_v3/$f" ] || rm -f "results/paper_v3/$f"
   done
   # 8-proxy rerun, and the update-or-delete campaign (paper_queue_ud.sh).
-  for pair in v3p8:stale ud:trace ud:udz; do
+  for pair in v3p8:stale ud2:trace ud:udz; do
     dir=results/paper_${pair%:*} exp=${pair#*:}
     mkdir -p $dir
     for f in summary extra overhead seconds; do

@@ -143,7 +143,7 @@ pred = pd.read_csv(os.path.join(RES, "paper_trace", "prediction.csv"))
 pred = pred.set_index("cluster")
 order = list(pred.index)
 psave = 100 * (1 - pred.db_updall / pred.db_delete.clip(lower=1))
-tp = os.path.join(RES, "paper_ud", "trace_summary.csv")
+tp = os.path.join(RES, "paper_ud2", "trace_summary.csv")
 t = pd.read_csv(tp) if os.path.exists(tp) else pd.DataFrame(columns=["workload", "spec", "rep"])
 # Registered: update-all against delete whose readers wait (T3, T4). Added after the fact
 # ("Update-all with lease waiting"): the same waiting policy on both sides.

@@ -336,5 +336,13 @@ Predictions on the same requests: `results/paper_wr/prediction.csv`.
 Order (changed 25 December, 09:20, after the first runs of cluster48): run 0 of every cluster, then
 run 1, and so on, with memcached restarted before each cluster each time. Nothing else changes.
 
+Restarted 25 December, 09:42, with `-o hashpower=21,no_lru_crawler` for every scheme. With memcached's
+defaults the install runs of cluster48 had one to three stalls of about 100 ms each (p99 17 and 185 ms, 382 and
+5,056 failed writes), and cluster19 had timeouts under delete and update too. On a separate host the
+stalls began when memcached grew its hash table or started its LRU crawler, and one run with the table
+pre-sized and the crawler off had none. The runs made before the restart (clusters 48, 54 and 19) are
+kept in `results/paper_wr_defaults`, are not used for W1 to W4, and are reported as the behaviour of the
+defaults. Seen before the restart: their database reads and latencies.
+
 No run is dropped. If W1 or W3 fails, the simulated results are not used as evidence about memcached.
 
