@@ -98,6 +98,21 @@ verdict("P3", (g.ada >= 10).sum() >= 15, f"{(g.ada >= 10).sum()}")
 verdict("P4", min(int(macros["hoUpdBeatenQuarter"]), int(macros["hoInsBeatenQuarter"])) >= 5,
         f"update {macros['hoUpdBeatenQuarter']}, install {macros['hoInsBeatenQuarter']}")
 
+# Held-out data with causal value sizes, and with TTLs as well.
+rb = summary(path("paper_survey", "robust.csv"))
+for v, vn in (("sizes", "Sz"), ("ttl", "Ttl")):
+    for fr, nm in FR.items():
+        g2 = rb[(rb.variant == v) & (rb.cache_frac == fr)]
+        put(f"rb{vn}N{nm}", len(g2), f"robust.csv, {v}, {fr}: clusters in the summary")
+        put(f"rb{vn}Near{nm}", int((g2.best - g2.ada <= 2).sum()), f"robust.csv, {v}, {fr}: adaptive within 2 points of the best action")
+        put(f"rb{vn}Worst{nm}", pct(max(0, -g2.ada.min()), 1), f"robust.csv, {v}, {fr}: adaptive's largest increase over delete")
+        put(f"rb{vn}Save{nm}", int((g2.ada >= 10).sum()), f"robust.csv, {v}, {fr}: clusters where adaptive saves >= 10%")
+        put(f"rb{vn}Ins{nm}", int((g2.ins >= 10).sum()), f"robust.csv, {v}, {fr}: clusters where install saves >= 10%")
+g2 = rb[(rb.variant == "ttl") & (rb.cache_frac == 0.25)]
+rok = all((x.best - x.ada <= 2).sum() >= 0.9 * len(x) and x.ada.min() >= -2 and (x.ada >= 10).sum() >= 15
+          for x in (rb[(rb.variant == v) & (rb.cache_frac == 0.25)] for v in ("sizes", "ttl")))
+verdict("Robustness of P1-P3", rok, "causal sizes and TTLs, 25% cache")
+
 # Figure: savings per cluster on the held-out data.
 q = g.sort_values("best", ascending=False).reset_index(drop=True)
 fig, ax = plt.subplots(figsize=(7.0, 2.3))

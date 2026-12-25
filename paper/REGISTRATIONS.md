@@ -379,3 +379,6 @@ operation that wrote or refilled it.
 
 **Expectation.** P1 to P3 hold in both variants at a 25% cache. The paper reports both whatever the outcome.
 
+**Result (25 December, 10:29).** The expectation holds in both variants. With causal sizes and with TTLs the policy is
+within 2 points of the best action in 51 of 52 clusters and at most 1.0% worse than delete, and it saves at least 10% in 24 and 23
+clusters (24 before).
