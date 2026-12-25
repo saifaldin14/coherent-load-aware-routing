@@ -490,3 +490,17 @@ online policy, five runs each.
   online policy made fewer reads than the frozen choice.
 
 The rows of the held-out part have the checksums of the earlier run, and the fixed actions and the online policy reproduce `holdout.csv` exactly.
+
+### Correction and sensitivity for Meta (written 25 December 2026, 15:14, before the rerun produced any result)
+
+**Error.** A review found that the first run dropped refills together with the value sizes they carry, so a key whose size appears only in refills got a size drawn from Twitter's cluster 34. The results above
+used these sizes. The rerun takes a key's size from any row that shows one. M1 to M4, O1 and O2 are judged again on the corrected data, and the paper uses only the corrected data.
+
+**What the trace does not say.** The order of requests within a second is unknown, and a row stands for several requests. The main run replays rows in the order of the file and the requests of a row one after the other. Whether an unlabelled SET is
+a write or a refill is decided by our rule. Three variants at a 25% cache test both:
+- **shuffled:** the requests of each second are replayed in random order (fixed seed);
+- **all sets:** every SET without a lease is a write;
+- **no sets:** every SET is a refill, and only DELETE is a write.
+
+**Expectation:** in every variant the offline choice stays within 2 points of the best action in at least 90% of the applications, and in **shuffled** and **no sets** deleting stays near the best in more applications than installing. In **all sets**
+we expect installing to look better, since that variant turns refills into writes.
