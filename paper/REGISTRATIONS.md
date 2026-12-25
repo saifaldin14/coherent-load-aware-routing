@@ -237,3 +237,18 @@ unchanged. Seen before writing this: the database reads and hit ratios of those 
 
 **Also.** For the same reason the earlier Zipf runs on memcached (at least 8 MB per server) held 90 MB
 of data where the emulated servers held 63 MB. The paper now says so.
+
+## Update-all with lease waiting (written 24 December 2026, after 7 of the 10 trace clusters; added)
+
+**Why.** The registered comparison is `memento+updall`, whose readers do not wait on leases, against
+`memento+wait`, whose readers do. In the clusters measured so far, waiting alone changed delete's
+database reads by up to 17%, so the comparison mixes the two effects. Seen before writing this:
+database reads, hit ratios and lease give-ups of the finished runs of clusters 48, 11, 19, 45, 4, 16
+and 51.
+
+**Runs** (`scripts/paper_queue_udw.sh`, after the update-or-delete queue): `memento+updall+wait` on the
+same 10 clusters, same settings and seeds, 5 runs each.
+
+**Reporting.** T3 and T4 are reported as registered. Added next to them: update-all against delete with
+the same waiting policy (both waiting, and both not waiting), labelled as added after the fact.
+
