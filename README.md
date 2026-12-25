@@ -24,6 +24,7 @@ Quick start (Go 1.24.2; Python 3.12 with `pip install -r chash/requirements.txt`
 cd chash
 go build -o /tmp/tracetool ./cmd/tracetool
 bash scripts/quick_check.sh /tmp/tracetool   # small examples of how write actions differ
+python3 scripts/merge_results.py             # build the derived paper_final inputs
 python3 scripts/write_numbers.py ../paper    # score the archived simulations and live measurements
 bash scripts/smoke.sh        # supplement, about 3 minutes on one machine: CH-BL with primary-only invalidation is stale, CoLA is coherent
 bash scripts/make_paper.sh   # regenerate every number, table and figure from the archived results and build the paper

@@ -29,7 +29,9 @@ Requirements: Python 3.12 with `chash/requirements.txt`, and LaTeX.
 
     cd chash && bash scripts/make_paper.sh
 
-For the write-action study alone, run `python3 scripts/write_numbers.py ../paper` from `chash/`.
+For the write-action study alone, run `python3 scripts/merge_results.py` followed by
+`python3 scripts/write_numbers.py ../paper` from `chash/`. The first command creates
+`results/paper_final/` from the archived campaigns; the full build also runs it.
 It prints each prediction and its outcome. A failed prediction is a result. Invalid or missing paired input is an error.
 Run `python3 scripts/tla_table.py ../paper` to rebuild checker counts.
 The archived inputs include a partial last round for forward replay and for live transitions.
