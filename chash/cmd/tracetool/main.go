@@ -66,9 +66,24 @@ func main() {
 	windows := flag.String("windows", "1,10,-1", "-survey: refill windows in seconds (negative: no refills)")
 	sizesIn := flag.String("sizes-in", "data/value_sizes_cluster34.txt", "-survey: sizes of values the trace never shows")
 	minCap := flag.Int64("min-cap", 0, "-survey: smallest total cache capacity in bytes")
+	fracs := flag.String("explore", "", "-survey: run the exploratory policies at these cache fractions instead")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
+	for _, x := range strings.Split(*fracs, ",") {
+		if x == "" {
+			continue
+		}
+		v, err := strconv.ParseFloat(x, 64)
+		if err != nil {
+			log.Fatal(err)
+		}
+		exploreFracs = append(exploreFracs, v)
+	}
 	if *header {
+		if exploreFracs != nil {
+			fmt.Println(exploreHeader)
+			return
+		}
 		fmt.Println(surveyHeader)
 		return
 	}

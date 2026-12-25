@@ -270,3 +270,19 @@ this: all of their results.
 each cluster. Settings, seeds and predictions are unchanged. The hypotheses T3 and T4 are judged on
 these runs only; the comparisons with the same waiting policy stay labelled as added after the fact.
 
+## Correction: the registered survey and trace runs start from future knowledge (25 December 2026)
+
+The survey and the load generator pre-load the cache with the most requested keys of the whole trace,
+which includes requests that come later. A key can therefore be cached before it is first written, so
+update-all finds a copy that a real cache would not have (cluster32: 99.9% saving, 0.0% from an empty
+cache), and written copies push out keys that were loaded because they will be read (cluster10: 66%
+more database reads than delete, 0% from an empty cache). T1 and T2 were judged on that survey and
+should not be used. The rerun with a fresh memcached per cluster has the same flaw and was stopped
+after 13 runs, which are not used. The Zipf runs are not affected in this way, because their popularity
+does not change over time.
+
+**Exploratory, not registered** (`tracetool -explore`, `results/paper_survey/explore.csv`): starting from an empty
+cache, three actions on a write (delete; update a copy if there is one; allocate, which also installs a
+missing copy) and an adaptive cache that follows whichever action made the fewest misses in shadow
+caches over 1/32 of the keys, at 10%, 25% and 50% of the data.
+
