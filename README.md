@@ -2,7 +2,7 @@
 
 Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
 
-When an application writes to its database, it can delete the cached copy, update it, or install the new value even if there is no copy. The paper compares the three on 54 production cache clusters from Twitter, gives an adaptive policy that follows the best one, a protocol that makes installing safe on unmodified memcached, and runs on real memcached. It also measures how stale load-aware routers are in front of data that changes. The supplement covers CoLA, a coherent hot-key replication protocol, and a comparison of ten key-to-server mappings.
+When an application writes to its database, it can delete the cached copy, update it, or install the new value even if there is no copy. The paper compares the three on 54 production cache clusters from Twitter, shows that a small simulation picks the best one, before deployment or online, gives a protocol that makes installing safe on unmodified memcached, and runs on real memcached. The supplement measures how stale load-aware routers are in front of data that changes, and covers CoLA, a coherent hot-key replication protocol, and a comparison of ten key-to-server mappings.
 
 | Path | Contents |
 |---|---|
@@ -22,7 +22,9 @@ Quick start (Go 1.24.2; Python 3.12 with `pip install -r chash/requirements.txt`
 
 ```
 cd chash
-bash scripts/smoke.sh        # about 3 minutes on one machine: CH-BL with primary-only invalidation is stale, CoLA is coherent
+go build -o /tmp/tracetool ./cmd/tracetool
+bash scripts/quick_check.sh /tmp/tracetool   # under a minute: the paper's main finding on trace samples
+bash scripts/smoke.sh        # supplement, about 3 minutes on one machine: CH-BL with primary-only invalidation is stale, CoLA is coherent
 bash scripts/make_paper.sh   # regenerate every number, table and figure from the archived results and build the paper
 ```
 

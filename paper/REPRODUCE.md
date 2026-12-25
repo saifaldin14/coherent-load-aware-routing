@@ -1,11 +1,77 @@
 # Reproducing the paper
 
-Every experimental number in the coherence part of the paper (`vldb.tex`) is a macro generated
-from archived results or TLC and checker outputs. A few Part I numbers (the RJ-CH reproduction
-percentages and the count of repeated runs) and the configuration parameters (service time, grace
-periods, TTLs) are typed; `CLAIMS.md` gives their source. Each experiment run appends one line to
-`<exp>_manifest.jsonl` with its configuration, arrival seed, outcome, timing,
-host, command line, and the SHA-256 of every binary involved.
+Sections A to D cover the paper (`vldb.tex`), and sections 1 to 5 the supplement (`appendix.tex`). Every experimental number in the
+text is a macro generated from archived results, and `CLAIMS.md` maps each claim to its data and script. Each cluster run
+appends one line to `<exp>_manifest.jsonl` with its configuration, arrival seed, outcome, timing, host, command line, and the
+SHA-256 of every binary involved.
+
+## A. Quick check (one machine, under a minute)
+
+Requirements: Go 1.24. The repository contains samples of three Twitter clusters, so nothing is downloaded.
+
+    cd chash
+    go build -o /tmp/tracetool ./cmd/tracetool
+    bash scripts/quick_check.sh /tmp/tracetool
+
+Expected output (database reads under delete, update, install and the online policy are columns 6 to 9):
+
+    cluster,cache_frac,start,reads,writes,db_delete,db_update,db_allocate,db_adaptive,w_delete,w_update,w_allocate
+    cluster12,0.25,empty,10320,39680,7602,7600,1751,3262,0,0,39680
+    cluster34,0.25,empty,49638,362,31320,31314,31313,31320,362,0,0
+    cluster52,0.25,empty,46721,3279,18643,17133,17089,17123,0,0,3279
+
+On cluster 12 installing makes 77% fewer database reads than deleting while updating saves nothing, and on the read-heavy cluster 34
+the action makes no difference. These samples are much shorter than the traces in the paper, so the values differ from it.
+
+## B. Rebuild every number, table, figure and PDF from the archived results (2 minutes)
+
+Requirements: Python 3.12 with `chash/requirements.txt`, and LaTeX.
+
+    cd chash && bash scripts/make_paper.sh
+
+`scripts/write_numbers.py` computes all numbers of the paper and prints which registered hypotheses held.
+
+## C. Simulations (sections 3 to 5 of the paper)
+
+The traces are streamed from the cacheMon mirror and checked against the archived checksums. Each script takes the
+`tracetool` binary, `data/value_sizes_cluster34.txt`, an output directory and the number of parallel jobs. Reaching the held-out part
+means streaming past the first 50 million rows of 54 traces, so the network decides how long it takes.
+
+| Command | Produces in `results/paper_survey/` | Used for |
+|---|---|---|
+| `scripts/holdout_traces.sh` | `holdout.csv`, `holdout_sha256.txt` | Table 2, Figure 2, Table 6 |
+| `scripts/causes_traces.sh` | `causes.csv` | Figure 3, Table 3, Table 6 |
+| `scripts/holdout_robust.sh` | `robust.csv` | sizes and TTLs, section 5.3 |
+| `tracetool -survey <cluster> -windows 1 -explore 0.1,0.25,0.5` on the first 5M rows of each trace | `explore.csv` | the offline choice, section 5.1; preloading, section 3.1 |
+| the same with `-windows -1 -explore 0.25` | `norefill.csv` | refills counted as writes, section 3.1 |
+
+The cost of the shadow caches (`results/paper_cost/shadow_bench.txt`):
+
+    go test -run NONE -bench Access -count 5 -cpu 1 ./internal/shadow
+
+The interleaving checker (section 6.3). The first command takes a minute, the second about 15:
+
+    go test ./...
+    CHECK_FULL=1 go test -run ProtocolChecker -v ./cmd/sproxy
+
+## D. Runs on memcached (section 7)
+
+Three hosts are needed: a front end (load generator, database, controller), a proxy host and a cache host with
+memcached 1.6.46. Their addresses are the environment variables listed in `ARTIFACT.md`.
+
+    bash scripts/write_runs_prep.sh <tracetool> data/value_sizes_cluster34.txt results/paper_survey/sha256.txt \
+         <trace dir> results/paper_wr/prediction.csv cluster43 cluster48 ...   # traces and predictions
+    bash scripts/paper_queue_wr.sh cluster48 cluster54 cluster19 cluster45 cluster52 cluster25 cluster32 cluster7 cluster12
+
+The queue always starts with cluster 43. One round of ten clusters and four schemes takes about 75 minutes, and the queue runs five.
+Finished runs are skipped, so it can be restarted. `MC_CPUS=1` in `paper_queue_wr.sh` gives the one-core round
+(`results/paper_wr_onecore/`), and `scripts/spike_diag.sh` repeats the comparison of one core and two on a single host.
+`SYNC=1 bash scripts/make_paper.sh` copies new results and rebuilds.
+
+# The supplement
+
+A few numbers of the mapping comparison (the RJ-CH reproduction percentages and the count of repeated runs) and the
+configuration parameters (service time, grace periods, TTLs) are typed; `CLAIMS.md` gives their source.
 
 ## 1. Smoke test (one machine, about 3 minutes)
 
@@ -49,7 +115,7 @@ least 8 MB per server, hence 10^6 keys). The emulated service time is ignored.
 
 Every `ok_*.cfg` and `dyn_ok_*.cfg` must pass; every `bug_*.cfg` and `dyn_bug_*.cfg` is expected to
 report a FreshRead violation, except `dyn_bug_acceptOld`, which the delivery bound makes harmless
-(paper §7). The largest configuration (`dyn_ok_fail_delete`) needs about 1 billion states, several hours
+(supplement). The largest configuration (`dyn_ok_fail_delete`) needs about 1 billion states, several hours
 and about 100 GB of disk for TLC's queue. `scripts/tla_table.py` turns the `.out` files into the paper's TLC table.
 
 ## 3. Full evaluation (cluster)

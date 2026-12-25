@@ -123,3 +123,29 @@ One row per cluster and replay interpretation, written by `cmd/tracetool -survey
 `results/paper_trace/prediction.csv` has the same columns for the requests of the cluster runs.
 `results/paper_cap/validation.jsonl` records the CPU-quota cap test on memcached
 (`scripts/cap_validate.sh`).
+
+## Simulations of the write actions (`results/paper_survey/`)
+
+`explore.csv` (first 5M rows, the design part), `holdout.csv` (rows 50M to 55M, the held-out part), `norefill.csv` (every `set` and
+`add` counted as a write) and `robust.csv` (held-out part again) have one row per cluster and cache size.
+
+| Column | Meaning |
+|---|---|
+| `cache_frac` | Cache size as a share of the bytes of all keys in the window |
+| `start` | `empty`, or `oracle` for a cache preloaded with the most popular keys of the whole window (used only to show the error it causes) |
+| `variant` | `robust.csv` only: `sizes` (value sizes known from the past), `ttl` (the same with TTLs) |
+| `reads`, `writes` | Measured reads and writes, after warm-up |
+| `db_delete`, `db_update`, `db_allocate`, `db_adaptive` | Database reads under delete, update, install and the online policy |
+| `w_delete`, `w_update`, `w_allocate` | Writes on which the online policy used each action |
+
+`causes.csv` (design part) adds `miss_write_cached`, `miss_write_absent` and `miss_other`, the misses under delete by what came before
+them (a write that removed a copy, a write that found none, anything else), and `ad_r8`, `ad_r32`, `ad_r128`, `ad_e10k`, `ad_e200k`,
+the database reads of the online policy with other sampling rates and decision intervals.
+
+## Write actions on memcached (`results/paper_wr/`, `paper_wr_onecore/`)
+
+Files and columns are those of the other runs, with experiment `write`. Schemes: `memento+wait` (delete), `memento+updall+wait` (update),
+`memento+alloc+wait` (install), `memento+adapt+wait` (online policy). `db_reads` is the number of database reads in the window and `db_rate`
+the rate of all database requests, reads and writes. The `cache_cpu`, `cache_net_mbps` and `cache_rss_mb` columns of `write_overhead.csv` are 0 because
+memcached's host was not sampled, and the `ctl_*` columns are empty. `prediction.csv` holds the simulation of the same requests, with the columns of `explore.csv`;
+`prediction_wrong_window.csv` is the superseded first version (`paper/REGISTRATIONS.md`).

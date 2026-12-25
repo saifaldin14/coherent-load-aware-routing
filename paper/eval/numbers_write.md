@@ -204,6 +204,71 @@
 | `\numseETwoHundredKWorstQuarter` | 2.4\% | ad_e200k, cache 0.25: largest increase over delete |
 | `\numseETwoHundredKNearHalf` | 44 | ad_e200k, cache 0.5: clusters within 2 points of the best action |
 | `\numseETwoHundredKWorstHalf` | 4.8\% | ad_e200k, cache 0.5: largest increase over delete |
+| `\numofNearTen` | 52 | 0.1: action chosen on the design part is within 2 points of the best on the held-out part |
+| `\numofWorstTen` | 0.4\% | 0.1: its largest increase over delete |
+| `\numofGapTen` | 0.4 | 0.1: its largest gap to the best action, points |
+| `\numofSaveTen` | 21 | 0.1: clusters where it saves >= 10% |
+| `\numofHurtTen` | 0 | 0.1: clusters where it is >= 1% worse than delete |
+| `\numofMedTen` | 5.7\% | 0.1: its median saving |
+| `\numinsNearTen` | 46 | 0.1: always installing is within 2 points of the best |
+| `\numupdNearTen` | 42 | 0.1: always updating is within 2 points of the best |
+| `\numdelNearTen` | 18 | 0.1: always deleting is within 2 points of the best |
+| `\numofNearQuarter` | 52 | 0.25: action chosen on the design part is within 2 points of the best on the held-out part |
+| `\numofWorstQuarter` | 0.5\% | 0.25: its largest increase over delete |
+| `\numofGapQuarter` | 0.5 | 0.25: its largest gap to the best action, points |
+| `\numofSaveQuarter` | 24 | 0.25: clusters where it saves >= 10% |
+| `\numofHurtQuarter` | 0 | 0.25: clusters where it is >= 1% worse than delete |
+| `\numofMedQuarter` | 8.4\% | 0.25: its median saving |
+| `\numinsNearQuarter` | 47 | 0.25: always installing is within 2 points of the best |
+| `\numupdNearQuarter` | 40 | 0.25: always updating is within 2 points of the best |
+| `\numdelNearQuarter` | 15 | 0.25: always deleting is within 2 points of the best |
+| `\numofNearHalf` | 51 | 0.5: action chosen on the design part is within 2 points of the best on the held-out part |
+| `\numofWorstHalf` | 0.0\% | 0.5: its largest increase over delete |
+| `\numofGapHalf` | 0.3 | 0.5: its largest gap to the best action, points |
+| `\numofSaveHalf` | 27 | 0.5: clusters where it saves >= 10% |
+| `\numofHurtHalf` | 0 | 0.5: clusters where it is >= 1% worse than delete |
+| `\numofMedHalf` | 13.2\% | 0.5: its median saving |
+| `\numinsNearHalf` | 44 | 0.5: always installing is within 2 points of the best |
+| `\numupdNearHalf` | 35 | 0.5: always updating is within 2 points of the best |
+| `\numdelNearHalf` | 12 | 0.5: always deleting is within 2 points of the best |
+| `\numabUpdDel` | 11 | 25%: clusters where the better of update and delete is > 2 points below the best action |
+| `\numabUpdDelMax` | 99.8 | 25%: largest such loss, points |
+| `\numabInsDel` | 3 | 25%: clusters where the better of install and delete is > 2 points below the best action |
+| `\numabInsDelMax` | 19.5 | 25%: largest such loss, points |
+| `\nummixN` | 13 | 25%: clusters where the adaptive policy used two or more actions for >= 5% of the writes each |
+| `\numtotMed` | 5.1\% | 25%: median reduction of all database requests, reads and writes, by the best action |
+| `\numtotTen` | 17 | 25%: clusters where the best action saves >= 10% of all database requests |
+| `\numtotMax` | 36\% | 25%: largest reduction of all database requests by the best action |
+| `\numwsThirty` | 17 | clusters where writes are over 30% of the requests, refills removed |
+| `\numwsN` | 54 | clusters simulated |
+| `\numcaN` | 52 | clusters in the summary of the design part, 25% |
+| `\numbiNoShare` | 0 | held-out clusters without a share from the design part |
+| `\numbiLoN` | 24 | clusters whose share of misses after a write is in [0, 10) % |
+| `\numbiLoBest` | 1.1 | [0, 10): median saving of the best action, held-out, % |
+| `\numbiLoBestMax` | 6.8 | [0, 10): largest saving of the best action, held-out, % |
+| `\numbiLoUpdMin` | $-$2.4 | [0, 10): smallest saving of upd, held-out, % |
+| `\numbiLoUpdMax` | 5.8 | [0, 10): largest saving of upd, held-out, % |
+| `\numbiLoInsMin` | $-$2.3 | [0, 10): smallest saving of ins, held-out, % |
+| `\numbiLoInsMax` | 6.8 | [0, 10): largest saving of ins, held-out, % |
+| `\numbiMidN` | 11 | clusters whose share of misses after a write is in [10, 50) % |
+| `\numbiMidBest` | 12.6 | [10, 50): median saving of the best action, held-out, % |
+| `\numbiMidBestMax` | 40.8 | [10, 50): largest saving of the best action, held-out, % |
+| `\numbiMidUpdMin` | $-$0.5 | [10, 50): smallest saving of upd, held-out, % |
+| `\numbiMidUpdMax` | 20.1 | [10, 50): largest saving of upd, held-out, % |
+| `\numbiMidInsMin` | $-$5.0 | [10, 50): smallest saving of ins, held-out, % |
+| `\numbiMidInsMax` | 40.8 | [10, 50): largest saving of ins, held-out, % |
+| `\numbiHiN` | 17 | clusters whose share of misses after a write is in [50, 101) % |
+| `\numbiHiBest` | 58.1 | [50, 101): median saving of the best action, held-out, % |
+| `\numbiHiBestMax` | 99.8 | [50, 101): largest saving of the best action, held-out, % |
+| `\numbiHiUpdMin` | 0.0 | [50, 101): smallest saving of upd, held-out, % |
+| `\numbiHiUpdMax` | 70.0 | [50, 101): largest saving of upd, held-out, % |
+| `\numbiHiInsMin` | 8.8 | [50, 101): smallest saving of ins, held-out, % |
+| `\numbiHiInsMax` | 99.8 | [50, 101): largest saving of ins, held-out, % |
+| `\numshNs` | 0.66 | processor time of the three shadow caches per sampled request, microseconds |
+| `\numshCpu` | 0.04\% | share of a core at 20,000 requests/s and a 1/32 sample |
+| `\numshEntry` | 72 | memory of a shadow cache per key it holds, bytes |
+| `\numshKey` | 6.7 | memory of the three shadow caches per key in the real cache, bytes |
+| `\numshNet` | 15 | sampled records sent to the controller at 20,000 requests/s, KB/s (24 bytes each) |
 | `\numwrRuns` | 40 | memcached runs of the write-action study |
 | `\numwrReps` | 1 | fewest runs per cluster and scheme |
 | `\numwrRunsNote` | This draft reports the first run of every cluster, and the repeats are in progress | how many runs the memcached results rest on |
@@ -213,6 +278,7 @@
 | `\numwrInsWithin` | 7 | ins: clusters within 10 points of the prediction |
 | `\numwrInsGap` | 26 | ins: largest gap, points |
 | `\numwrChoice` | 9 | clusters where the action predicted best is measured best or within 2 points |
+| `\numwrOffWorst` | 0.4\% | largest increase over delete of the action predicted best |
 | `\numwrAdaNear` | 9 | clusters where adaptive makes at most 5% more database reads than the best fixed action |
 | `\numwrAdaOver` | 8.2\% | largest excess of adaptive over the best fixed action |
 | `\numwrAdaWorst` | 4.1\% | largest increase of adaptive over delete |
@@ -231,6 +297,32 @@
 | `\numwrInsWorst` | 5.0\% | largest increase of install over delete on memcached |
 | `\numwrTimeout` | 0.0\% | largest timeout share of a run that installs |
 | `\numwrTimeoutDel` | 0.00\% | largest timeout share of a run that deletes |
+| `\numwrLoadMax` | 24\% | largest reduction of all database requests by the adaptive policy |
+| `\numwrLoadTen` | 4 | clusters where the adaptive policy saves >= 10% of all database requests |
+| `\numwrMissTwelveDel` | 72\% | cluster12: share of reads that miss when deleting |
+| `\numwrMissTwelveIns` | 0.9\% | cluster12: share of reads that miss when installing |
+| `\numwrLoadTwelve` | 15\% | cluster12: reduction of all database requests, adaptive |
+| `\numwrMissThirtyTwoDel` | 100\% | cluster32: share of reads that miss when deleting |
+| `\numwrMissThirtyTwoIns` | 0.7\% | cluster32: share of reads that miss when installing |
+| `\numwrLoadThirtyTwo` | 4\% | cluster32: reduction of all database requests, adaptive |
+| `\numcoCpuDel` | 3.85 | del: proxy_cpu, mean over the clusters |
+| `\numcoOpsDel` | 1.44 | del: cache_ops_per_request, mean over the clusters |
+| `\numcoNetDel` | 33.3 | del: proxy_net_mbps, mean over the clusters |
+| `\numcoRssDel` | 245 | del: proxy_rss_mb, mean over the clusters |
+| `\numcoCpuUpd` | 3.90 | upd: proxy_cpu, mean over the clusters |
+| `\numcoOpsUpd` | 1.52 | upd: cache_ops_per_request, mean over the clusters |
+| `\numcoNetUpd` | 37.2 | upd: proxy_net_mbps, mean over the clusters |
+| `\numcoRssUpd` | 259 | upd: proxy_rss_mb, mean over the clusters |
+| `\numcoCpuIns` | 3.92 | ins: proxy_cpu, mean over the clusters |
+| `\numcoOpsIns` | 1.79 | ins: cache_ops_per_request, mean over the clusters |
+| `\numcoNetIns` | 40.0 | ins: proxy_net_mbps, mean over the clusters |
+| `\numcoRssIns` | 272 | ins: proxy_rss_mb, mean over the clusters |
+| `\numcoCpuAda` | 3.92 | ada: proxy_cpu, mean over the clusters |
+| `\numcoOpsAda` | 1.75 | ada: cache_ops_per_request, mean over the clusters |
+| `\numcoNetAda` | 39.8 | ada: proxy_net_mbps, mean over the clusters |
+| `\numcoRssAda` | 262 | ada: proxy_rss_mb, mean over the clusters |
+| `\numcoOpsMore` | 24\% | install against delete: more cache operations |
+| `\numcoNetMore` | 20\% | install against delete: more proxy traffic |
 | `\numocRuns` | 43 | write-action runs with one core per memcached |
 | `\numocInsWithin` | 7 | one core: install within 10 points of the prediction |
 | `\numocUpdWithin` | 8 | one core: update within 10 points of the prediction |

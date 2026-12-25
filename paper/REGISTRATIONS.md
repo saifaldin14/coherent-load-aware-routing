@@ -403,3 +403,15 @@ predictions and W1 to W6, which are judged on the new runs. The runs so far are 
 points) and W6 fails (4.1% more database reads than delete on cluster48). W2 (8 of 10), W3 (9 of 10), W4 (no stale read) and W5 (9 of 10)
 hold. These are the outcomes of the one-core round as well. No operation timed out, and installing raises p99 by at most 0.9 ms over deleting.
 Four more rounds are running, and the verdicts are final only when they have finished.
+
+## Exploratory analyses added after the held-out results were known (25 December 2026)
+
+Not registered. They use only archived data (`write_numbers.py`).
+
+- **Offline choice.** The action with the fewest database reads on the design part, applied to the held-out part, is within two points of
+  the best action in every cluster at 10, 25 and 50% caches. It is at least as good as the adaptive policy at every cache size. The rule has no parameter.
+- **Limited choices.** What is lost if only two of the three actions are available.
+- **All database requests.** Savings of reads and writes together, since writes reach the database under every action.
+- **Advice table.** Clusters grouped by the share of delete's misses that follow a write, with limits (10% and 50%) chosen after seeing the data.
+
+The paper now calls the adaptive policy the online policy.

@@ -120,7 +120,7 @@ fig, ax = plt.subplots(figsize=(7.0, 2.3))
 x = np.arange(len(q))
 ax.bar(x - 0.2, q.upd, 0.4, color=UPD, label="update")
 ax.bar(x + 0.2, q.ins, 0.4, color=INS, label="install")
-ax.plot(x, q.ada, "_", color=ADA, ms=7, mew=1.4, label="adaptive")
+ax.plot(x, q.ada, "_", color=ADA, ms=7, mew=1.4, label="online policy")
 ax.axhline(0, color="black", lw=0.6)
 ax.set_xticks(x, [c[7:] for c in q.cluster], rotation=90, fontsize=6)
 ax.set_xlabel("Twitter cluster")
@@ -185,6 +185,65 @@ if f:
     fig.savefig(os.path.join(FIG, "fig_causes.pdf"))
     plt.close(fig)
 
+# ------------------------------------------------ choosing offline, ablation, total database load, when to use which action
+def held(fr):
+    """Held-out savings of one cache size, with the action the design part of the same cluster suggests."""
+    x = summary(path("paper_survey", "holdout.csv")).query("cache_frac == @fr").set_index("cluster")
+    d = pd.read_csv(path("paper_survey", "explore.csv")).query("start == 'empty' and cache_frac == @fr").set_index("cluster")
+    x["pick"] = d.loc[x.index, ACTS].idxmin(axis=1)
+    x["off"] = [100 * (1 - x.loc[k, x.pick[k]] / x.db_delete[k]) for k in x.index]
+    return x
+
+
+for fr, nm in FR.items():
+    x = held(fr)
+    put(f"ofNear{nm}", int((x.best - x.off <= 2).sum()), f"{fr}: action chosen on the design part is within 2 points of the best on the held-out part")
+    put(f"ofWorst{nm}", pct(max(0, -x.off.min()), 1), f"{fr}: its largest increase over delete")
+    put(f"ofGap{nm}", f"{(x.best - x.off).max():.1f}", f"{fr}: its largest gap to the best action, points")
+    put(f"ofSave{nm}", int((x.off >= 10).sum()), f"{fr}: clusters where it saves >= 10%")
+    put(f"ofHurt{nm}", int((x.off <= -1).sum()), f"{fr}: clusters where it is >= 1% worse than delete")
+    put(f"ofMed{nm}", pct(x.off.median(), 1), f"{fr}: its median saving")
+    put(f"insNear{nm}", int((x.best - x.ins <= 2).sum()), f"{fr}: always installing is within 2 points of the best")
+    put(f"updNear{nm}", int((x.best - x.upd <= 2).sum()), f"{fr}: always updating is within 2 points of the best")
+    put(f"delNear{nm}", int((x.best <= 2).sum()), f"{fr}: always deleting is within 2 points of the best")
+x = held(0.25)
+lose = x.best - x.upd.clip(lower=0)
+put("abUpdDel", int((lose > 2).sum()), "25%: clusters where the better of update and delete is > 2 points below the best action")
+put("abUpdDelMax", f"{lose.max():.1f}", "25%: largest such loss, points")
+lose = x.best - x.ins.clip(lower=0)
+put("abInsDel", int((lose > 2).sum()), "25%: clusters where the better of install and delete is > 2 points below the best action")
+put("abInsDelMax", f"{lose.max():.1f}", "25%: largest such loss, points")
+w = x[["w_delete", "w_update", "w_allocate"]]
+put("mixN", int(((w.div(w.sum(axis=1), axis=0) >= 0.05).sum(axis=1) >= 2).sum()), "25%: clusters where the adaptive policy used two or more actions for >= 5% of the writes each")
+tot = 100 * (x.db_delete - x.db_delete * (1 - x.best / 100)) / (x.db_delete + x.writes)
+put("totMed", pct(tot.median(), 1), "25%: median reduction of all database requests, reads and writes, by the best action")
+put("totTen", int((tot >= 10).sum()), "25%: clusters where the best action saves >= 10% of all database requests")
+put("totMax", pct(tot.max()), "25%: largest reduction of all database requests by the best action")
+a = pd.read_csv(path("paper_survey", "holdout.csv")).query("start == 'empty' and cache_frac == 0.25")
+put("wsThirty", int((a.writes > 0.3 * (a.reads + a.writes)).sum()), "clusters where writes are over 30% of the requests, refills removed")
+put("wsN", len(a), "clusters simulated")
+if path("paper_survey", "causes.csv"):
+    cs = summary(path("paper_survey", "causes.csv")).query("cache_frac == 0.25").set_index("cluster")
+    share = 100 * (cs.miss_write_cached + cs.miss_write_absent) / cs.db_delete
+    put("caN", len(cs), "clusters in the summary of the design part, 25%")
+    x["share"] = share.reindex(x.index)
+    put("biNoShare", int(x.share.isna().sum()), "held-out clusters without a share from the design part")
+    for nm, lo, hi in (("Lo", 0, 10), ("Mid", 10, 50), ("Hi", 50, 101)):
+        b = x[(x.share >= lo) & (x.share < hi)]
+        put(f"bi{nm}N", len(b), f"clusters whose share of misses after a write is in [{lo}, {hi}) %")
+        put(f"bi{nm}Best", f"{b.best.median():.1f}", f"[{lo}, {hi}): median saving of the best action, held-out, %")
+        put(f"bi{nm}BestMax", f"{b.best.max():.1f}", f"[{lo}, {hi}): largest saving of the best action, held-out, %")
+        for k, kn in (("upd", "Upd"), ("ins", "Ins")):
+            put(f"bi{nm}{kn}Min", f"{b[k].min():.1f}".replace("-", "$-$"), f"[{lo}, {hi}): smallest saving of {k}, held-out, %")
+            put(f"bi{nm}{kn}Max", f"{b[k].max():.1f}", f"[{lo}, {hi}): largest saving of {k}, held-out, %")
+b = [l.split() for l in open(path("paper_cost", "shadow_bench.txt")) if l.startswith("BenchmarkAccess")]
+ns, by = np.mean([float(l[2]) for l in b]), np.mean([float(l[4]) for l in b])
+put("shNs", f"{ns / 1000:.2f}", "processor time of the three shadow caches per sampled request, microseconds")
+put("shCpu", f"{100 * 20000 / 32 * ns / 1e9:.2f}\\%", "share of a core at 20,000 requests/s and a 1/32 sample")
+put("shEntry", f"{by:.0f}", "memory of a shadow cache per key it holds, bytes")
+put("shKey", f"{3 * by / 32:.1f}", "memory of the three shadow caches per key in the real cache, bytes")
+put("shNet", f"{20000 / 32 * 24 / 1000:.0f}", "sampled records sent to the controller at 20,000 requests/s, KB/s (24 bytes each)")
+
 # ------------------------------------------------ real memcached
 pred = pd.read_csv(path("paper_wr", "prediction.csv")).set_index("cluster")
 order = list(pred.index)
@@ -193,7 +252,7 @@ SP = {"del": "memento+wait", "upd": "memento+updall+wait", "ins": "memento+alloc
 f = path("paper_wr", "write_summary.csv")
 t = pd.read_csv(f) if f else pd.DataFrame(columns=["workload", "spec", "rep"])
 M, rows, reps = {"upd": {}, "ins": {}, "ada": {}}, [], []
-lat = {}
+lat, MISS, LOAD = {}, {}, {}
 for c in order:
     w = t[t.workload == "trace:c" + c[7:]]
     by = {k: w[w.spec == s].set_index("rep") for k, s in SP.items()}
@@ -205,8 +264,11 @@ for c in order:
         M[k][c] = paired(100 * (1 - by[k].db_reads / by["del"].db_reads))
     lat[c] = {k: by[k].p99_ms.mean() for k in by}
     cell = lambda k: f"{M[k][c][0]:.1f}" + ("" if np.isnan(M[k][c][1]) else f" $\\pm$ {M[k][c][1]:.1f}")
+    miss = {k: 100 * (1 - by[k].hit.mean()) for k in by}
+    load = 100 * (1 - by["ada"].db_rate.mean() / by["del"].db_rate.mean())
+    MISS[c], LOAD[c] = miss, load
     rows.append(f"{c[7:]} & {100 * pred.writes[c] / (pred.reads[c] + pred.writes[c]):.0f} & {by['del'].db_reads.mean():,.0f} & "
-                f"{P['upd'][c]:.1f} & {cell('upd')} & {P['ins'][c]:.1f} & {cell('ins')} & {cell('ada')} & " +
+                f"{P['upd'][c]:.1f} & {cell('upd')} & {P['ins'][c]:.1f} & {cell('ins')} & {cell('ada')} & {load:.1f} & {miss['del']:.1f} & {miss['ada']:.1f} & " +
                 " & ".join(f"{lat[c][k]:.1f}" for k in ("del", "upd", "ins", "ada")) + " \\\\")
 open(os.path.join(TEX, "write_mc_body.tex"), "w").write("\\newcommand{\\writemcrows}{" + "%\n" + "\n".join(rows) + "}\n")
 have = len(M["ins"]) == len(order)
@@ -229,6 +291,8 @@ for c in M["ins"]:
     ok += max(m.values()) - m[max(p, key=p.get)] <= 2
 put("wrChoice", ok if have else None, "clusters where the action predicted best is measured best or within 2 points")
 verdict("W3", ok >= 8 if have else None, f"{ok}/{len(M['ins'])}")
+fixed = {c: M[max(("upd", "ins"), key=lambda k: P[k][c])][c][0] if max(P["upd"][c], P["ins"][c]) > 0 else 0.0 for c in M["ins"]}
+put("wrOffWorst", pct(max(0, -min(fixed.values(), default=0)), 1) if have else None, "largest increase over delete of the action predicted best")
 over = {c: 100 * ((1 - M["ada"][c][0] / 100) / min(1.0, *(1 - M[k][c][0] / 100 for k in ("upd", "ins"))) - 1) for c in M["ada"]}
 put("wrAdaNear", sum(x <= 5 for x in over.values()) if have else None, "clusters where adaptive makes at most 5% more database reads than the best fixed action")
 put("wrAdaOver", pct(max(over.values()), 1) if have else None, "largest excess of adaptive over the best fixed action")
@@ -276,6 +340,22 @@ if M["ins"]:
     ax.legend(frameon=False, fontsize=7.5)
     fig.savefig(os.path.join(FIG, "fig_write.pdf"))
     plt.close(fig)
+put("wrLoadMax", pct(max(LOAD.values()), 0) if have else None, "largest reduction of all database requests by the adaptive policy")
+put("wrLoadTen", sum(v >= 10 for v in LOAD.values()) if have else None, "clusters where the adaptive policy saves >= 10% of all database requests")
+for c, nm in (("cluster12", "Twelve"), ("cluster32", "ThirtyTwo")):
+    put(f"wrMiss{nm}Del", pct(MISS[c]["del"]) if c in MISS else None, f"{c}: share of reads that miss when deleting")
+    put(f"wrMiss{nm}Ins", pct(MISS[c]["ins"], 1) if c in MISS else None, f"{c}: share of reads that miss when installing")
+    put(f"wrLoad{nm}", pct(LOAD[c]) if c in LOAD else None, f"{c}: reduction of all database requests, adaptive")
+ov = pd.read_csv(path("paper_wr", "write_overhead.csv"))
+for k, s_ in SP.items():
+    v = ov[ov.spec == s_].groupby("workload").mean(numeric_only=True)
+    for col, nm, d in (("proxy_cpu", "Cpu", 2), ("cache_ops_per_request", "Ops", 2), ("proxy_net_mbps", "Net", 1), ("proxy_rss_mb", "Rss", 0)):
+        put(f"co{nm}{k.capitalize()}", f"{v[col].mean():.{d}f}" if len(v) else None, f"{k}: {col}, mean over the clusters")
+
+vd, vi = (ov[ov.spec == SP[k]].groupby("workload").mean(numeric_only=True) for k in ("del", "ins"))
+put("coOpsMore", pct(100 * (vi.cache_ops_per_request.mean() / vd.cache_ops_per_request.mean() - 1)), "install against delete: more cache operations")
+put("coNetMore", pct(100 * (vi.proxy_net_mbps.mean() / vd.proxy_net_mbps.mean() - 1)), "install against delete: more proxy traffic")
+
 # the first round, with every memcached process confined to one core
 o = pd.read_csv(path("paper_wr_onecore", "write_summary.csv"))
 og, ot = {"ins": [], "upd": []}, []

@@ -1,0 +1,10 @@
+# go test -run NONE -bench Access -count 5 -cpu 1 ./internal/shadow, on elder (25 December 2026, idle host)
+goos: linux
+goarch: amd64
+pkg: chash/internal/shadow
+cpu: Intel(R) Xeon(R) CPU E5-2670 0 @ 2.60GHz
+BenchmarkAccess 	 1786747	       658.2 ns/op	        71.65 B/entry
+BenchmarkAccess 	 1858869	       670.7 ns/op	        71.65 B/entry
+BenchmarkAccess 	 1869370	       656.8 ns/op	        71.65 B/entry
+BenchmarkAccess 	 1852393	       653.8 ns/op	        71.65 B/entry
+BenchmarkAccess 	 1860847	       648.0 ns/op	        71.65 B/entry

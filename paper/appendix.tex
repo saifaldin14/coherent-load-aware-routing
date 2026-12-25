@@ -185,7 +185,7 @@ cache-tier sizes every lookup takes at most \numcmpNsSmallMax\,ns.
 \captionof{figure}{Left, load of the busiest server over the mean as skew grows, for ten one-server schemes (grey band) and CH-BL ($N=16$). Right, with servers limited to 1{,}000 ops/s, one-server schemes overload at 8k requests/s and CH-BL does not.}
 \end{center}
 
-\par\bigskip\noindent\begin{minipage}{\textwidth}\centering\captionof{table}{The key-to-server mappings compared in the paper's Section 3, with lookup cost and state as stated in each paper.}
+\par\bigskip\noindent\begin{minipage}{\textwidth}\centering\captionof{table}{The key-to-server mappings compared here, with lookup cost and state as stated in each paper.}
 \begin{tabular}{lll}
 \toprule
 Scheme & Lookup & State and removals \\
@@ -239,9 +239,20 @@ Cluster & Writes (\%) & Follow a write (\%) & update & install & adaptive & upda
 \setcounter{section}{0}
 \renewcommand{\thesection}{S\arabic{section}}
 \section*{Load-aware routing and CoLA in detail}
-\noindent The sections below give the design, verification and evaluation of coherent replication of hot keys, which the paper
-summarises. They use the registered campaigns of 10 to 15 December 2026. ``In-place updates'' here means updating only the hot keys
+\noindent The paper assumes that each key lives on one server. The sections below study what happens when a load-aware router spreads
+hot keys over several, and give the design, verification and evaluation of \cola{}, a protocol that replicates hot keys coherently. They use the registered campaigns of 10 to 15 December 2026. ``In-place updates'' here means updating only the hot keys
 that CoLA tracks, whereas the paper updates every cached key.
+
+\paragraph{Is coherent replication worth it?} We compared \cola{} with plain consistent hashing whose writes update every cached key
+and which, when a server is overloaded, sends reads of its unpopular keys straight to the database.
+Over six Zipf configurations with ten paired runs each, the simple scheme's database reads differ from
+\cola{}'s by \numzcCore\% ($\pm$\numzcCoreCI) with 10\% writes at Zipf 0.99 and 20{,}000 requests/s, \numzcTwenty\% ($\pm$\numzcTwentyCI)
+at 20\% writes, \numzcFive\% ($\pm$\numzcFiveCI) at 5\%, \numzcOne\% ($\pm$\numzcOneCI) at 1\%,
+\numzcSat\% ($\pm$\numzcSatCI) at Zipf 1.2 and \numzcLoad\% ($\pm$\numzcLoadCI) at 24{,}000 requests/s.
+Only the results at 20\% and at 1\% writes are resolved, in opposite directions. Replication pays when hot keys are
+read far more than they are written, and even then the gain has to cover a controller and a timing
+assumption that the simple scheme does without.
+
 \section{Staleness under Load-Aware Routing}\label{sec:problem}
 \subsection{Mechanism}
 Let $C(k,t)$ be the set of servers from which some proxy may read key $k$ at time $t$, and

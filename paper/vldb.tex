@@ -8,7 +8,7 @@
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+\usetikzlibrary{arrows.meta,calc,fit,positioning,shapes.geometric}
 \usepackage{xspace}
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
@@ -45,17 +45,18 @@
 When an application writes to its database, it must also decide what happens to the copy in its
 look-aside cache. The usual advice is to delete the copy. We compare deleting with two alternatives,
 updating a copy that exists and installing the new value whether or not a copy exists, on 54 production
-cache clusters from Twitter. No action suits every workload. In simulation, with a cache of 25\% of the
-data, installing makes at least 10\% fewer database reads than deleting in \numhoInsSaveQuarter{} of
-\numhoNQuarter{} clusters and \numhoInsWorstQuarter{} more in the worst one. The difference mostly follows from one
-property of the workload, the share of misses that come right after a write to the same key. A small simulation of
-the three actions on 1/32 of the keys can choose between them while the system runs. On requests it was not designed on, it comes within
-two points of the best action in \numhoNearQuarter{} of \numhoNQuarter{} clusters. Installing can leave an
+cache clusters from Twitter. In \numcaHalf{} of \numcaN{} clusters at least half of the misses of a cache that
+deletes come right after a write to the same key, when the application had the value in hand. The best action depends on the workload. In simulation, with a cache of 25\% of
+the data, installing makes at least 10\% fewer database reads than deleting in \numhoInsSaveQuarter{} of
+\numhoNQuarter{} clusters and \numhoInsWorstQuarter{} more in the worst one. A small simulation picks the right action. Run
+once on an early part of a trace, it stays within two points of the best action in all \numofNearQuarter{} clusters much later in the trace,
+and run online on 1/32 of the keys it does so in \numhoNearQuarter. Installing can leave an
 old value in the cache, and we give a protocol for unmodified memcached that prevents this, checked by enumerating
-interleavings of its code. On memcached, installing saves at least 10\% in \numwrInsTen{} of \numwrClusters{}
+interleavings of its code. On memcached, installing saves at least 10\% of database reads in \numwrInsTen{} of \numwrClusters{}
 clusters and up to \numwrInsMax. The action predicted to be best is the best or within two
-points of it in \numwrChoice{} clusters, but the size of the saving is predicted less reliably.
+points of it in \numwrChoice, but the size of the saving is predicted less reliably.
 \end{abstract}
+
 
 \maketitle
 
@@ -65,159 +66,237 @@ points of it in \numwrChoice{} clusters, but the size of the saving is predicted
 %%% VLDB block end %%%
 
 \section{Introduction}
-Most large web services read through a tier of in-memory cache servers that sits beside the
-database~\cite{nishtala13,yang20}. A read checks the cache and, on a miss, reads the database and fills
-the cache. A write goes to the database, and the application then has to do something about the cached
-copy, which is now old. Facebook's memcache deletes it, because deletes are
-idempotent~\cite{nishtala13}, and general advice follows this practice. The next read of the key then misses and goes
-to the database.
+A look-aside cache such as memcached or Garnet~\cite{garnet25} exists to keep reads away from the database. When the application writes, however, common practice
+is to delete the cached copy, and the next read of that key goes to the database after all. We replayed 54 cache clusters from Twitter~\cite{yang20} and found that in
+\numcaHalf{} of the \numcaN{} clusters that miss often enough to matter, at least half of the misses of a cache that deletes come right after a write to
+the same key. The database serves them although the application had the value in hand a moment earlier.
 
 Deleting is one of three things a write can do. It can also \emph{update} the copy if there is one, or
-\emph{install} the new value whether or not there is one. In a processor cache the same choice is known as
-the write-miss policy and was measured decades ago~\cite{jouppi93}. For look-aside caches we know of no
-such measurement across production workloads. Many of these workloads write often. Over 35\% of
-Twitter's cache clusters have more than 30\% writes~\cite{yang20}, and for them the database reads that
-follow a delete may be most of the reads the database serves.
+\emph{install} the new value whether or not there is one. Facebook's memcache deletes because deletes are
+idempotent~\cite{nishtala13}, and general advice follows this practice. In a processor cache the same choice is known as
+the write-miss policy and was measured decades ago~\cite{jouppi93}. For look-aside caches, earlier work compares updating with
+invalidating, on a web application~\cite{cachegenie11} or with a cost model~\cite{mao24}. We know of no measurement across production workloads, and none that includes installing.
 
-This paper measures the choice on 54 production clusters, and asks what it takes to make the better
-choices safe on unmodified cache servers. It makes four contributions.
-\begin{enumerate}[leftmargin=1.2em]
-  \item \emph{A comparison of the three actions, and its explanation.} With a cache of 25\% of the data,
-        installing saves at least 10\% of delete's database reads in \numhoInsSaveQuarter{} of
-        \numhoNQuarter{} clusters in simulation and at least 40\% in \numhoInsFortyQuarter, and costs up to \numhoInsWorstQuarter{} more in others.
-        Updating is safer and saves less (\S\ref{sec:actions}). The saving follows from the share of
-        delete's misses that come right after a write to the same key (\S\ref{sec:why}). Two common ways to
-        replay a cache trace give wrong answers to this question, and we made one of the mistakes ourselves
-        (\S\ref{sec:replay}).
-  \item \emph{A policy that needs no knowledge of the workload.} It simulates the three actions on 1/32 of
-        the keys and follows the best. On held-out requests it is within two points of the best action in
-        \numhoNearQuarter{} of \numhoNQuarter{} clusters (\S\ref{sec:adaptive}).
-  \item \emph{A protocol that makes installing safe on unmodified memcached.} The writer takes a cache
-        token before it commits, and the database must order the writes (\S\ref{sec:protocol}).
-  \item \emph{A test of the simulation against memcached.} The action predicted best is measured best, or
-        within two points of it, in \numwrChoice{} of \numwrClusters{} clusters. The size of the saving is
-        predicted well for installing in only \numwrInsWithin, and the adaptive policy makes up to
-        \numwrAdaWorst{} more database reads than deleting, above the 2\% we had set as the limit
-        (\S\ref{sec:memcached}).
+The claim of this paper is that \emph{the right action depends on the workload, and a small simulation is enough to
+pick it}. We test it with four questions.
+\begin{enumerate}[leftmargin=2.1em, label=\textbf{Q\arabic*}]
+  \item How much does the action on a write matter, and what decides which action is best? (\S\ref{sec:actions})
+  \item Can a small simulation pick the best action, before deployment or while the system runs? (\S\ref{sec:adaptive})
+  \item Can the better actions be made safe on unmodified cache servers? (\S\ref{sec:protocol})
+  \item Do the results hold on memcached, and what do they cost? (\S\ref{sec:memcached})
 \end{enumerate}
-We also examine load-aware routers, which spread a hot key over several servers and leave copies stale
-when a write reaches only one of them (\S\ref{sec:routing}).
 
+The answers are our contributions.
+\begin{enumerate}[leftmargin=1.2em]
+  \item We compare the three actions on 54 production clusters. With a cache of 25\% of the data, installing saves at
+        least 10\% of delete's database reads in \numhoInsSaveQuarter{} of \numhoNQuarter{} clusters and at least 40\% in
+        \numhoInsFortyQuarter, and makes up to \numhoInsWorstQuarter{} more in others. One measurable property explains this, the share
+        of delete's misses that come right after a write to the same key.
+  \item We show that simulation picks well. The action that is best on the first 5\,M requests of a trace is within two points of the best on requests 50\,M to 55\,M
+        in all \numofNearQuarter{} clusters. A policy that simulates the actions online on 1/32 of the keys needs no trace and manages this in
+        \numhoNearQuarter.
+  \item We give a protocol that makes installing safe on unmodified memcached, prove it under stated assumptions, and check its
+        code by enumerating interleavings.
+  \item We test the simulation against memcached. The action predicted best is the best, or within two points of
+        it, in \numwrChoice{} of \numwrClusters{} clusters. Two of the six targets that we had set in advance were missed. The size of
+        the saving is predicted within ten points for installing in \numwrInsWithin{} clusters, where we wanted eight, and the online policy makes up to
+        \numwrAdaWorst{} more database reads than deleting, where our limit was 2\%.
+\end{enumerate}
 The code, traces' checksums, raw results and scripts that generate every number are public, and so is a
 log of the hypotheses we wrote down before each experiment, including those that failed and the
 experiments we discarded (\texttt{paper/REGISTRATIONS.md}).
 
-\section{Background and Terms}\label{sec:background}
-\paragraph{Look-aside caching.} Cache servers hold key--value pairs and evict the least recently used.
-Readers use \emph{leases} to avoid installing values read before a concurrent write~\cite{nishtala13}. A
-read that misses receives a lease token and leaves a placeholder; its fill succeeds only if the
+\section{The Decision on a Write}\label{sec:background}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.6mm]}, node distance=4mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, inner sep=3pt, minimum height=7mm},
+  sh/.style={draw, align=center, inner sep=2pt, minimum height=5mm, font=\scriptsize, minimum width=10.5mm}]
+\node[box] (cl) {clients};
+\node[box, right=7mm of cl] (px) {proxies};
+\node[box, right=17mm of px, yshift=7mm] (mc) {memcached\\(unmodified)};
+\node[box, right=17mm of px, yshift=-7mm] (db) {database};
+\draw[<->] (cl) -- (px);
+\draw[<->] (px.east) -- node[above, sloped, font=\scriptsize]{2. act on copy} (mc.west);
+\draw[<->] (px.east) -- node[below, sloped, font=\scriptsize]{1. commit} (db.west);
+\node[sh, below=15mm of px, xshift=-13mm] (s1) {delete};
+\node[sh, right=1.5mm of s1] (s2) {update};
+\node[sh, right=1.5mm of s2] (s3) {install};
+\node[font=\scriptsize, below=0.6mm of s2] (lab) {shadow caches, sizes only};
+\node[draw, dashed, rounded corners=2pt, fit=(s1)(s2)(s3)(lab), inner sep=2.5pt] (ctl) {};
+\node[font=\scriptsize, right=1mm of ctl, align=left] {controller, keeps the action\\with the fewest misses};
+\draw[->] ([xshift=-2.5mm]px.south) -- node[left, font=\scriptsize, align=right]{requests for\\1/32 of keys} ([xshift=-2.5mm]px.south |- ctl.north);
+\draw[->] ([xshift=2.5mm]px.south |- ctl.north) -- node[right, font=\scriptsize]{action for all writes} ([xshift=2.5mm]px.south);
+\end{tikzpicture}
+\caption{The system we study. A proxy commits a write and then deletes, updates or installs the cached copy. The dashed part is the online policy of \S\ref{sec:adaptive}, which can be replaced by one simulation before deployment.}
+\Description{Block diagram. Clients talk to proxies. Proxies commit to a database and then act on the copy in an unmodified memcached. Proxies send requests for one in 32 keys to a controller with three shadow caches, one each for delete, update and install, and receive the action to use for all writes.}
+\label{fig:system}
+\end{figure}
+
+\paragraph{Look-aside caching.} Figure~\ref{fig:system} shows the setting. Cache servers hold key--value pairs and evict
+the least recently used. A read checks the cache and, on a miss, reads the database and fills the cache.
+Readers use \emph{leases} to avoid filling in values read before a concurrent write~\cite{nishtala13}. A
+read that misses receives a lease token and leaves a placeholder, and its fill succeeds only if the
 placeholder is still there. Other readers of the key wait briefly for the fill. memcached's meta
 protocol~\cite{memcachedmeta} offers this together with a compare-and-swap (CAS) token that changes
-whenever an item changes, so a store can be made conditional on the item being untouched.
+whenever an item changes, so a store can be made conditional on the item being untouched. Writes go through a proxy that
+commits to the database, acts on the cache, and then acknowledges. If the cache cannot be reached, the proxy
+reports the write as failed, although the database already holds the value.
 
-\paragraph{Freshness.} We require that \emph{a read never returns a version older than the newest
-version whose write was acknowledged before the read began}, the property look-aside caches aim
-for~\cite{nishtala13,polaris22}. A read that violates it is \emph{stale}. Writes go through a proxy that
-commits to the database, maintains the cache, and then acknowledges. If maintenance fails, the proxy
-reports the write as failed, although the database already holds the value. The property is per key and
-we claim it for a fixed set of cache servers.
-
-\paragraph{The three actions.} After its commit, a write of key $k$ can
+\paragraph{Three actions.} After its commit, a write of key $k$ can
 \begin{itemize}[leftmargin=1.2em]
   \item \emph{delete} the copy of $k$;
   \item \emph{update} the copy if there is one, and leave $k$ uncached otherwise;
   \item \emph{install} the new value whether or not there is a copy.
 \end{itemize}
-Deleting costs one cache operation, and the other two usually cost two, since a safe store first
-reads a token (\S\ref{sec:protocol}). They differ in what the next read finds. After a delete it misses.
-After an update it hits if a copy existed. After an install it hits unless the value has been evicted.
-They also differ in what they do to other keys, because an updated or installed value takes space and
-counts as recently used even if nobody reads it.
+They differ in what the next read finds. After a delete it misses. After an update it hits if a copy existed. After an install it
+hits unless the value has been evicted. They also differ in what they do to other keys, because an updated or installed value takes
+space and counts as recently used even if nobody reads it.
 
-\section{Reading a Cache Trace as a Database Workload}\label{sec:replay}
+\paragraph{What a good action does.} We judge an action, or a policy that picks one, by four goals.
+\begin{enumerate}[leftmargin=2.1em, label=G\arabic*]
+  \item It causes few database reads. The database is the tier that the cache protects, and a read that reaches it is also slow for the user.
+  \item It is never much worse than deleting, which is what operators do today.
+  \item It keeps reads fresh. \emph{A read never returns a version older than the newest
+        version whose write was acknowledged before the read began}, the property look-aside caches aim
+        for~\cite{nishtala13,polaris22}. A read that violates it is \emph{stale}.
+  \item It works on unmodified cache servers and without expert tuning for each workload.
+\end{enumerate}
+G1 makes database reads our main metric, given as the percentage saved against deleting, so a \emph{point} below is one percent of delete's database reads.
+Writes reach the database whatever the action, so we also report the change in all database requests. For users we report the share of reads that miss, each of which waits for
+the database, and tail latency.
+
+\section{Method}\label{sec:replay}
+\subsection{From Cache Traces to Database Workloads}
 We use the traces of 54 cache clusters published by Twitter~\cite{yang20}. Each row has a time in
 seconds, a key, the sizes of key and value, a client and an operation. A trace records what reached the
-cache, and our question is about writes to the database, so the trace has to be interpreted first.
+cache, and our question is about writes to the database, so the trace has to be interpreted first. Two
+common shortcuts give wrong answers here.
 
-\paragraph{Refills are not writes.} In a look-aside deployment a \texttt{get} that misses is followed by a
+\paragraph{Counting refills as writes.} In a look-aside deployment a \texttt{get} that misses is followed by a
 \texttt{set} that refills the copy. A replay that turns every \texttt{set} into a database write counts
 these reads as writes. We treat a \texttt{set} or \texttt{add} as a refill if the previous request for its
 key was a \texttt{get} by the same client that returned no value, at most 1\,s earlier, and drop it,
 because the simulated cache fills on its own misses. Every other modifying operation, including
 \texttt{delete}, is a database write. Refills make up at least 1\% of the requests in \numrfClusters{}
 clusters and up to \numrfMost. Counting them as writes changes the saving of installing by ten points or
-more in \numrfShift{} clusters, by up to \numrfMaxShift{} points.
+more in \numrfShift{} clusters, by up to \numrfMaxShift{} points. With refills removed, writes are over 30\% of the requests in \numwsThirty{} of the \numwsN{} clusters.
 
-\paragraph{The cache must not know the future.} Simulations and load generators often warm a cache by
+\paragraph{Preloading the cache with popular keys.} Simulations and load generators often warm a cache by
 loading the most popular keys, which is harmless when popularity is fixed. In a trace the popular keys
 are known only after reading all of it. A key loaded this way can be cached before its first request.
 Updating then finds a copy that no real cache would hold, and writes evict keys that were loaded because
-they will be read. Our first survey did this. For cluster 32 it reported that updating saves
-\numorThirtyTwo{} of database reads, and from an empty cache it saves \numorThirtyTwoEmpty. For
-cluster 10 it reported \numorTen{} more reads than deleting, and from an empty cache the difference is
-\numorTenEmpty. It moved the saving of updating by at least ten points in \numorShift{} clusters. All
-results below start from an empty cache.
+they will be read. Our first survey made this mistake. For cluster 32 it reported that updating saves
+\numorThirtyTwo{} of database reads, and from an empty cache it saves \numorThirtyTwoEmpty. Preloading moved the saving of
+updating by at least ten points in \numorShift{} clusters. All results below start from an empty cache.
 
-\paragraph{Method.} For each cluster we simulate one LRU cache on 5\,M consecutive requests. The first
-2.4\,M remaining after refills are removed warm the cache and the rest are measured. The cache holds 10, 25 or 50\% of the bytes of
+\subsection{Simulation}\label{sec:simulation}
+For each cluster we simulate one LRU cache on 5\,M consecutive requests. The first
+2.4\,M that remain after removing refills warm the cache and the rest are measured. The cache holds 10, 25 or 50\% of the bytes of
 all keys in the 5\,M requests. A miss is one database read. Every request for a key uses the key's last value size in the window, and a key
-whose size never appears gets one drawn from the sizes of cluster 34. TTLs are ignored. \S\ref{sec:adaptive} removes both simplifications.
-Concurrency is ignored here and added in \S\ref{sec:memcached}. Two disjoint parts of each trace are used. The
-\emph{design} part is the first 5\,M requests, on which we developed the policy of
-\S\ref{sec:adaptive}. The \emph{held-out} part is requests 50\,M to 55\,M, which we simulated once,
+whose size never appears gets one drawn from the sizes of cluster 34. TTLs are ignored. \S\ref{sec:robust} removes both simplifications.
+The simulation has no concurrency, which \S\ref{sec:memcached} adds.
+
+We use two disjoint parts of each trace. The
+\emph{design} part is the first 5\,M requests, on which we developed the online policy. The \emph{held-out} part is requests 50\,M to 55\,M, which we simulated once,
 after fixing the policy and writing down what we expected. Unless stated otherwise numbers come from the
 held-out part. A summary leaves out a cluster if reads are under 1\% of its requests or if deleting
 misses on under 1\% of its reads, which leaves \numhoNQuarter{} clusters at 25\%.
 
-\section{No Action Suits Every Workload}\label{sec:actions}
+\subsection{Testbed}\label{sec:testbed}
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Testbed. All hosts run Ubuntu 24.04 with Linux 6.8 and share a 1\,Gbit/s network.}
+\label{tab:testbed}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Role & Processors & Memory \\
+\midrule
+Load generator, database, controller & 2 $\times$ Xeon E5-2680, 16 cores & 64\,GB \\
+Four proxies (Go 1.24) & 2 $\times$ Xeon E5-2670, 16 cores & 32\,GB \\
+memcached 1.6.46 & 2 $\times$ Xeon E5-2670, 16 cores & 64\,GB \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:testbed} lists the hosts. memcached has one worker thread and two processor cores and holds
+25\% of the data, at least 64\,MB. The database is a versioned key--value store that
+takes 5\,ms per request. The load generator sends 20{,}000 requests/s with Poisson arrivals. The first 60\,s warm an
+empty cache and the next 30\,s are measured. Readers that find another client's
+lease wait up to 20\,ms for the fill. Every read is checked against the versions acknowledged before it began.
+
+We replay ten clusters. Eight were taken at even ranks of the simulated saving of installing,
+from the lowest to the highest, and clusters 7 and 12 were added. For each we predict the saving by simulating the same
+requests with the same capacity. We first published predictions for a later part of each trace by mistake, and replaced them
+after seeing one cluster (48) and before seeing the other nine. \numwrRunsNote.
+
+\section{The Best Action Depends on the Workload}\label{sec:actions}
+This section answers Q1 by simulation.
+
+\subsection{How Much the Action Matters}
 \begin{figure*}[t]
 \centering
 \evalfig[0.97\textwidth]{fig_actions.pdf}
-\caption{Database reads saved against deleting, per cluster, on held-out requests with a cache of 25\% of the data. Black marks show the adaptive policy of \S\ref{sec:adaptive}.}
-\Description{Bar chart over 52 clusters sorted by the best saving. About fifteen clusters save more than 40 percent with installing, several of them close to 100 percent while updating saves nothing there. About half of the clusters save under 10 percent. A few bars are slightly negative. The adaptive marks sit at the top of the taller bar in nearly every cluster.}
+\caption{Database reads saved against deleting, per cluster, on held-out requests with a cache of 25\% of the data. Black marks show the online policy of \S\ref{sec:adaptive}.}
+\Description{Bar chart over 52 clusters sorted by the best saving. About fifteen clusters save more than 40 percent with installing, several of them close to 100 percent while updating saves nothing there. About half of the clusters save under 10 percent. A few bars are slightly negative. The marks of the online policy sit at the top of the taller bar in nearly every cluster.}
 \label{fig:actions}
 \end{figure*}
 
 \begin{table}[t]
-\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\caption{Clusters by outcome against deleting, on held-out requests. ``Within 2'' counts clusters where the adaptive policy is within two points of the best action.}
+\centering\footnotesize\setlength{\tabcolsep}{3.2pt}
+\caption{Outcome of three fixed actions and two ways of choosing, against deleting, on held-out requests. ``Near best'' counts clusters within two points of the best action.}
 \label{tab:actions}
-\begin{tabular}{@{}llrrrr@{}}
+\begin{tabular}{@{}llrrrrr@{}}
 \toprule
-Cache & Action & Saves $\ge$10\% & $\ge$1\% worse & Worst & Median saving \\
+& & Near & Saves & $\ge$1\% & & Median \\
+Cache & Action & best & $\ge$10\% & worse & Worst & saving \\
 \midrule
-10\% & update & \numhoUpdSaveTen & \numhoUpdHurtTen & \numhoUpdWorstTen & \numhoUpdMedTen \\
-(\numhoNTen{} clusters) & install & \numhoInsSaveTen & \numhoInsHurtTen & \numhoInsWorstTen & \numhoInsMedTen \\
-& adaptive & \numhoAdaSaveTen & \numhoAdaHurtTen & \numhoAdaWorstTen & \numhoAdaMedTen \\
-& \multicolumn{5}{l}{\quad within 2 of the best in \numhoNearTen} \\
+10\% & always delete & \numdelNearTen & -- & -- & -- & -- \\
+(\numhoNTen{} clusters) & always update & \numupdNearTen & \numhoUpdSaveTen & \numhoUpdHurtTen & \numhoUpdWorstTen & \numhoUpdMedTen \\
+& always install & \numinsNearTen & \numhoInsSaveTen & \numhoInsHurtTen & \numhoInsWorstTen & \numhoInsMedTen \\
+& chosen offline & \numofNearTen & \numofSaveTen & \numofHurtTen & \numofWorstTen & \numofMedTen \\
+& chosen online & \numhoNearTen & \numhoAdaSaveTen & \numhoAdaHurtTen & \numhoAdaWorstTen & \numhoAdaMedTen \\
 \midrule
-25\% & update & \numhoUpdSaveQuarter & \numhoUpdHurtQuarter & \numhoUpdWorstQuarter & \numhoUpdMedQuarter \\
-(\numhoNQuarter{} clusters) & install & \numhoInsSaveQuarter & \numhoInsHurtQuarter & \numhoInsWorstQuarter & \numhoInsMedQuarter \\
-& adaptive & \numhoAdaSaveQuarter & \numhoAdaHurtQuarter & \numhoAdaWorstQuarter & \numhoAdaMedQuarter \\
-& \multicolumn{5}{l}{\quad within 2 of the best in \numhoNearQuarter} \\
+25\% & always delete & \numdelNearQuarter & -- & -- & -- & -- \\
+(\numhoNQuarter{} clusters) & always update & \numupdNearQuarter & \numhoUpdSaveQuarter & \numhoUpdHurtQuarter & \numhoUpdWorstQuarter & \numhoUpdMedQuarter \\
+& always install & \numinsNearQuarter & \numhoInsSaveQuarter & \numhoInsHurtQuarter & \numhoInsWorstQuarter & \numhoInsMedQuarter \\
+& chosen offline & \numofNearQuarter & \numofSaveQuarter & \numofHurtQuarter & \numofWorstQuarter & \numofMedQuarter \\
+& chosen online & \numhoNearQuarter & \numhoAdaSaveQuarter & \numhoAdaHurtQuarter & \numhoAdaWorstQuarter & \numhoAdaMedQuarter \\
 \midrule
-50\% & update & \numhoUpdSaveHalf & \numhoUpdHurtHalf & \numhoUpdWorstHalf & \numhoUpdMedHalf \\
-(\numhoNHalf{} clusters) & install & \numhoInsSaveHalf & \numhoInsHurtHalf & \numhoInsWorstHalf & \numhoInsMedHalf \\
-& adaptive & \numhoAdaSaveHalf & \numhoAdaHurtHalf & \numhoAdaWorstHalf & \numhoAdaMedHalf \\
-& \multicolumn{5}{l}{\quad within 2 of the best in \numhoNearHalf} \\
+50\% & always delete & \numdelNearHalf & -- & -- & -- & -- \\
+(\numhoNHalf{} clusters) & always update & \numupdNearHalf & \numhoUpdSaveHalf & \numhoUpdHurtHalf & \numhoUpdWorstHalf & \numhoUpdMedHalf \\
+& always install & \numinsNearHalf & \numhoInsSaveHalf & \numhoInsHurtHalf & \numhoInsWorstHalf & \numhoInsMedHalf \\
+& chosen offline & \numofNearHalf & \numofSaveHalf & \numofHurtHalf & \numofWorstHalf & \numofMedHalf \\
+& chosen online & \numhoNearHalf & \numhoAdaSaveHalf & \numhoAdaHurtHalf & \numhoAdaWorstHalf & \numhoAdaMedHalf \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Figure~\ref{fig:actions} shows what updating and installing save against deleting in each cluster, and
-Table~\ref{tab:actions} counts the outcomes at three cache sizes. Three groups stand out. In more than a quarter of the
+Table~\ref{tab:actions} counts the outcomes at three cache sizes. In more than a quarter of the
 clusters the choice is worth a lot. Installing saves at least 40\% in \numhoInsFortyQuarter{} clusters
 and nearly everything in several, whose keys are written and then read. In about half of the clusters
 no action saves 10\%. In a few clusters updating or installing makes more database reads than deleting,
 because it keeps written values that nobody reads and evicts ones that are read.
 
-Each fixed action is a poor choice somewhere. At 25\%, some other action makes at least 1\% fewer
-database reads than deleting in \numhoDelBeatenQuarter{} clusters, than updating in
-\numhoUpdBeatenQuarter{} and than installing in \numhoInsBeatenQuarter. The stakes grow with the
-cache. At 50\% installing saves at least 10\% in \numhoInsSaveHalf{} clusters, and its worst case grows
-to \numhoInsWorstHalf{} more reads than deleting.
+Always deleting is within two points of the best action in only \numdelNearQuarter{} of \numhoNQuarter{} clusters at 25\%. Always
+installing is the best fixed choice and is near the best in \numinsNearQuarter, but its worst case grows with the cache, to
+\numhoInsWorstHalf{} more database reads than deleting at 50\%. This breaks G2, so no fixed action meets our goals in every cluster.
 
-The saving is relative to a deployment that deletes. In some clusters, among them 12, 23 and 32,
+\paragraph{All database requests.} Writes reach the database under every action, and the largest savings of reads occur in
+clusters that write a lot. The best action therefore reduces all database requests by less, by \numtotMed{} in the median cluster, by at least
+10\% in \numtotTen{} clusters and by up to \numtotMax. An operator whose database is limited by its writes
+gains little from any of this.
+
+\paragraph{Choosing between updating and invalidating only.} Mao et al.~\cite{mao24} choose between updating and invalidating for
+each object. Their rule updates when the expected cost of a later miss exceeds the cost of the update message, and an update does nothing
+if the object is not cached. If only database reads count, messages cost nothing and the rule updates every object that is ever read. Always updating is thus the special case of
+their model for our metric. It is not a benchmark of their policy, which with costly messages also invalidates objects that are rarely read and which we did not run.
+
+If one action must serve the whole cache and only updating and deleting are available, the better of the two is more than two
+points below the best action in \numabUpdDel{} clusters, by up to \numabUpdDelMax{} points. Without updating the loss is smaller, above two points in \numabInsDel{} clusters and at most
+\numabInsDelMax. Installing is the action that matters most here, and neither updating nor invalidating can replace it for keys that are not cached when they are written.
+
+\paragraph{What the baseline means.} The savings are relative to a deployment that deletes. In some clusters, among them 12, 23 and 32,
 \texttt{set}s arrive without a preceding miss, so the application behind the trace probably already
 writes new values into the cache. For those the result says what following the usual advice would cost.
 
@@ -229,10 +308,10 @@ writes new values into the cache. For those the result says what following the u
 \Description{Scatter plot with one circle and one triangle per cluster. Both rise along the diagonal from zero to one hundred percent; a few points lie below it.}
 \label{fig:causes}
 \end{figure}
-A miss under deletion has one of three causes. The previous request for the key was a write that removed
-a cached copy, so updating would have avoided the miss. Or it was a write that found no copy, so only
-installing would have. Or it was not a write, and no action on writes helps. Classifying every miss this
-way bounds what each action can save.
+We sort the misses under deletion by what happened to the key since it was last read. If it was written and one of these writes removed
+a cached copy, updating could have avoided the miss. If it was written but no copy was there, only
+installing could have. If it was not written, no action on writes helps. This
+bounds what each action can save directly.
 
 Figure~\ref{fig:causes} compares the bounds with the savings. The share of misses that follow any
 write correlates with the saving of installing at \numcaCorrIns, and the share that follow a write that
@@ -241,26 +320,38 @@ half of delete's misses follow a write, and in \numcaFew{} under a tenth do. Poi
 clusters where the written values push out others or are evicted before they are read. Cluster 8 is the extreme case. Nearly
 all of its misses follow a write, but its values are large (18\,KB on average) and most are gone before the read arrives.
 
-An operator can measure this share from a trace of the cache without simulating anything, by counting the
-misses whose previous request was a write. Where it is small, deleting is as good as anything.
+The answer to Q1 is that the action changes the number of database reads by anything from nothing to nearly all of them, and that
+the share of misses that follow a write decides which. \S\ref{sec:advice} turns this share into advice.
 
-\section{Following the Best Action}\label{sec:adaptive}
-Which action wins depends on the workload and the cache size, and an operator may know neither in advance.
-Miniature simulation answers such questions online. A cache scaled down by a factor $R$ that sees only
+\section{Choosing the Action by Simulation}\label{sec:adaptive}
+The share of misses after a write says how much is at stake, but it ignores what written values evict. Simulating the three
+actions accounts for both. This section answers Q2, first for a simulation before deployment and then for one that runs
+with the system.
+
+\subsection{Offline}
+The simplest use is to record a trace, simulate the three actions on it, and configure the best. We chose the best action
+of each cluster on the design part and applied it to the held-out part, 45\,M requests later. Table~\ref{tab:actions} shows the result as ``chosen offline''. At every
+cache size the choice is within two points of the best action in every cluster, with a largest gap of
+\numofGapTen, \numofGapQuarter{} and \numofGapHalf{} points at 10, 25 and 50\%. It is at most \numofWorstQuarter{} worse than deleting. The best action is thus a stable property of
+these workloads over the part of the traces we examined.
+
+We made this comparison after we had seen the held-out results, so it was not registered. It has no parameter
+that could have been tuned to them.
+
+\subsection{Online}
+A trace is not always available, and workloads can change. Miniature simulation answers such questions while a system runs. A cache scaled down by a factor $R$ that sees only
 the keys whose hash falls in a $1/R$ sample has nearly the hit ratio of the full
 cache~\cite{waldspurger15}, and several such caches can evaluate alternatives side
 by side~\cite{waldspurger17}. Processor caches use a similar idea to choose between insertion
 policies~\cite{qureshi07}. We apply it to the action on a write.
 
-\paragraph{Policy.} Three shadow caches, one per action, each see 1/32 of the keys and have 1/32 of the
-capacity. They store sizes and no values. Every 50{,}000 requests the policy compares their miss counts,
+Three shadow caches, one per action, each see 1/32 of the keys and have 1/32 of the
+capacity (Figure~\ref{fig:system}). They store sizes and no values. Every 50{,}000 requests the policy compares their miss counts,
 in which older periods count 0.7 times as much per period, and all writes follow the action with the
-fewest misses until the next decision. A cache starts by deleting. The policy decides for the whole
-cache at once. Choosing per object has been proposed for bounded staleness, with a model of each
-object's request rates~\cite{mao24}; a shadow cache needs no model and accounts for the space that
-written values take from others.
+fewest misses until the next decision. A cache starts by deleting. We decide for the whole
+cache at once because what an installed value evicts depends on all other keys, which a model of one object does not see.
 
-\paragraph{Held-out result.} We fixed the policy on the design part and wrote down four expectations
+We fixed the policy on the design part and wrote down four expectations
 before simulating the held-out part. All four held. At 25\% the policy is within two points of the best
 action in \numhoNearQuarter{} of \numhoNQuarter{} clusters, with a largest gap of \numhoGapQuarter{} points.
 It never makes more than \numhoAdaWorstQuarter{} more database reads than deleting, and saves at
@@ -270,23 +361,20 @@ expectation, it is within two points in \numhoNearHalf{} of \numhoNHalf{} and ma
 \numhoAdaWorstHalf{} more database reads than deleting. A large cache remembers a wrong decision for longer,
 because the values it installed stay.
 
-\paragraph{Sizes and TTLs.} We repeated the held-out comparison with value sizes known only from earlier requests, and
-again with every item also expiring after the TTL that the trace gives it. The outcome barely moves. At 25\% the
-policy is within two points of the best action in \numrbSzNearQuarter{} and \numrbTtlNearQuarter{} of \numrbTtlNQuarter{} clusters, at most
-\numrbSzWorstQuarter{} and \numrbTtlWorstQuarter{} worse than deleting, and saves at least 10\% in \numrbSzSaveQuarter{} and
-\numrbTtlSaveQuarter. Expiry lowers the saving of installing below 10\% in one cluster.
+\paragraph{Offline or online.} On these traces the offline choice is at least as good as the online policy at every cache size, and it has no
+moving parts. In \nummixN{} clusters the online policy used two or more actions for at least 5\% of the writes each, although one action would have been enough. We
+therefore recommend the offline choice where a trace can be recorded. The online policy is for deployments without one. It could also follow a workload that changes, but none of the
+clusters changed enough between the two parts to show this.
 
-\paragraph{Sensitivity.} On the design part we varied the sample and the decision interval
-(Table~\ref{tab:sens}). The sampling rate matters little between 1/8 and 1/128.
-
+\subsection{Settings, Robustness and Cost}\label{sec:robust}
 \begin{table}[t]
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Settings of the adaptive policy (design part). Clusters within two points of the best action, and the largest increase of database reads over deleting.}
+\caption{Settings of the online policy (design part). Clusters within two points of the best action, and the largest increase of database reads over deleting.}
 \label{tab:sens}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 & \multicolumn{2}{c}{25\% cache (\numdsNQuarter)} & \multicolumn{2}{c}{50\% cache (\numdsNHalf)} \\
-Setting & within 2 & worst & within 2 & worst \\
+Setting & near best & worst & near best & worst \\
 \midrule
 1/8 of keys, 50k requests & \numseREightNearQuarter & \numseREightWorstQuarter & \numseREightNearHalf & \numseREightWorstHalf \\
 1/32, 50k (used) & \numseRThirtyTwoNearQuarter & \numseRThirtyTwoWorstQuarter & \numseRThirtyTwoNearHalf & \numseRThirtyTwoWorstHalf \\
@@ -297,24 +385,80 @@ Setting & within 2 & worst & within 2 & worst \\
 \end{tabular}
 \end{table}
 
+\paragraph{Settings.} On the design part we varied the sample and the decision interval
+(Table~\ref{tab:sens}). The sampling rate matters little between 1/8 and 1/128, so we kept 1/32 and a decision every 50{,}000 requests.
+
+\paragraph{Sizes and TTLs.} We repeated the held-out comparison with value sizes known only from earlier requests, and
+again with every item also expiring after the TTL that the trace gives it. The outcome barely moves. At 25\% the
+policy is within two points of the best action in \numrbSzNearQuarter{} and \numrbTtlNearQuarter{} of \numrbTtlNQuarter{} clusters, at most
+\numrbSzWorstQuarter{} and \numrbTtlWorstQuarter{} worse than deleting, and saves at least 10\% in \numrbSzSaveQuarter{} and
+\numrbTtlSaveQuarter. Expiry lowers the saving of installing below 10\% in one cluster.
+
+\paragraph{Cost.} In a benchmark on a processor of the testbed, feeding one sampled request to the three shadow caches takes \numshNs\,$\mu$s, and a shadow cache needs \numshEntry\,bytes for each key it holds.
+A sampled request also costs a record of 24 bytes from proxy to controller. If the sampled keys receive their proportional share of 20{,}000 requests/s, this comes to \numshCpu{} of a core, \numshKey\,bytes for each key in the real cache, and
+\numshNet\,KB/s of records. A very popular key in the sample raises the first and the last in proportion to its requests.
+
+The answer to Q2 is that a small simulation picks an action within two points of the best in nearly every cluster, and that
+running it once was enough on these traces.
+
 \section{Making the Actions Safe}\label{sec:protocol}
-Deleting after the commit is safe with leases, since a delete also removes placeholders and so defeats
+This section answers Q3. Deleting after the commit is safe with leases, since a delete also removes placeholders and so defeats
 fills that read the database before the write. A plain store is not. Two writers can commit in one order
 and reach the cache in the other, leaving the older value in place. The remedies below use only what
 memcached's meta protocol offers.
+
+\subsection{Protocol}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, x=0.86cm, y=0.52cm, >={Stealth[length=1.5mm]},
+  ev/.style={draw, fill=white, rounded corners=1pt, inner sep=1.6pt, minimum height=3.4mm}]
+% (a)
+\node[anchor=west, font=\scriptsize] at (-1.05,1.0) {(a) Contacting the cache only after the commit};
+\foreach \y/\n in {0/{writer $X$},-1/{writer $W$},-2/{cache}} \node[anchor=east] at (0.15,\y) {\n};
+\foreach \y in {0,-1,-2} \draw[gray!60] (0.2,\y) -- (8.1,\y);
+\node[ev] at (1.5,0) {commit 1};
+\node[ev] at (2.7,-1) {commit 2};
+\node[ev] at (4.0,-1) {install 2};
+\node[ev] (xi) at (6.6,0) {install 1};
+\node[ev] at (0.75,-2) {empty};
+\node[ev] at (4.0,-2) {2};
+\node[ev] at (5.3,-2) {evicted};
+\node[ev, fill=red!18] (bad) at (6.95,-2) {1, stale};
+\draw[->] (4.0,-1.35) -- (4.0,-1.62);
+\draw[->] (6.6,-0.35) -- (6.6,-1.62);
+% (b)
+\begin{scope}[yshift=-2.05cm]
+\node[anchor=west, font=\scriptsize] at (-1.05,1.0) {(b) Taking a token before the commit};
+\foreach \y/\n in {0/{writer $X$},-1/{writer $W$},-2/{cache}} \node[anchor=east] at (0.15,\y) {\n};
+\foreach \y in {0,-1,-2} \draw[gray!60] (0.2,\y) -- (8.1,\y);
+\node[ev, fill=blue!12] at (0.75,0) {token $t$};
+\node[ev] at (1.75,-1) {no token};
+\node[ev] at (2.6,0) {commit 1};
+\node[ev] at (3.55,-1) {commit 2};
+\node[ev] at (5.0,-1) {delete $t$};
+\node[ev] at (6.8,0) {install 1 if $t$};
+\node[ev, fill=blue!12] at (1.0,-2) {placeholder $t$};
+\node[ev] at (5.0,-2) {empty};
+\node[ev, fill=green!15] at (6.95,-2) {refused};
+\draw[->] (0.75,-0.35) -- (0.75,-1.62);
+\draw[->] (5.0,-1.35) -- (5.0,-1.62);
+\draw[->] (6.8,-0.35) -- (6.8,-1.62);
+\end{scope}
+\end{tikzpicture}
+\caption{Why installing needs a token from before the commit. Time runs to the right. In (a) nothing in the cache shows $X$ that version 2 existed. In (b) $W$ finds $X$'s placeholder, takes no token, and deletes the placeholder after its commit, so $X$'s store fails.}
+\Description{Two timelines with writers X and W and the cache. In the first, X commits version 1, W commits and installs version 2, version 2 is evicted, and X installs version 1, which is stale. In the second, X first takes token t, W deletes the placeholder that t names, and X's later install is refused.}
+\label{fig:race}
+\end{figure}
 
 \paragraph{Update.} Each value carries its version. After its commit the writer reads the copy with its
 CAS token. If the copy is absent, it does nothing. If it is a placeholder, it deletes it. If the copy is older,
 it stores the new value on condition that the token is unchanged, and retries or falls back to a delete
 if it is not. Version comparison protects a copy that exists.
 
-\paragraph{Install.} When there is no copy, there is no version to compare with. Suppose a writer $X$
+\paragraph{Install.} When there is no copy, there is no version to compare with. In Figure~\ref{fig:race}(a) a writer $X$
 commits version 1 and is delayed, a writer $W$ commits version 2, installs it and is acknowledged, and
 the copy is evicted. $X$ then finds nothing in the cache and installs version 1, which later reads
-return. Contacting the cache only after the commit cannot exclude this, since the cache no longer shows
-that version 2 existed.
-
-The writer therefore takes its token \emph{before} the commit.
+return. The writer therefore takes its token \emph{before} the commit, as in Figure~\ref{fig:race}(b).
 \begin{enumerate}[leftmargin=1.4em]
   \item Read $k$ from its server with a lease. If there is a copy, keep its CAS token. If not, the server
         creates a placeholder and returns its token. If another client holds a lease, keep no token.
@@ -323,6 +467,12 @@ The writer therefore takes its token \emph{before} the commit.
         token, update as above, which also deletes a placeholder.
   \item Acknowledge.
 \end{enumerate}
+
+\paragraph{Alternatives we rejected.} Contacting the cache only after the commit saves a round trip and fails as shown. Letting the application number the
+versions removes a demand on the database, but a writer with a lower number can then commit last, and our checker finds the stale read
+that follows. Remembering the versions of evicted items would let a server refuse old values, but it needs a modified server and memory for items that are gone, against G4.
+
+\subsection{Why It Is Safe}
 We assume that (i) the database assigns versions to the writes of a key in commit order, (ii) a database read
 that starts after a commit returns that version or a later one, which rules out lagging replicas and old snapshots, (iii) a CAS token is never
 reused, and (iv) every write performs one of the three actions on the key's server between its commit
@@ -344,49 +494,39 @@ removed or replaced it. The token no longer matches and the store fails.
 \end{proof}
 
 The lemma allows any mix, so the action can change at any time, on each proxy separately, without
-coordination. An adaptive policy needs no protocol of its own.
+coordination. The online policy needs no protocol of its own.
 
-\paragraph{Checking the code.} We implemented the actions in a proxy written in Go and check the proxy's
+\subsection{Checking the Code}
+We implemented the actions in a proxy written in Go and check the proxy's
 read and write paths with a checker that treats every cache and database request as a scheduling point
 and enumerates or samples interleavings, with an eviction injected at any point. For installing it finds
 no stale read in any interleaving of two readers with one writer (131{,}106 interleavings) or one reader with two writers
 (193{,}230), nor in 200{,}000 random interleavings each of larger cases with up to two
 readers and three writers, including a mix of the three actions. To see that it would notice, we planted
-two faults. Taking the token after the commit yields a stale read, as in the example above, and so does
+two faults. Taking the token after the commit yields a stale read, as in Figure~\ref{fig:race}(a), and so does
 installing when versions come from the clients instead of the database. A TLA+ model covers deleting and updating
-(supplement); it does not yet cover installing.
+(supplement) and does not yet cover installing.
 
-\paragraph{Cost.} Without contention, installing takes two cache operations, updating two if there is a copy and one if there
-is none, and deleting one. A failed conditional store adds more, up to three attempts at an update and a final delete. Installing puts one of
-them before the commit, so a write waits for the cache once more, and a reader that arrives during
-the commit finds a placeholder and waits for it.
+The answer to Q3 is that all three actions, and any mix of them, are safe on unmodified memcached under the assumptions above. The one that asks most of a
+deployment is that the database returns a version in commit order.
 
 \section{Results on memcached}\label{sec:memcached}
-The simulation has no concurrency, no network and an idealised LRU. We replayed ten clusters against
-memcached 1.6.46 to see whether its results survive, and ran the adaptive policy there.
+The simulation has no concurrency, no network and an idealised LRU. This section answers Q4 by replaying ten clusters against
+memcached on the testbed of \S\ref{sec:testbed}, with each fixed action and with the online policy.
 
-\paragraph{Setup.} One host runs the load generator and the database, a versioned key--value store that
-takes 5\,ms per request. A second runs four proxies and a third runs memcached with one worker thread and two processor cores, holding
-25\% of the data and at least 64\,MB. The load generator sends 20{,}000 requests/s. The first 60\,s warm an
-empty cache and the next 30\,s are measured. Readers that find another client's
-lease wait up to 20\,ms for the fill. Eight clusters were taken at even ranks of the simulated saving of installing,
-from the lowest to the highest, and clusters 7 and 12 were added. Each prediction comes from simulating the same
-requests with the same capacity. We first published predictions for a later part of each trace by mistake, and replaced them
-after seeing one cluster (48) and before seeing the other nine. \numwrRunsNote.
-
-The adaptive policy runs as follows. Each proxy records the requests of 1/32 of the keys, a
-controller collects them four times a second and feeds them to the three shadow caches, and when its choice changes it tells
-every proxy. The simulation and the controller share the code of the policy, with the settings fixed before the
-held-out test. The controller works in batches of about 5{,}000 requests, so its decisions can come up to one batch later than in the simulation. Proxies may switch at different moments, which Lemma~\ref{lem:install} allows.
+The online policy shares its code with the simulation, with the settings fixed before the
+held-out test. A controller collects the proxies' samples four times a second, feeds the shadow caches, and tells every proxy
+when its choice changes. It works in batches of about 5{,}000 requests, so its decisions can come up to one batch later than in the simulation. Proxies
+may switch at different moments, which Lemma~\ref{lem:install} allows.
 
 \begin{table*}[t]
-\centering\footnotesize\setlength{\tabcolsep}{5pt}
-\caption{Ten clusters on memcached. Database reads saved against deleting, predicted by simulation and measured, and the p99 latency of all requests (del., upd., ins., ada.: the four schemes).}
+\centering\footnotesize\setlength{\tabcolsep}{4.2pt}
+\caption{Ten clusters on memcached. Database reads saved against deleting, predicted by simulation and measured, the online policy's effect on all database requests (reads and writes), the share of reads that miss, and the p99 latency of all requests (del., upd., ins., onl.: deleting, updating, installing, online policy).}
 \label{tab:write}
-\begin{tabular}{@{}rrrrrrrrrrrr@{}}
+\begin{tabular}{@{}rrrrrrrrrrrrrrr@{}}
 \toprule
-& & Delete & \multicolumn{2}{c}{Update saves (\%)} & \multicolumn{2}{c}{Install saves (\%)} & Adaptive & \multicolumn{4}{c}{p99 (ms)} \\
-Cluster & Writes (\%) & DB reads/s & predicted & measured & predicted & measured & saves (\%) & del. & upd. & ins. & ada. \\
+& & Delete & \multicolumn{2}{c}{Update saves (\%)} & \multicolumn{2}{c}{Install saves (\%)} & \multicolumn{2}{c}{Online saves (\%)} & \multicolumn{2}{c}{Reads that miss (\%)} & \multicolumn{4}{c}{p99 (ms)} \\
+Cluster & Writes (\%) & DB reads/s & predicted & measured & predicted & measured & reads & all requests & del. & onl. & del. & upd. & ins. & onl. \\
 \midrule
 \writemcrows
 \bottomrule
@@ -401,32 +541,40 @@ Cluster & Writes (\%) & DB reads/s & predicted & measured & predicted & measured
 \label{fig:write}
 \end{figure}
 
-\paragraph{Database reads.} Table~\ref{tab:write} and Figure~\ref{fig:write} compare the predictions with
-the measurements. The measured saving is within ten points of the predicted one in \numwrInsWithin{} of
-\numwrClusters{} clusters for installing and in \numwrUpdWithin{} for updating, with largest gaps of
-\numwrInsGap{} and \numwrUpdGap{} points. The action predicted to be best is the best measured one, or
-within two points of it, in \numwrChoice{} clusters.
+\subsection{Database Reads}
+Installing saves at least 10\% of database reads in \numwrInsTen{} of the \numwrClusters{} clusters and up to \numwrInsMax{} (Table~\ref{tab:write}). In cluster 12 the share of
+reads that miss falls from \numwrMissTwelveDel{} to \numwrMissTwelveIns, so nearly every read that waited for the database no longer does. All database requests fall by less, as in the
+simulation, because these clusters write a lot. The online policy reduces them by up to \numwrLoadMax, by \numwrLoadTwelve{} in cluster 12 and by
+\numwrLoadThirtyTwo{} in cluster 32.
 
-For installing this misses the bar of eight clusters that we had set, so the simulated savings of
-\S\S\ref{sec:actions}--\ref{sec:adaptive} should not be read as savings on memcached.
+\paragraph{Picking the action.} The action predicted to be best is the best measured one, or
+within two points of it, in \numwrChoice{} clusters. It never makes more than \numwrOffWorst{} more database reads than deleting. These predictions come from
+the same requests as the measurements, so this tests the simulator and is not a second test of choosing from an earlier trace.
+
+\paragraph{Predicting the saving.} The size of the saving is harder to predict (Figure~\ref{fig:write}). The measured saving is within ten points of the predicted one in \numwrInsWithin{}
+clusters for installing and in \numwrUpdWithin{} for updating, with largest gaps of
+\numwrInsGap{} and \numwrUpdGap{} points. For installing this misses the bar of eight clusters that we had set, so the simulated savings of
+\S\S\ref{sec:actions}--\ref{sec:adaptive} say which action to pick and should not be read as savings on memcached.
 
 After seeing this we compared miss ratios. The measured one is within six points of the simulated one for
 \numwrMissSix{} of \numwrMissN{} pairs of cluster and action, with a largest difference of \numwrMissGap{} points. Two things turn such
 differences into large errors in the saving. Where deleting rarely misses, as in cluster 25, a fraction of a point is a large
 part of its misses. In cluster 7 deleting misses far more often than simulated, so updating and
-installing save more than predicted. A likely reason is concurrency. Requests for a key arrive close together there, and a delete makes all of them miss until the refill lands, which the simulation does not model.
+installing save more than predicted. A likely reason is concurrency. Requests for a key arrive close together there, and a delete makes
+all of them miss until the refill lands, which the simulation does not model.
 
-\paragraph{Adaptive.} The adaptive policy starts by deleting and has 60\,s of warm-up to find a better
+\paragraph{The online policy.} The policy starts by deleting and has 60\,s of warm-up to find a better
 action. In the measured period it makes at most 5\% more database reads than the best fixed action in
-\numwrAdaNear{} of \numwrClusters{} clusters, with a largest excess of \numwrAdaOver, and at most
-\numwrAdaWorst{} more than deleting, where we had set a limit of 2\%. It saves up to \numwrAdaMax.
+\numwrAdaNear{} of \numwrClusters{} clusters, with a largest excess of \numwrAdaOver. It makes up to
+\numwrAdaWorst{} more than deleting, where we had set a limit of 2\%, so it misses G2 on memcached. The excess is in clusters where the three
+actions are close and the policy settles on one that is slightly worse.
 
-\paragraph{Freshness.} The load generator checks every read against the versions acknowledged before it
-began. Among \numwrChecked{} million checked reads \numwrStale{} were stale, and \numwrFailed{} writes were
-reported as failed.
+\subsection{Freshness and Latency}
+Among \numwrChecked{} million checked reads \numwrStale{} were stale, and \numwrFailed{} writes were
+reported as failed. Installing raises p99 by at most \numwrPnnMax\,ms over deleting and lowers it by up to
+\numwrPnnMin\,ms, and \numwrTimeouts{} cache operation timed out.
 
-\paragraph{Latency.} Installing raises p99 by at most \numwrPnnMax\,ms over deleting and lowers it by up to
-\numwrPnnMin\,ms, and \numwrTimeouts{} cache operation timed out. This took some care with memcached's
+This took some care with memcached's
 configuration. With the default settings, two runs of installing on the write-heavy cluster 48 had p99s of
 \numdfPnn\,ms and together \numdfFailed{} failed writes. Polling memcached's counters, we saw it pause for tens of milliseconds
 when it doubled its hash table, when it started the crawler that looks for expired items, and when it moved memory pages between item
@@ -434,79 +582,123 @@ sizes. Requests queued behind a pause time out, the proxies close those connecti
 memcached refuses them at its default limit of 1{,}024, which prolongs the disturbance. Our runs size the
 hash table in advance, switch the crawler off and allow 8{,}192 connections.
 
-\paragraph{A first round on one core.} We first ran all ten clusters with every thread of memcached, the
-worker and the threads that maintain the cache, confined to one processor core. Installing then had p99s of up to
+Processor cores matter too. We first ran all ten clusters with every thread of memcached, the
+worker and the threads that maintain the cache, confined to one core. Installing then had p99s of up to
 \numocPnn\,ms, and up to \numocTimeout{} of a run's cache operations timed out. On a separate host all six
-runs with one core collapsed and all four with two cores had no timeout, so we repeated the round with two cores. The conclusions about database reads are the same in both rounds. On one core the saving was within ten points of
-the prediction in \numocInsWithin{} clusters for installing and \numocUpdWithin{} for updating, the adaptive policy made up
+runs with one core collapsed and all four with two cores had no timeout, so we repeated the round with two cores.
+The conclusions about database reads are the same in both rounds. On one core the saving was within ten points of
+the prediction in \numocInsWithin{} clusters for installing and \numocUpdWithin{} for updating, the online policy made up
 to \numocAdaWorst{} more reads than deleting, and \numocStale{} reads were stale.
 
-\section{Writes under Load-Aware Routing}\label{sec:routing}
-So far each key had one server. Popular keys can overload theirs, and a common remedy is a router that
-lets several servers hold a hot key. Consistent hashing with bounded loads (CH-BL)~\cite{mirrokni18}, which Envoy
-and HAProxy ship~\cite{envoy,haproxy}, sends a request to the next server once the first has more than
-$1+\varepsilon$ times the mean load, and D-Choices~\cite{nasir16} sends hot keys to the least loaded of several.
-Across ten mappings that give each key one server, the busiest of 16 servers receives
-\numcmpReqLo--\numcmpReqHi{} times the mean load at Zipf 0.99, so the need is real. These routers were
-designed for data that does not change. In front of a database, the action on a write now has to reach
-every copy, and with independent proxies nobody knows where the copies are.
+\subsection{Cost}
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Cost at 20{,}000 requests/s, mean over the ten clusters. Processor, network and memory are totals of the four proxies.}
+\label{tab:cost}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& Cache operations & Processor & Network & Memory \\
+Action & per request & (cores) & (MB/s) & (MB) \\
+\midrule
+delete & \numcoOpsDel & \numcoCpuDel & \numcoNetDel & \numcoRssDel \\
+update & \numcoOpsUpd & \numcoCpuUpd & \numcoNetUpd & \numcoRssUpd \\
+install & \numcoOpsIns & \numcoCpuIns & \numcoNetIns & \numcoRssIns \\
+online policy & \numcoOpsAda & \numcoCpuAda & \numcoNetAda & \numcoRssAda \\
+\bottomrule
+\end{tabular}
+\end{table}
+Without contention, installing takes two cache operations per write, updating two if there is a copy and one if there
+is none, and deleting one. A failed conditional store adds more, up to three attempts at an update and a final delete. Installing puts one operation
+before the commit, so a write waits for the cache once more, and a reader that arrives during
+the commit finds a placeholder and waits for it.
 
-\begin{figure}[t]
-\centering
-\evalfig{fig_proxies.pdf}
-\caption{Stale reads of CH-BL on a log scale. Remembering its own copies protects a proxy only while it is the only one.}
-\Description{Line chart of stale reads per million versus 1, 4 and 8 proxies on a log scale. CH-BL with writes to one server stays near 100,000; CH-BL with per-proxy tracking rises from 0 to several per million; coherent replication stays at 0.}
-\label{fig:proxies}
-\end{figure}
+Table~\ref{tab:cost} shows what this adds up to. Installing raises cache operations from \numcoOpsDel{} to \numcoOpsIns{} per request and the proxies' traffic from
+\numcoNetDel{} to \numcoNetIns\,MB/s, since every written value travels to the cache. The proxies' processor time and memory differ little between the actions. The online policy costs
+what the action it picks costs, plus the shadow caches of \S\ref{sec:robust}. We did not record the processor time of memcached or of the controller in these runs.
 
-\paragraph{Setup.} We use 16 servers, 4 proxies and a Zipf workload over $10^6$ keys with 10\% writes at 20{,}000
-requests/s. So that our hosts can overload the servers, these are emulated servers that take 0.5\,ms per operation, and we repeat the
-staleness measurement on memcached. The routers are our reimplementations.
+The answer to Q4 is that the choice of action carries over to memcached in \numwrChoice{} of \numwrClusters{} clusters, that the size of the saving does so less often,
+and that installing pays for its savings with \numcoOpsMore{} more cache operations and \numcoNetMore{} more proxy traffic.
 
-\paragraph{How stale.} If a write deletes the key only on the server its router points to, CH-BL returns
-stale data on \numstaleCHBL{} of reads and D-Choices on \numstaleDC. On memcached CH-BL
-returns \nummccStaleCHBL. A copy on another server becomes stale at the first write after its fill and
-stays until it is evicted, which for a hot key can take long. The stale share is therefore close to the
-share of reads that the router sends away from the key's first server, between \nummodelLo{} and
-\nummodelHi{} times it in our Zipf runs. If each proxy remembers the servers it used and deletes there,
-CH-BL is still stale, on \numstaleLocalFour{} reads per million with four proxies and
-\numstaleLocalEight{} with eight (Figure~\ref{fig:proxies}).
+\section{Discussion}\label{sec:discussion}
+\subsection{When to Use Which Action}\label{sec:advice}
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3.4pt}
+\caption{Choosing an action from the share of misses that follow a write to the same key. The share is measured on the design part of each trace and the savings on the held-out part, with a cache of 25\%.}
+\label{tab:advice}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Misses after & & \multicolumn{3}{c}{Saving (\%)} & \\
+\cmidrule(lr){3-5}
+a write & Clusters & best, median & update & install & Advice \\
+\midrule
+under 10\% & \numbiLoN & \numbiLoBest & \numbiLoUpdMin{} to \numbiLoUpdMax & \numbiLoInsMin{} to \numbiLoInsMax & delete \\
+10 to 50\% & \numbiMidN & \numbiMidBest & \numbiMidUpdMin{} to \numbiMidUpdMax & \numbiMidInsMin{} to \numbiMidInsMax & simulate \\
+50\% or more & \numbiHiN & \numbiHiBest & \numbiHiUpdMin{} to \numbiHiUpdMax & \numbiHiInsMin{} to \numbiHiInsMax & install \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:advice} groups the clusters by the share of misses that follow a write when the cache deletes. An operator whose cache deletes today can measure this share from
+a trace of the cache, after separating refills from writes as in \S\ref{sec:replay}, by counting the misses whose
+previous request for the key was a write. If the cache already updates or installs, those misses are gone from the trace, and the share has to come from a simulation of deleting. We chose the two limits after seeing the data, so they are a guide and not a tested rule.
+Where the share is under 10\%, no action saved more than \numbiLoBestMax\% and deleting is the simplest. Where it is 50\% or more, installing never lost and
+saved up to \numbiHiInsMax\%. In between the outcome depends on what the written values evict, and a simulation is worth its small cost.
 
-\paragraph{What fixing it costs.} Restricting a key to three servers that every proxy can compute, and
-deleting on all of them, removes the staleness but makes \numdbCHBLwhole{} database reads/s against
-\numdbCH{} for plain consistent hashing. We also built a protocol, \cola{}, that replicates only a small set of
-hot keys, updates every replica in place, and changes the set through plans with bounded delivery time.
-We model-checked its rules, and it returned no stale read (supplement).
+Three conditions override the table. If the database cannot return a version in commit order, delete, because the other actions are then unsafe.
+If the database is limited by its writes, none of the actions relieves it much. And if a cache receives many writes, size memcached's hash table and connection limit
+in advance and give it a second core before switching from deleting to installing.
 
-It is hard to justify. We compared it with plain consistent hashing whose writes update every cached key
-and which, when a server is overloaded, sends reads of its unpopular keys straight to the database.
-Over six Zipf configurations with ten paired runs each, the simple scheme's database reads differ from
-\cola{}'s by \numzcCore\% ($\pm$\numzcCoreCI) in the setting above, \numzcTwenty\% ($\pm$\numzcTwentyCI)
-at 20\% writes, \numzcFive\% ($\pm$\numzcFiveCI) at 5\%, \numzcOne\% ($\pm$\numzcOneCI) at 1\%,
-\numzcSat\% ($\pm$\numzcSatCI) at Zipf 1.2 and \numzcLoad\% ($\pm$\numzcLoadCI) at 24{,}000 requests/s.
-Only the results at 20\% and at 1\% writes are resolved, in opposite directions. Replication pays when hot keys are
-read far more than they are written, and even then the gain has to cover a controller and a timing
-assumption that the simple scheme does without.
+\subsection{Limits of the Evidence}
+\paragraph{Workloads.} All workloads come from one company. The design and held-out parts are separate in time but come from the
+same clusters, so the results show that a choice lasts over time and not that they carry over to other
+services. The simulated part is 5\,M requests of a week-long trace, so
+TTLs longer than the window play no role. Cache sizes are relative to the keys seen in the window and do not correspond to the
+clusters' real memory. The refill rule is a heuristic, since the traces do not mark refills.
+
+\paragraph{Runs on memcached.} The runs replay traces faster than they were recorded, which brings requests for a key closer together
+and raises the number that meet a held lease. Like the main simulation, they ignore TTLs and give each key one size. They use one memcached server with one worker thread and an emulated database, and they
+measure 30\,s, so they do not show how the online policy behaves when a workload changes.
+
+\paragraph{Protocol.} Updating and installing depend on the database's versions. Version numbers chosen by the application are not enough unless the database rejects a write whose number is
+lower than the stored one. A memcached that restarts begins its CAS counter again, and a writer delayed across the restart could present an old token that matches a new item. We do not
+cover restarts. A deployment would have to finish or cancel all writes that began before the restart. When cache servers join or leave, proxies can briefly
+disagree on a key's server and a stale read is possible under any of the actions.
+
+\paragraph{One server per key.} We assume that a key lives on one server. Routers that spread a hot key over several, such as consistent hashing with bounded
+loads~\cite{mirrokni18}, break this. In our measurements such a router returns stale data on \numstaleCHBL{} of reads when a write reaches only
+one of the copies (supplement).
 
 \section{Related Work}\label{sec:related}
-\paragraph{Writes and caches.} Jouppi~\cite{jouppi93} compared write-miss policies in processor caches,
-among them installing (write-validate) and leaving the cache alone (write-around). Facebook's memcache
-deletes~\cite{nishtala13}. TAO routes writes through its cache tier, whose leader updates its own copy and
-sends followers invalidations or refills~\cite{bronson13}. Mao et al.~\cite{mao24} choose per object
-between updates and invalidations to bound staleness at the lowest cost, using a model and simulation on
-synthetic, Meta and Twitter workloads. We add installing, measure on 54 clusters with refills
-separated from writes, choose for the cache as a whole by shadow simulation, and give and check a protocol for stock
-memcached. Later work by some of the same authors finds that even a version check on each read can cost most of what
+\paragraph{Updating or invalidating.} The closest work is by Mao et al.~\cite{mao24}, who react to writes with updates or invalidations to
+keep cached objects within a staleness bound. We differ in four ways.
+\begin{enumerate}[leftmargin=1.4em]
+  \item They choose between two actions, and their update does nothing if the object is not cached. We add installing, which matters most in our traces (\S\ref{sec:actions}).
+  \item They choose for each object with a cost model that treats objects as independent. We choose for the whole cache by simulation, which counts what written values evict.
+  \item They evaluate by simulation on synthetic workloads and one workload each from Meta and Twitter. We simulate 54 clusters with refills separated from writes, and replay ten on memcached.
+  \item They leave the coordination between database and cache open. We give a protocol for unmodified memcached and check its code.
+\end{enumerate}
+Their setting is also broader than ours in one respect, since they allow a staleness bound and weigh message costs. Later work by some of the same authors finds that even a version check on each read can cost most of what
 a cache saves~\cite{mao25}.
 
+\paragraph{Caches in front of databases.} How to keep derived data fresh when the database changes is an old question in this community.
+Labrinidis and Roussopoulos compare web pages that are refreshed on every update with pages computed on demand~\cite{labrinidis00}, and CachePortal invalidates cached pages
+when the data behind them changes~\cite{candan01}. Ferdinand~\cite{garrod08} and Quaestor~\cite{gessert17} cache query results and find which of them an update
+affects, and TxCache~\cite{ports10} gives transactions a consistent snapshot through the cache. These systems decide which entries a write affects. We assume that this is known, as it is for a cached row,
+and ask what to do with the entry. CacheGenie~\cite{cachegenie11} supports both invalidating and updating on unmodified memcached through database triggers, and reports up to 25\% higher throughput for
+updating on a social web application. It does not install values that are missing, and our traces show that the gain from updating ranges from none to large across workloads.
+
+\paragraph{Writes in other caches.} Jouppi~\cite{jouppi93} compared write-miss policies in processor caches,
+among them installing (write-validate) and leaving the cache alone (write-around). A processor cache sees all writes in order, and a look-aside cache does not, which is why we need a protocol. Facebook's memcache
+deletes~\cite{nishtala13}. TAO routes writes through its cache tier, whose leader updates its own copy and
+sends followers invalidations or refills~\cite{bronson13}, so one server sees every write of a key and the race of Figure~\ref{fig:race} does not arise.
+
 \paragraph{Trace studies.} Yang et al.~\cite{yang20} published and characterised the traces we use, and
-found write-heavy clusters and the importance of TTLs. We take from their traces a workload for the database, which
-requires telling refills from writes.
+found write-heavy clusters and the importance of TTLs. They study the cache as it was run. We ask what the database would see if writes were handled differently, which
+requires telling refills from writes. Chen et al.~\cite{chen25} compare eviction techniques on traces from nine companies, including these. They vary what a hit does to the cache, and we vary what a write does.
 
 \paragraph{Shadow caches.} Spatial sampling estimates miss-ratio curves cheaply~\cite{waldspurger15}, and
 miniature simulations tune eviction policies online~\cite{waldspurger17}. Set dueling chooses between
-insertion policies in processor caches~\cite{qureshi07}. Our policy applies this technique to a decision
-it has not, to our knowledge, been used for.
+insertion policies in processor caches~\cite{qureshi07}. We apply the technique to a decision
+it has not, to our knowledge, been used for, and find that on these traces running it once is enough.
 
 \paragraph{Cache consistency.} Leases~\cite{nishtala13} order fills and deletes, and the IQ framework
 extends them to strong consistency with a transactional database~\cite{ghandeharizadeh14}. Polaris
@@ -514,51 +706,15 @@ monitors caches for inconsistency and reports races between fills and invalidati
 resolve after an eviction~\cite{polaris22}, which is the case our install protocol has to handle.
 Facebook has measured how often its services see such anomalies~\cite{lu15}.
 
-\paragraph{Spreading hot keys.} CH-BL~\cite{mirrokni18,chen21} and choice-based
-partitioning~\cite{nasir15,nasir16} bound load for data that does not change or can be merged.
-D-HASH~\cite{dhash26} spreads hot Redis keys and accepts eventual consistency. Pegasus~\cite{pegasus20},
-DistCache~\cite{distcache19} and NetCache~\cite{netcache17} keep copies coherent with the help of
-programmable switches that see every request.
-
-\section{Limitations}\label{sec:discussion}
-The survey simulates one LRU cache per cluster on 5\,M requests, a small part of a week-long trace, so
-TTLs longer than the window play no role. Cache sizes are relative to the keys seen in the window, so they do not correspond to the
-clusters' real memory. The refill rule is a heuristic, since the traces do not mark refills.
-
-All workloads come from one company. The design and held-out parts are separate in time but come from the
-same clusters, so the held-out result shows that the policy generalises over time and not that it carries over to other
-services.
-
-The memcached runs replay traces faster than they were recorded, at 20{,}000 requests/s, which brings requests for a key closer together
-and raises the number that meet a held lease. Like the main simulation, they ignore TTLs and give each key one size. They use one memcached server with one thread and an emulated database, and they measure 30\,s, so they do not show
-how the adaptive policy behaves when a workload changes.
-
-Updating and installing need a database that returns a version assigned in commit order. Without one, a proxy
-should delete. Version numbers chosen by the application are not enough unless the database rejects a write whose number is
-lower than the stored one. A memcached that restarts begins its CAS counter again, so it must stay out of
-service until outstanding tokens have expired. When cache servers join or leave, proxies can briefly
-disagree on a key's server and a stale read is possible under any of the actions; we do not address this.
-
-The overload results of \S\ref{sec:routing} rest on emulated servers. We tried to overload memcached by
-limiting its processor time and could not obtain a server with a steady capacity, as its p99 at half load
-was \numcapPnnLow.
-
-\section{Advice for Practice}
-Measure the share of misses that follow a write to the same key. If it is small, delete. If it is large and the database
-returns versions, install, and check that written values are read before they are evicted. If the workload
-is unknown or changes, let a sampled shadow cache decide. If the database cannot return a version in commit order, delete. Size memcached's hash table and connection limit in advance for write-heavy loads. Do not put a
-load-aware router in front of data that changes unless every write reaches every server that may hold the
-key.
-
 \section{Conclusion}
-What a write should do to a look-aside cache depends on whether the written values are read, and
-production workloads differ widely in this. In simulation, another action saves at least 10\% of the database reads
-of always deleting in close to half of the clusters, and always installing hurts a few. In simulation a small set of shadow
-caches picks the right action nearly every time. On memcached the large savings remain, and the small ones are not predicted reliably. All three actions can be mixed safely on
-unmodified memcached if a write takes its token before it commits.
+The usual advice to delete a cached copy on every write is a poor default for many production workloads. In \numcaHalf{} of \numcaN{} clusters at least half of the misses
+that follow come right after a write, and installing the written value saves \numbiHiInsMin\% to \numbiHiInsMax\% of the database reads there. In other clusters it gains nothing or
+costs a few percent, so the action should be chosen for each workload. A simulation of a few million requests was enough to choose it, and the choice held 45\,M requests
+later. On memcached the choice holds in \numwrChoice{} of \numwrClusters{} clusters while the size of the saving is less certain. On unmodified memcached all three actions can be mixed without stale reads if a write takes its token before it commits, the
+database orders the versions, and each key stays on one server that does not restart.
 
 \section*{AI Usage Declaration}
-Generative AI tools assisted with implementation, analysis and editing. The author reviewed all
+Generative AI tools assisted with implementation, analysis, drafting and editing. The author reviewed all
 content and takes full responsibility for it.
 
 \bibliographystyle{ACM-Reference-Format}
