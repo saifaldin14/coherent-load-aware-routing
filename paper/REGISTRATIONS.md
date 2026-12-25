@@ -415,3 +415,57 @@ Not registered. They use only archived data (`write_numbers.py`).
 - **Advice table.** Clusters grouped by the share of delete's misses that follow a write, with limits (10% and 50%) chosen after seeing the data.
 
 The paper now calls the adaptive policy the online policy.
+
+## A margin for the adaptive policy, rejected on design data (25 December 2026)
+
+After W6 failed we tried to let the policy leave deleting only if another action's shadow cache misses at least 2, 5 or 10% less
+(`scripts/margin_traces.sh`, `results/paper_survey/margin_design.csv`, design part). At a 25% cache the clusters within two points of the best
+action fall from 50 (no margin) to 50, 43 and 39 of 52, and at 50% from 45 to 45, 41 and 36 of 51. The policy keeps no margin, and no held-out test was run.
+
+## A second company, an object-level policy, and a workload that changes (written 25 December 2026, 14:50, before any of these simulations)
+
+**Why.** All workloads so far come from Twitter, the policy of Mao et al. (HotNets'24) was argued about and not run, and no test has a workload that changes.
+
+**Seen before writing this.** The operation mix of the first 9M rows of Meta's 2024 trace (rows per operation, hit counts and the largest applications), and the order of rows
+within a second. No simulation of any action on Meta's data. On Twitter all earlier results.
+
+### M: Meta's key-value cache
+
+**Data.** `kvcache/202401` of Meta's public CacheLib traces, five days of a sample of keys from an 8,000-host cluster, with time, key, hits, size, TTL and an application identifier
+(use case) per row. Each application is one workload, as each Twitter cluster is. Rows carry a repeat count, which we expand into requests.
+
+**Interpretation.** GET and GET_LEASE are reads. SET_LEASE is a refill by definition. A SET is a refill if a read of the same key and application missed in the same second or the one before, and otherwise a
+write. DELETE is a write. Rows of the same second are not in causal order (a refill is listed before the read that missed), so the rule looks at the whole second. On the rows
+already inspected the rule marks 98.4% of the SET_LEASE rows as refills, which it does not use.
+
+**Workloads.** The trace is halved by time. The design part is the first 5M requests of an application in the first half, the held-out part its first 5M in the second half. Applications with
+at least 1M requests in both parts enter. Warm-up is the first 48% of a part. Cache sizes (10, 25, 50%) and the summary's exclusions are those of the Twitter study.
+
+**Hypotheses** (25% cache, held-out part, over the applications in the summary):
+- **M1:** the action best on the design part is within 2 points of the best action in at least 90% of the applications.
+- **M2:** the online policy, unchanged, is within 2 points of the best in at least 90%, and never more than 2% worse than delete.
+- **M3:** the advice table holds. Where under 10% of delete's misses follow a write in the design part, no action saves more than 10%. Where 50% or more do, installing saves at least 5%.
+- **M4** (expectation about the workload): the share of misses that follow a write is under 10% in most applications, because few of the inspected requests are writes. The choice of action would then matter less at Meta than at Twitter.
+
+### O: choosing for each object
+
+**Policy.** For every object the average number of writes between reads, E[W], is tracked exactly. A write updates the object if E[W] times the cost of an update is below the cost of a
+miss, and deletes it otherwise. This is Mao et al.'s practical rule (their section 3.3, with the cost of an invalidation set to 0). An object without history is updated. The ratio r of the cost of an update to the
+cost of a miss is 0.1, 0.5 and 1. A second version of the rule installs where the first updates.
+
+**Runs.** Twitter, held-out part, three cache sizes, and the Meta applications.
+
+**Hypotheses** (Twitter, 25% cache):
+- **O1:** the object-level choice between updating and deleting is more than 2 points below the best whole-cache action in at least 8 of 52 clusters at every r, because it cannot install.
+- **O2:** the object-level choice between installing and deleting, at its best r in each cluster, is within 2 points of the best whole-cache action in at least 90% of the clusters. We do not know whether it is better.
+
+### C: a workload that changes
+
+**Runs.** The held-out parts of two Twitter clusters one after the other through one cache, which holds 25% of the mean of their data. Pairs are the three clusters where installing loses most against deleting on the held-out part with
+the three where it saves most, in both orders, 18 sequences. The whole second part is measured. The frozen choice is the action that is best on the first cluster.
+
+**Hypotheses:**
+- **C1:** the online policy makes fewer database reads than the frozen choice in at least 15 of 18 sequences.
+- **C2:** it makes at most 5% more database reads than the best fixed action for the second part in at least 15 of 18.
+
+This change is artificial and abrupt. It shows whether the policy can follow a change and not how often real workloads change.
