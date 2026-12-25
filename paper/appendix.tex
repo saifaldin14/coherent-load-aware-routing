@@ -236,6 +236,20 @@ Cluster & Writes (\%) & Follow a write (\%) & update & install & adaptive & upda
 \end{tabular}
 \end{center}
 
+\section*{Write actions, per application at Meta}
+\noindent As above, for the applications of Meta's trace with at least a million requests in each half. Applications are named by their anonymised identifier in the trace.
+\begin{center}\footnotesize
+\input{eval/tex/meta_apps_body.tex}
+\begin{tabular}{@{}rrrrrrrrrrrr@{}}
+\toprule
+& & & \multicolumn{3}{c}{10\% cache} & \multicolumn{3}{c}{25\% cache} & \multicolumn{3}{c}{50\% cache} \\
+Application & Writes (\%) & Follow a write (\%) & update & install & online & update & install & online & update & install & online \\
+\midrule
+\metaapprows
+\bottomrule
+\end{tabular}
+\end{center}
+
 \setcounter{section}{0}
 \renewcommand{\thesection}{S\arabic{section}}
 \section*{Load-aware routing and CoLA in detail}

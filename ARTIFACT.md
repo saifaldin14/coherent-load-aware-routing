@@ -30,7 +30,7 @@ Host addresses and paths are environment variables with the cluster's values as 
 | `go test ./...` | 1 min | unit tests and the short interleaving check |
 | `CHECK_FULL=1 go test -run ProtocolChecker -v ./cmd/sproxy` | 15 min | `paper/spec/go_checker_full.txt` |
 | `java ... tlc2.TLC -config <cfg> LookAside.tla`; `BFS=1 bash paper/spec/run_dyn.sh` | minutes to hours per configuration | `paper/spec/*.out` |
-| `scripts/holdout_traces.sh`, `causes_traces.sh`, `holdout_robust.sh` | limited by the download | `results/paper_survey/` (simulation of 54 clusters) |
+| `scripts/holdout_traces.sh`, `causes_traces.sh`, `holdout_robust.sh`, `policies_traces.sh`, `meta_traces.sh` | limited by the download; about 25 min each for the last two | `results/paper_survey/` (simulations of both companies) |
 | `bash scripts/paper_queue_wr.sh` | about 6 h on the cluster | `results/paper_wr/` (delete, update, install and the online policy on memcached) |
 | `bash scripts/prepare_traces.sh` | 5 min | the two Twitter trace inputs, checked by SHA-256 |
 | `bash scripts/paper_queue_v2.sh` | about 24 h on the cluster | `results/paper_v2` (campaign v2) |
@@ -51,7 +51,7 @@ periods, TTLs, run lengths, host counts), the checker's interleaving counts for 
 | Directory | Contents |
 |---|---|
 | `chash/results/paper_v2/`, `paper_v3/`, `paper_v3p8/`, `paper_mc/`, `paper_wait/` | the coherence campaigns (hypotheses in `paper/REGISTRATIONS.md`; every read checked), merged into `paper_final/` |
-| `chash/results/paper_survey/` | the paper's simulations of 54 clusters (`holdout.csv`, `explore.csv`, `causes.csv`, `robust.csv`, `norefill.csv`) |
+| `chash/results/paper_survey/` | the paper's simulations of 54 clusters (`holdout.csv`, `explore.csv`, `causes.csv`, `robust.csv`, `norefill.csv`, `policies.csv`, `switch.csv`, `margin_design.csv`) and of 40 applications at Meta (`meta.csv`) |
 | `chash/results/paper_wr/` | the paper's runs on memcached and their predictions |
 | `chash/results/paper_wr_onecore/`, `paper_wr_defaults/`, `paper_wr_conns/`, `paper_wr_diag/` | the first round with memcached on one core, runs with memcached's defaults, and diagnosis of the pauses |
 | `chash/results/paper_cost/` | cost of the shadow caches |
@@ -67,8 +67,9 @@ binary hashes are in the `*_manifest.jsonl` files.
 
 ## Traces
 
-The traces are the first 5 million requests of Twitter cache clusters (Yang et al., OSDI 2020;
-CC BY 4.0). `scripts/prepare_traces.sh` downloads clusters 34 and 7 from CMU PDL and checks their
+The paper uses two public sources: the Twitter cache clusters (Yang et al., OSDI 2020; CC BY 4.0) and Meta's
+`kvcache/202401` trace, published with CacheLib under its licence. Checksums of the rows or files read are in `results/paper_survey/*sha256.txt`.
+The cluster runs use the first 5 million requests of Twitter clusters. `scripts/prepare_traces.sh` downloads clusters 34 and 7 from CMU PDL and checks their
 SHA-256. The survey and the trace runs stream all clusters from the cacheMon mirror
 (`scripts/survey_traces.sh`, `scripts/trace_runs_prep.sh`), whose first 5 million rows of clusters 7,
 29 and 34 are byte-identical to the CMU copies. The small samples in `chash/data/twitter/` are used by Part I and the tests.

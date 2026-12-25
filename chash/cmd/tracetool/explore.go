@@ -262,3 +262,58 @@ func robust(w io.Writer, name string, recs []workload.TraceRecord, sizes *worklo
 		}
 	}
 }
+
+var margins = []float64{0, 0.02, 0.05, 0.1}
+
+const marginHeader = "cluster,cache_frac,start,reads,writes,db_delete,db_update,db_allocate,ad_m0,ad_m2,ad_m5,ad_m10"
+
+// marginRuns compares the adaptive policy at several margins, from an empty cache.
+func marginRuns(w io.Writer, name string, reqs []workload.Request, dataBytes int64, from int, fracs []float64) {
+	for _, frac := range fracs {
+		capacity := int64(frac * float64(dataBytes))
+		var cs [numActs]*lru
+		for k := range cs {
+			cs[k] = newLRU(capacity)
+		}
+		var ad []*adaptive
+		for _, m := range margins {
+			a := newAdaptive(nil, capacity, shadow.Rate)
+			a.ch.Margin = m
+			ad = append(ad, a)
+		}
+		var db [numActs]int64
+		var reads, writes int64
+		for i, r := range reqs {
+			count := i >= from
+			for _, a := range ad {
+				a.step(r, count)
+			}
+			if r.Op != workload.Get {
+				if count {
+					writes++
+				}
+				for k, c := range cs {
+					write(c, r, k)
+				}
+				continue
+			}
+			if count {
+				reads++
+			}
+			for k, c := range cs {
+				if !c.Get(r.H) {
+					if count {
+						db[k]++
+					}
+					c.Put(r.H, itemBytes(r))
+				}
+			}
+		}
+		log.Printf("%s frac %.2f margins done", name, frac)
+		fmt.Fprintf(w, "%s,%.2f,empty,%d,%d,%d,%d,%d", name, frac, reads, writes, db[0], db[1], db[2])
+		for _, a := range ad {
+			fmt.Fprintf(w, ",%d", a.db)
+		}
+		fmt.Fprintln(w)
+	}
+}

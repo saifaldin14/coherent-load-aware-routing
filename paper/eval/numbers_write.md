@@ -269,9 +269,134 @@
 | `\numshEntry` | 72 | memory of a shadow cache per key it holds, bytes |
 | `\numshKey` | 6.7 | memory of the three shadow caches per key in the real cache, bytes |
 | `\numshNet` | 15 | sampled records sent to the controller at 20,000 requests/s, KB/s (24 bytes each) |
+| `\nummtRows` | 782 | Meta trace: rows, millions |
+| `\nummtRequests` | 1.23 | Meta trace: reads and writes, billions, refills removed |
+| `\nummtWrites` | 3.1\% | Meta trace: share of writes, refills removed |
+| `\nummtRule` | 98.3\% | Meta trace: SET_LEASE rows that the rule for SET would also call refills |
+| `\nummtSetRefill` | 89\% | Meta trace: SET rows the rule calls refills |
+| `\nummtApps` | 40 | Meta applications with >= 1M requests in both halves |
+| `\nummtNTen` | 30 | Meta, 0.1: applications in the summary |
+| `\nummtDelNearTen` | 23 | Meta, 0.1, always delete: applications within 2 points of the best action |
+| `\nummtUpdNearTen` | 28 | Meta, 0.1, always update: applications within 2 points of the best action |
+| `\nummtUpdSaveTen` | 4 | Meta, 0.1, always update: applications where it saves >= 10% |
+| `\nummtUpdHurtTen` | 4 | Meta, 0.1, always update: applications where it is >= 1% worse than delete |
+| `\nummtUpdWorstTen` | 1.8\% | Meta, 0.1, always update: largest increase over delete |
+| `\nummtInsNearTen` | 14 | Meta, 0.1, always install: applications within 2 points of the best action |
+| `\nummtInsSaveTen` | 5 | Meta, 0.1, always install: applications where it saves >= 10% |
+| `\nummtInsHurtTen` | 17 | Meta, 0.1, always install: applications where it is >= 1% worse than delete |
+| `\nummtInsWorstTen` | 7.3\% | Meta, 0.1, always install: largest increase over delete |
+| `\nummtOfNearTen` | 30 | Meta, 0.1, chosen offline: applications within 2 points of the best action |
+| `\nummtOfSaveTen` | 5 | Meta, 0.1, chosen offline: applications where it saves >= 10% |
+| `\nummtOfHurtTen` | 0 | Meta, 0.1, chosen offline: applications where it is >= 1% worse than delete |
+| `\nummtOfWorstTen` | 0.0\% | Meta, 0.1, chosen offline: largest increase over delete |
+| `\nummtAdaNearTen` | 27 | Meta, 0.1, chosen online: applications within 2 points of the best action |
+| `\nummtAdaSaveTen` | 5 | Meta, 0.1, chosen online: applications where it saves >= 10% |
+| `\nummtAdaHurtTen` | 2 | Meta, 0.1, chosen online: applications where it is >= 1% worse than delete |
+| `\nummtAdaWorstTen` | 4.8\% | Meta, 0.1, chosen online: largest increase over delete |
+| `\nummtNQuarter` | 29 | Meta, 0.25: applications in the summary |
+| `\nummtDelNearQuarter` | 20 | Meta, 0.25, always delete: applications within 2 points of the best action |
+| `\nummtUpdNearQuarter` | 27 | Meta, 0.25, always update: applications within 2 points of the best action |
+| `\nummtUpdSaveQuarter` | 5 | Meta, 0.25, always update: applications where it saves >= 10% |
+| `\nummtUpdHurtQuarter` | 2 | Meta, 0.25, always update: applications where it is >= 1% worse than delete |
+| `\nummtUpdWorstQuarter` | 1.2\% | Meta, 0.25, always update: largest increase over delete |
+| `\nummtInsNearQuarter` | 14 | Meta, 0.25, always install: applications within 2 points of the best action |
+| `\nummtInsSaveQuarter` | 5 | Meta, 0.25, always install: applications where it saves >= 10% |
+| `\nummtInsHurtQuarter` | 14 | Meta, 0.25, always install: applications where it is >= 1% worse than delete |
+| `\nummtInsWorstQuarter` | 6.0\% | Meta, 0.25, always install: largest increase over delete |
+| `\nummtOfNearQuarter` | 29 | Meta, 0.25, chosen offline: applications within 2 points of the best action |
+| `\nummtOfSaveQuarter` | 5 | Meta, 0.25, chosen offline: applications where it saves >= 10% |
+| `\nummtOfHurtQuarter` | 0 | Meta, 0.25, chosen offline: applications where it is >= 1% worse than delete |
+| `\nummtOfWorstQuarter` | 0.0\% | Meta, 0.25, chosen offline: largest increase over delete |
+| `\nummtAdaNearQuarter` | 29 | Meta, 0.25, chosen online: applications within 2 points of the best action |
+| `\nummtAdaSaveQuarter` | 5 | Meta, 0.25, chosen online: applications where it saves >= 10% |
+| `\nummtAdaHurtQuarter` | 2 | Meta, 0.25, chosen online: applications where it is >= 1% worse than delete |
+| `\nummtAdaWorstQuarter` | 1.6\% | Meta, 0.25, chosen online: largest increase over delete |
+| `\nummtNHalf` | 24 | Meta, 0.5: applications in the summary |
+| `\nummtDelNearHalf` | 14 | Meta, 0.5, always delete: applications within 2 points of the best action |
+| `\nummtUpdNearHalf` | 22 | Meta, 0.5, always update: applications within 2 points of the best action |
+| `\nummtUpdSaveHalf` | 5 | Meta, 0.5, always update: applications where it saves >= 10% |
+| `\nummtUpdHurtHalf` | 1 | Meta, 0.5, always update: applications where it is >= 1% worse than delete |
+| `\nummtUpdWorstHalf` | 1.5\% | Meta, 0.5, always update: largest increase over delete |
+| `\nummtInsNearHalf` | 13 | Meta, 0.5, always install: applications within 2 points of the best action |
+| `\nummtInsSaveHalf` | 5 | Meta, 0.5, always install: applications where it saves >= 10% |
+| `\nummtInsHurtHalf` | 9 | Meta, 0.5, always install: applications where it is >= 1% worse than delete |
+| `\nummtInsWorstHalf` | 14.0\% | Meta, 0.5, always install: largest increase over delete |
+| `\nummtOfNearHalf` | 24 | Meta, 0.5, chosen offline: applications within 2 points of the best action |
+| `\nummtOfSaveHalf` | 5 | Meta, 0.5, chosen offline: applications where it saves >= 10% |
+| `\nummtOfHurtHalf` | 0 | Meta, 0.5, chosen offline: applications where it is >= 1% worse than delete |
+| `\nummtOfWorstHalf` | 0.0\% | Meta, 0.5, chosen offline: largest increase over delete |
+| `\nummtAdaNearHalf` | 17 | Meta, 0.5, chosen online: applications within 2 points of the best action |
+| `\nummtAdaSaveHalf` | 5 | Meta, 0.5, chosen online: applications where it saves >= 10% |
+| `\nummtAdaHurtHalf` | 6 | Meta, 0.5, chosen online: applications where it is >= 1% worse than delete |
+| `\nummtAdaWorstHalf` | 4.6\% | Meta, 0.5, chosen online: largest increase over delete |
+| `\numallN` | 81 | 25%: workloads of both companies |
+| `\numallOf` | 81 | 25%: workloads where the offline choice is within 2 points of the best |
+| `\numallAda` | 80 | 25%: workloads where the online policy is within 2 points of the best |
+| `\numallDel` | 35 | 25%: workloads of both companies where always Del is within 2 points of the best |
+| `\numallUpd` | 67 | 25%: workloads of both companies where always Upd is within 2 points of the best |
+| `\numallIns` | 61 | 25%: workloads of both companies where always Ins is within 2 points of the best |
+| `\numhoInsMaxQuarter` | 99.8\% | Twitter, 25%: largest saving of install |
+| `\nummtOfGapMax` | 0.4 | Meta, all cache sizes: largest gap of the offline choice, points |
+| `\nummtOfGap` | 0.0 | Meta, 25%: largest gap of the offline choice, points |
+| `\nummtBestMax` | 54\% | Meta, 25%: largest saving of any action |
+| `\nummtDesignN` | 29 | Meta, design part, 25%: applications in the summary |
+| `\nummtHalf` | 2 | Meta, design part: applications where at least half of delete's misses follow a write |
+| `\nummtFew` | 23 | Meta: applications whose share (design part) is under 10% |
+| `\numvaShN` | 29 | Meta, shuffled: applications in the summary |
+| `\numvaShDel` | 20 | Meta, shuffled, Del: applications within 2 points of the best action |
+| `\numvaShUpd` | 28 | Meta, shuffled, Upd: applications within 2 points of the best action |
+| `\numvaShIns` | 14 | Meta, shuffled, Ins: applications within 2 points of the best action |
+| `\numvaShOf` | 29 | Meta, shuffled, Of: applications within 2 points of the best action |
+| `\numvaShAda` | 29 | Meta, shuffled, Ada: applications within 2 points of the best action |
+| `\numvaShSave` | 5 | Meta, shuffled: applications where install saves >= 10% |
+| `\numvaNoN` | 28 | Meta, nosets: applications in the summary |
+| `\numvaNoDel` | 27 | Meta, nosets, Del: applications within 2 points of the best action |
+| `\numvaNoUpd` | 28 | Meta, nosets, Upd: applications within 2 points of the best action |
+| `\numvaNoIns` | 28 | Meta, nosets, Ins: applications within 2 points of the best action |
+| `\numvaNoOf` | 28 | Meta, nosets, Of: applications within 2 points of the best action |
+| `\numvaNoAda` | 28 | Meta, nosets, Ada: applications within 2 points of the best action |
+| `\numvaNoSave` | 1 | Meta, nosets: applications where install saves >= 10% |
+| `\numvaAlN` | 29 | Meta, allsets: applications in the summary |
+| `\numvaAlDel` | 4 | Meta, allsets, Del: applications within 2 points of the best action |
+| `\numvaAlUpd` | 4 | Meta, allsets, Upd: applications within 2 points of the best action |
+| `\numvaAlIns` | 29 | Meta, allsets, Ins: applications within 2 points of the best action |
+| `\numvaAlOf` | 29 | Meta, allsets, Of: applications within 2 points of the best action |
+| `\numvaAlAda` | 29 | Meta, allsets, Ada: applications within 2 points of the best action |
+| `\numvaAlSave` | 20 | Meta, allsets: applications where install saves >= 10% |
+| `\nummtLoBestMax` | 4.4 | Meta: largest saving of any action where the share is under 10% |
+| `\nummtHiN` | 2 | Meta: applications whose share is at least 50% |
+| `\nummtHiInsMin` | 53 | Meta: smallest saving of install where the share is at least 50% |
+| `\numobTwGain` | 0.6 | Twitter, 25%: most that an object-level policy gains over the best whole-cache action, points |
+| `\numobTwMean` | 26.3 | Twitter, 25%: mean saving of the best whole-cache action, % |
+| `\numobTwOfMean` | 26.3 | Twitter, 25%: mean saving, Of |
+| `\numobTwAdaMean` | 26.2 | Twitter, 25%: mean saving, Ada |
+| `\numobMtGain` | 0.0 | Meta, 25%: most that an object-level policy gains over the best whole-cache action, points |
+| `\numobMtMean` | 7.8 | Meta, 25%: mean saving of the best whole-cache action, % |
+| `\numobMtOfMean` | 7.8 | Meta, 25%: mean saving, Of |
+| `\numobMtAdaMean` | 7.5 | Meta, 25%: mean saving, Ada |
+| `\numobGain` | 0.65 | 25%: most that an object-level rule gains over the best whole-cache action in any workload, points |
+| `\numobLoseLo` | 13 | Twitter, 25%: clusters where the update-or-delete rule is > 2 points below the best action, fewest over r |
+| `\numobLoseHi` | 33 | the same, most over r |
+| `\numobInsNear` | 46 | Twitter, 25%: clusters where install-or-delete at its best r is within 2 points of the best action |
+| `\numswCtwoFail` | 4 | sequences where the online policy is more than 5% above the best action for the second part |
+| `\numswFewReads` | 800 | in those, the best action's database reads in the second part are below this |
+| `\numswFast` | 0.2 | million requests until the online policy keeps installing, slowest sequence |
+| `\numswSlowLo` | 2.5 | million requests until it gives installing up, fastest |
+| `\numswSlowHi` | 3.7 | the same, slowest |
+| `\numswSame` | 12 | sequences where the action best on the first cluster is also the best on the second |
+| `\numswN` | 18 | sequences of two clusters |
+| `\numswChange` | 6 | sequences where the action best on the first cluster is not the best on the second |
+| `\numswWins` | 6 | of those, sequences where the online policy makes fewer database reads than the frozen choice |
+| `\numswCone` | 6 | sequences where the online policy makes fewer database reads than the frozen choice |
+| `\numswCtwo` | 14 | sequences where it is within 5% of the best action for the second part |
+| `\nummgZero` | 50 | design part, 25%: near best with margin ad_m0 |
+| `\nummgTwo` | 50 | design part, 25%: near best with margin ad_m2 |
+| `\nummgFive` | 43 | design part, 25%: near best with margin ad_m5 |
+| `\nummgTen` | 39 | design part, 25%: near best with margin ad_m10 |
 | `\numwrRuns` | 40 | memcached runs of the write-action study |
 | `\numwrReps` | 1 | fewest runs per cluster and scheme |
 | `\numwrRunsNote` | This draft reports the first run of every cluster, and the repeats are in progress | how many runs the memcached results rest on |
+| `\numwrProvisional` | , first run | marks the memcached verdicts until the campaign is complete |
 | `\numwrClusters` | 10 | clusters replayed on memcached |
 | `\numwrUpdWithin` | 8 | upd: clusters within 10 points of the prediction |
 | `\numwrUpdGap` | 17 | upd: largest gap, points |

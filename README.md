@@ -2,7 +2,7 @@
 
 Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
 
-When an application writes to its database, it can delete the cached copy, update it, or install the new value even if there is no copy. The paper compares the three on 54 production cache clusters from Twitter, shows that a small simulation picks the best one, before deployment or online, gives a protocol that makes installing safe on unmodified memcached, and runs on real memcached. The supplement measures how stale load-aware routers are in front of data that changes, and covers CoLA, a coherent hot-key replication protocol, and a comparison of ten key-to-server mappings.
+When an application writes to its database, it can delete the cached copy, update it, or install the new value even if there is no copy. The paper compares the three on 54 production cache clusters at Twitter and 40 applications at Meta, shows that a small simulation picks the best one, before deployment or online, gives a protocol that makes installing safe on unmodified memcached, and runs on real memcached. The supplement measures how stale load-aware routers are in front of data that changes, and covers CoLA, a coherent hot-key replication protocol, and a comparison of ten key-to-server mappings.
 
 | Path | Contents |
 |---|---|

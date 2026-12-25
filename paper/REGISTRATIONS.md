@@ -504,3 +504,9 @@ a write or a refill is decided by our rule. Three variants at a 25% cache test b
 
 **Expectation:** in every variant the offline choice stays within 2 points of the best action in at least 90% of the applications, and in **shuffled** and **no sets** deleting stays near the best in more applications than installing. In **all sets**
 we expect installing to look better, since that variant turns refills into writes.
+
+**Results of the rerun (25 December, 15:38).** The verdicts on M1 to M4, O1 and O2 are the same on the corrected data. M1: 29 of 29. M2: 29 of 29, at most 1.6% worse than delete. M3: at most 4.4% under a share of 10%, at least 53% from a share of 50%. M4: 23 of 29.
+The ranking of the fixed actions at Meta changed. Deleting is near the best in 20 applications (23 with the wrong sizes), updating in 27 and installing in 14, so the best fixed action at Meta is updating.
+
+**Expectation for the variants: failed in part.** The offline choice is near the best in every application in all of them (29 of 29, 29 of 29, 28 of 28, 29 of 29). Shuffled seconds change little (deleting 20, installing 14). With no SET as a write, installing is near the
+best in 28 applications and deleting in 27, where we had expected deleting to stay ahead. With every SET as a write installing is near the best in all 29 and deleting in 4.

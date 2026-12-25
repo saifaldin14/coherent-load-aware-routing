@@ -142,6 +142,15 @@ One row per cluster and replay interpretation, written by `cmd/tracetool -survey
 them (a write that removed a copy, a write that found none, anything else), and `ad_r8`, `ad_r32`, `ad_r128`, `ad_e10k`, `ad_e200k`,
 the database reads of the online policy with other sampling rates and decision intervals.
 
+`policies.csv` (Twitter, held-out part) and `meta.csv` (Meta's `kvcache/202401`; `cluster` is `<application>.<0|1>`, 0 for the design part and 1 for the held-out part) come from `tracetool -policies`. They
+have the columns above, `keys` (distinct keys) and `obj_{upd,ins}_{01,05,1}`, the database reads when each object chooses between delete and update (`upd`) or install (`ins`) with an update costing
+0.1, 0.5 or 1 times a miss. `meta_parts.csv` lists the requests of each part, and `meta_split.txt` the counts of the interpretation (`leaseRows`: SET_LEASE rows; `leaseByRule`: those the rule for SET would also call refills).
+
+`meta_variants.csv` repeats `meta.csv` at a 25% cache for other readings of the trace, named in `variant`: `shuffled` (the requests of each second in random order), `nosets` (only DELETE is a write), `allsets` (every SET without a lease is a write).
+
+`switch.csv` has one row per block of 100,000 requests of two clusters sent through one cache: the clusters, `block` (negative before the change), the database reads of each fixed action and of the online policy, and
+the online policy's action at the end of the block (0 delete, 1 update, 2 install). `margin_design.csv` (design part) has the database reads of the online policy with margins of 0, 2, 5 and 10%.
+
 ## Write actions on memcached (`results/paper_wr/`, `paper_wr_onecore/`)
 
 Files and columns are those of the other runs, with experiment `write`. Schemes: `memento+wait` (delete), `memento+updall+wait` (update),

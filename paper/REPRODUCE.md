@@ -31,7 +31,7 @@ Requirements: Python 3.12 with `chash/requirements.txt`, and LaTeX.
 
 `scripts/write_numbers.py` computes all numbers of the paper and prints which registered hypotheses held.
 
-## C. Simulations (sections 3 to 5 of the paper)
+## C. Simulations (sections 3 to 5 and 8 of the paper)
 
 The traces are streamed from the cacheMon mirror and checked against the archived checksums. Each script takes the
 `tracetool` binary, `data/value_sizes_cluster34.txt`, an output directory and the number of parallel jobs. Reaching the held-out part
@@ -39,11 +39,17 @@ means streaming past the first 50 million rows of 54 traces, so the network deci
 
 | Command | Produces in `results/paper_survey/` | Used for |
 |---|---|---|
-| `scripts/holdout_traces.sh` | `holdout.csv`, `holdout_sha256.txt` | Table 2, Figure 2, Table 6 |
-| `scripts/causes_traces.sh` | `causes.csv` | Figure 3, Table 3, Table 6 |
-| `scripts/holdout_robust.sh` | `robust.csv` | sizes and TTLs, section 5.3 |
-| `tracetool -survey <cluster> -windows 1 -explore 0.1,0.25,0.5` on the first 5M rows of each trace | `explore.csv` | the offline choice, section 5.1; preloading, section 3.1 |
-| the same with `-windows -1 -explore 0.25` | `norefill.csv` | refills counted as writes, section 3.1 |
+| `scripts/holdout_traces.sh` | `holdout.csv`, `holdout_sha256.txt` | Tables 3, 5 and 11, Figure 2 |
+| `scripts/causes_traces.sh` | `causes.csv` | Figure 3, Tables 5, 8 and 11 |
+| `scripts/holdout_robust.sh` | `robust.csv` | sizes and TTLs, section 5.5 |
+| `tracetool -survey <cluster> -windows 1 -explore 0.1,0.25,0.5` on the first 5M rows of each trace | `explore.csv` | the offline choice, section 5.1; preloading, section 3.2 |
+| the same with `-windows -1 -explore 0.25` | `norefill.csv` | refills counted as writes, section 3.2 |
+| `scripts/margin_traces.sh` | `margin_design.csv` | the rejected margin, section 5.5 |
+| `scripts/policies_traces.sh` | `policies.csv`, `switch.csv` | choosing for each object, section 5.3; a workload that changes, section 5.4 |
+| `scripts/meta_traces.sh` | `meta.csv`, `meta_variants.csv`, `meta_parts.csv`, `meta_split.txt` | Meta: Tables 3, 4, 6 and 11, Figure 2 |
+
+Meta's trace (7.5 GB compressed) comes from the same mirror and is split once into one file per application and half, which takes about 10 minutes and 6 GB of disk; its 80 simulations take about as long again. `policies_traces.sh`
+took 25 minutes with four parallel jobs on a 16-core host
 
 The cost of the shadow caches (`results/paper_cost/shadow_bench.txt`):
 

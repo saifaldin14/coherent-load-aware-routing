@@ -2,15 +2,16 @@
 """Numbers, tables and figures of the write-action study (delete, update or install).
 
 Usage: python3 scripts/write_numbers.py [<paper dir>]
-Reads results/paper_survey/{explore,holdout,causes,norefill}.csv (simulation of the 54
-Twitter clusters), results/paper_wr (memcached runs and their predictions),
+Reads results/paper_survey/{explore,holdout,causes,norefill,policies,switch,margin_design}.csv
+(simulation of the 54 Twitter clusters), meta.csv (applications at Meta), results/paper_wr (memcached runs and their predictions),
 results/paper_wr_onecore (the first round of them),
 results/paper_wr_defaults, results/paper_ud (Zipf runs) and results/paper_cap.
-Writes <paper>/eval/numbers_write.{tex,md}, <paper>/eval/tex/write_*.tex and
-<paper>/eval/figs/fig_{actions,causes,write}.pdf. A value that cannot be computed yet is
+Writes <paper>/eval/numbers_write.{tex,md}, the table bodies in <paper>/eval/tex and
+<paper>/eval/figs/fig_{actions,causes,write,cores}.pdf. A value that cannot be computed yet is
 "??". Prints every registered hypothesis with its outcome.
 """
 import os
+import re
 import sys
 
 import matplotlib
@@ -43,6 +44,11 @@ def put(name, value, note):
 
 def pct(v, d=0):
     return f"{0.0 if round(v, d) == 0 else v:.{d}f}\\%"
+
+
+def minus(text):
+    """A minus sign in front of negative numbers in table cells."""
+    return re.sub(r"(?<=& )-(?=[0-9])", "$-$", text)
 
 
 def verdict(name, held, detail):
@@ -113,22 +119,6 @@ g2 = rb[(rb.variant == "ttl") & (rb.cache_frac == 0.25)]
 rok = all((x.best - x.ada <= 2).sum() >= 0.9 * len(x) and x.ada.min() >= -2 and (x.ada >= 10).sum() >= 15
           for x in (rb[(rb.variant == v) & (rb.cache_frac == 0.25)] for v in ("sizes", "ttl")))
 verdict("Robustness of P1-P3", rok, "causal sizes and TTLs, 25% cache")
-
-# Figure: savings per cluster on the held-out data.
-q = g.sort_values("best", ascending=False).reset_index(drop=True)
-fig, ax = plt.subplots(figsize=(7.0, 2.3))
-x = np.arange(len(q))
-ax.bar(x - 0.2, q.upd, 0.4, color=UPD, label="update")
-ax.bar(x + 0.2, q.ins, 0.4, color=INS, label="install")
-ax.plot(x, q.ada, "_", color=ADA, ms=7, mew=1.4, label="online policy")
-ax.axhline(0, color="black", lw=0.6)
-ax.set_xticks(x, [c[7:] for c in q.cluster], rotation=90, fontsize=6)
-ax.set_xlabel("Twitter cluster")
-ax.set_ylabel("database reads saved\nagainst delete (%)")
-ax.set_xlim(-0.8, len(q) - 0.2)
-ax.legend(frameon=False, fontsize=7.5)
-fig.savefig(os.path.join(FIG, "fig_actions.pdf"))
-plt.close(fig)
 
 # ------------------------------------------------ warm-up and refill pitfalls
 e, o = summary(path("paper_survey", "explore.csv")), summary(path("paper_survey", "explore.csv"), "oracle")
@@ -244,6 +234,250 @@ put("shEntry", f"{by:.0f}", "memory of a shadow cache per key it holds, bytes")
 put("shKey", f"{3 * by / 32:.1f}", "memory of the three shadow caches per key in the real cache, bytes")
 put("shNet", f"{20000 / 32 * 24 / 1000:.0f}", "sampled records sent to the controller at 20,000 requests/s, KB/s (24 bytes each)")
 
+# ------------------------------------------------ Meta, object-level policies, a workload that changes
+def savings(d):
+    """As summary(), for the output of tracetool -policies."""
+    d = d[(d.reads >= 0.01 * (d.reads + d.writes)) & (d.db_delete >= 0.01 * d.reads)].copy()
+    for a, n in (("db_update", "upd"), ("db_allocate", "ins"), ("db_adaptive", "ada")):
+        d[n] = 100 * (1 - d[a] / d.db_delete)
+    d["best"] = 100 * (1 - d[ACTS].min(axis=1) / d.db_delete)
+    d["share"] = 100 * (d.miss_write_cached + d.miss_write_absent) / d.db_delete
+    for c in [c for c in d.columns if c.startswith("obj_")]:
+        d[c] = 100 * (1 - d[c] / d.db_delete)
+    return d
+
+
+META = pd.read_csv(path("paper_survey", "meta.csv"), dtype={"cluster": str})
+META["app"], META["part"] = META.cluster.str[:-2], META.cluster.str[-1]
+TW = pd.read_csv(path("paper_survey", "policies.csv"))
+
+
+def meta(fr, part="1"):
+    return savings(META[(META.cache_frac == fr) & (META.part == part)]).set_index("app")
+
+
+def meta_held(fr):
+    x = meta(fr)
+    d = META[(META.cache_frac == fr) & (META.part == "0")].set_index("app").loc[x.index]
+    x["pick"] = d[ACTS].idxmin(axis=1)
+    x["off"] = [100 * (1 - x.loc[k, x.pick[k]] / x.db_delete[k]) for k in x.index]
+    x["dshare"] = 100 * (d.miss_write_cached + d.miss_write_absent) / d.db_delete
+    return x
+
+
+lg = open(path("paper_survey", "meta_split.txt")).read()
+st = {k: int(v) for k, v in re.findall(r"(\w+):(\d+)", lg)}
+put("mtRows", f"{st['rows'] / 1e6:.0f}", "Meta trace: rows, millions")
+put("mtRequests", f"{(st['reads'] + st['writes']) / 1e9:.2f}", "Meta trace: reads and writes, billions, refills removed")
+put("mtWrites", pct(100 * st["writes"] / (st["reads"] + st["writes"]), 1), "Meta trace: share of writes, refills removed")
+put("mtRule", pct(100 * st["leaseByRule"] / st["leaseRows"], 1), "Meta trace: SET_LEASE rows that the rule for SET would also call refills")
+put("mtSetRefill", pct(100 * st["setRefills"] / st["setRows"]), "Meta trace: SET rows the rule calls refills")
+put("mtApps", META.app.nunique(), "Meta applications with >= 1M requests in both halves")
+
+# Table: outcome of the actions at both companies.
+body = []
+for fr, nm in FR.items():
+    t_, m_ = held(fr), meta_held(fr)
+    put(f"mtN{nm}", len(m_), f"Meta, {fr}: applications in the summary")
+    for k, kn, label in ((None, "Del", "always delete"), ("upd", "Upd", "always update"), ("ins", "Ins", "always install"),
+                         ("off", "Of", "chosen offline"), ("ada", "Ada", "chosen online")):
+        cells = []
+        for d in (t_, m_):
+            s = pd.Series(0.0, index=d.index) if k is None else d[k]
+            near_, hurt = int((d.best - s <= 2).sum()), int((s <= -1).sum())
+            cells += [str(near_)] + (["--"] * 4 if k is None else [str(int((s >= 10).sum())), str(hurt), pct(max(0, -s.min()), 1), pct(s.median(), 1)])
+        put(f"mt{kn}Near{nm}", cells[5], f"Meta, {fr}, {label}: applications within 2 points of the best action")
+        if k:
+            put(f"mt{kn}Save{nm}", cells[6], f"Meta, {fr}, {label}: applications where it saves >= 10%")
+            put(f"mt{kn}Hurt{nm}", cells[7], f"Meta, {fr}, {label}: applications where it is >= 1% worse than delete")
+            put(f"mt{kn}Worst{nm}", cells[8], f"Meta, {fr}, {label}: largest increase over delete")
+        head = {None: f"{int(100 * fr)}\\%", "upd": f"({len(t_)} / {len(m_)})"}.get(k, "")
+        body.append(f"{head} & {label} & " + " & ".join(cells) + " \\\\")
+    if fr < 0.5:
+        body.append("\\midrule")
+open(os.path.join(TEX, "actions_body.tex"), "w").write("\\newcommand{\\actionrows}{%\n" + minus("\n".join(body)) + "}\n")
+t_, m_ = held(0.25), meta_held(0.25)
+put("allN", len(t_) + len(m_), "25%: workloads of both companies")
+put("allOf", int((t_.best - t_.off <= 2).sum() + (m_.best - m_.off <= 2).sum()), "25%: workloads where the offline choice is within 2 points of the best")
+put("allAda", int((t_.best - t_.ada <= 2).sum() + (m_.best - m_.ada <= 2).sum()), "25%: workloads where the online policy is within 2 points of the best")
+for k, kn in ((None, "Del"), ("upd", "Upd"), ("ins", "Ins")):
+    put(f"all{kn}", sum(int((d.best - (0 if k is None else d[k]) <= 2).sum()) for d in (t_, m_)), f"25%: workloads of both companies where always {kn} is within 2 points of the best")
+put("hoInsMaxQuarter", pct(t_.ins.max(), 1), "Twitter, 25%: largest saving of install")
+put("mtOfGapMax", f"{max((x_.best - x_.off).max() for x_ in map(meta_held, FR)):.1f}", "Meta, all cache sizes: largest gap of the offline choice, points")
+put("mtOfGap", f"{(m_.best - m_.off).max():.1f}", "Meta, 25%: largest gap of the offline choice, points")
+put("mtBestMax", pct(m_.best.max()), "Meta, 25%: largest saving of any action")
+d0 = meta(0.25, "0")
+put("mtDesignN", len(d0), "Meta, design part, 25%: applications in the summary")
+put("mtHalf", int((d0.share >= 50).sum()), "Meta, design part: applications where at least half of delete's misses follow a write")
+put("mtFew", int((m_.dshare < 10).sum()), "Meta: applications whose share (design part) is under 10%")
+near_ = (m_.best - m_.off <= 2).sum()
+verdict("M1", near_ >= 0.9 * len(m_), f"{near_}/{len(m_)}")
+near_ = (m_.best - m_.ada <= 2).sum()
+verdict("M2", near_ >= 0.9 * len(m_) and m_.ada.min() >= -2, f"{near_}/{len(m_)}, worst {m_.ada.min():.1f}%")
+lo, hi = m_[m_.dshare < 10], m_[m_.dshare >= 50]
+verdict("M3", lo.best.max() <= 10 and hi.ins.min() >= 5, f"under 10%: at most {lo.best.max():.1f}; from 50%: install at least {hi.ins.min():.1f} ({len(hi)} applications)")
+verdict("M4", (m_.dshare < 10).sum() > len(m_) / 2, f"{(m_.dshare < 10).sum()}/{len(m_)}")
+
+# Table: other readings of Meta's trace.
+VAR = pd.read_csv(path("paper_survey", "meta_variants.csv"), dtype={"cluster": str})
+VAR["app"], VAR["part"] = VAR.cluster.str[:-2], VAR.cluster.str[-1]
+body, ok_ = [], []
+for v, label in (("", "as in the paper"), ("shuffled", "seconds shuffled"), ("nosets", "no \\texttt{set} is a write"), ("allsets", "every \\texttt{set} is a write")):
+    src = META[META.cache_frac == 0.25] if v == "" else VAR[VAR.variant == v]
+    x = savings(src[src.part == "1"]).set_index("app")
+    d = src[src.part == "0"].set_index("app").loc[x.index]
+    pick = d[ACTS].idxmin(axis=1)
+    off = pd.Series([100 * (1 - x.loc[k, pick[k]] / x.db_delete[k]) for k in x.index], index=x.index)
+    near_ = lambda s_: int((x.best - s_ <= 2).sum())
+    wr = 100 * src[src.part == "1"].writes.sum() / (src[src.part == "1"].writes.sum() + src[src.part == "1"].reads.sum())
+    body.append(f"{label} & {wr:.1f} & {len(x)} & {near_(0)} & {near_(x.upd)} & {near_(x.ins)} & {near_(off)} & {near_(x.ada)} \\\\")
+    ok_.append((v, near_(off) >= 0.9 * len(x) and (v == "allsets" or near_(0) > near_(x.ins)), f"{v or 'main'}: offline {near_(off)}/{len(x)}, delete {near_(0)}, install {near_(x.ins)}"))
+    if v:
+        nm = {"shuffled": "Sh", "nosets": "No", "allsets": "Al"}[v]
+        put(f"va{nm}N", len(x), f"Meta, {v}: applications in the summary")
+        for k_, val in (("Del", near_(0)), ("Upd", near_(x.upd)), ("Ins", near_(x.ins)), ("Of", near_(off)), ("Ada", near_(x.ada))):
+            put(f"va{nm}{k_}", val, f"Meta, {v}, {k_}: applications within 2 points of the best action")
+        put(f"va{nm}Save", int((x.ins >= 10).sum()), f"Meta, {v}: applications where install saves >= 10%")
+open(os.path.join(TEX, "variants_body.tex"), "w").write("\\newcommand{\\variantrows}{%\n" + "\n".join(body) + "}\n")
+verdict("Meta, other readings", all(o for _, o, _ in ok_), "; ".join(m for _, _, m in ok_))
+
+# Table: advice by the share of misses that follow a write, both companies.
+t_["dshare"] = share.reindex(t_.index)
+body = []
+for (lo, hi, label), advice in zip(((0, 10, "under 10\\%"), (10, 50, "10 to 50\\%"), (50, 101, "50\\% or more")), ("delete", "simulate", "install")):
+    for d, co in ((t_, "Twitter"), (m_, "Meta")):
+        b_ = d[(d.dshare >= lo) & (d.dshare < hi)]
+        rng = lambda k: f"{b_[k].min():.1f} to {b_[k].max():.1f}".replace("-", "$-$")
+        body.append(f"{label if co == 'Twitter' else ''} & {co} & {len(b_)} & {b_.best.median():.1f} & {rng('upd')} & {rng('ins')} & {advice if co == 'Twitter' else ''} \\\\")
+open(os.path.join(TEX, "advice_body.tex"), "w").write("\\newcommand{\\advicerows}{%\n" + "\n".join(body) + "}\n")
+put("mtLoBestMax", f"{m_[m_.dshare < 10].best.max():.1f}", "Meta: largest saving of any action where the share is under 10%")
+put("mtHiN", int((m_.dshare >= 50).sum()), "Meta: applications whose share is at least 50%")
+put("mtHiInsMin", f"{m_[m_.dshare >= 50].ins.min():.0f}", "Meta: smallest saving of install where the share is at least 50%")
+
+# Table: object-level policies.
+body, ob = [], {}
+for d, co, cn in ((savings(TW[TW.cache_frac == 0.25]), "Twitter", "Tw"), (meta(0.25), "Meta", "Mt")):
+    for k, label in (("obj_upd", "update or delete"), ("obj_ins", "install or delete")):
+        for x_, xn in (("01", "0.1"), ("05", "0.5"), ("1", "1")):
+            s = d[f"{k}_{x_}"]
+            ob[(cn, k, x_)] = int((d.best - s <= 2).sum())
+            body.append((cn, k, xn, ob[(cn, k, x_)], pct(max(0, -s.min()), 1), f"{s.mean():.1f}", (s - d.best).max()))
+    put(f"ob{cn}Gain", f"{max(b_[6] for b_ in body if b_[0] == cn):.1f}", f"{co}, 25%: most that an object-level policy gains over the best whole-cache action, points")
+    put(f"ob{cn}Mean", f"{d.best.mean():.1f}", f"{co}, 25%: mean saving of the best whole-cache action, %")
+    for s, sn in ((d.off if "off" in d else (held(0.25) if cn == "Tw" else meta_held(0.25)).off, "Of"), (d.ada, "Ada")):
+        put(f"ob{cn}{sn}Mean", f"{s.mean():.1f}", f"{co}, 25%: mean saving, {sn}")
+put("obGain", f"{max(b_[6] for b_ in body):.2f}", "25%: most that an object-level rule gains over the best whole-cache action in any workload, points")
+look = {(b_[0], b_[1], b_[2]): b_ for b_ in body}
+rows_ = []
+for k, label in (("obj_upd", "update or delete"), ("obj_ins", "install or delete")):
+    for xn in ("0.1", "0.5", "1"):
+        a_, b_ = look[("Tw", k, xn)], look[("Mt", k, xn)]
+        rows_.append(f"{label if xn == '0.1' else ''} & {xn} & {a_[3]} & {a_[4]} & {a_[5]} & {b_[3]} & {b_[4]} & {b_[5]} \\\\")
+open(os.path.join(TEX, "object_body.tex"), "w").write("\\newcommand{\\objectrows}{%\n" + minus("\n".join(rows_)) + "}\n")
+d = savings(TW[TW.cache_frac == 0.25])
+below = [int((d.best - d[f"obj_upd_{x_}"] > 2).sum()) for x_ in ("01", "05", "1")]
+put("obLoseLo", min(below), "Twitter, 25%: clusters where the update-or-delete rule is > 2 points below the best action, fewest over r")
+put("obLoseHi", max(below), "the same, most over r")
+verdict("O1", min(below) >= 8, f"{below} of {len(d)}")
+bi = d[["obj_ins_01", "obj_ins_05", "obj_ins_1"]].max(axis=1)
+put("obInsNear", int((d.best - bi <= 2).sum()), "Twitter, 25%: clusters where install-or-delete at its best r is within 2 points of the best action")
+verdict("O2", (d.best - bi <= 2).sum() >= 0.9 * len(d), f"{(d.best - bi <= 2).sum()}/{len(d)}")
+
+# Table: sequences of two clusters.
+sw = pd.read_csv(path("paper_survey", "switch.csv"))
+c1 = c2 = 0
+rows_, wins, SETTLE, FEW = [], 0, [], []
+name = {"db_delete": "delete", "db_update": "update", "db_allocate": "install"}
+for (a, b), g in sw.groupby(["first", "second"], sort=False):
+    fz, after = g[g.block < 0][ACTS].sum().idxmin(), g[g.block >= 0]
+    tot_, on = after[ACTS].sum(), after.db_adaptive.sum()
+    c1 += on < tot_[fz]
+    c2 += on <= 1.05 * tot_.min()
+    if on > 1.05 * tot_.min():
+        FEW.append(int(tot_.min()))
+    if tot_[fz] > tot_.min():
+        wins += on < tot_[fz]
+        act, want = after.action.to_numpy(), ACTS.index(tot_.idxmin())
+        settle = next(i for i in range(len(act)) if (act[i:] == act[-1]).all())
+        SETTLE.append(((settle + 1) / 10, name[ACTS[act[-1]]]))
+        rows_.append(f"{a[7:]}, {b[7:]} & {name[fz]} & {name[tot_.idxmin()]} & {100 * (1 - on / tot_[fz]):.1f} & {(on - tot_.min()) / 1000:.1f} & {(settle + 1) / 10:.1f} & {name[ACTS[act[-1]]]} \\\\")
+open(os.path.join(TEX, "switch_body.tex"), "w").write("\\newcommand{\\switchrows}{%\n" + "\n".join(rows_) + "}\n")
+n_ = sw.groupby(["first", "second"]).ngroups
+put("swCtwoFail", len(FEW), "sequences where the online policy is more than 5% above the best action for the second part")
+put("swFewReads", f"{int(np.ceil(max(FEW) / 100) * 100)}", "in those, the best action's database reads in the second part are below this")
+put("swFast", f"{max(x_ for x_, a_ in SETTLE if a_ == 'install'):.1f}", "million requests until the online policy keeps installing, slowest sequence")
+put("swSlowLo", f"{min(x_ for x_, a_ in SETTLE if a_ != 'install'):.1f}", "million requests until it gives installing up, fastest")
+put("swSlowHi", f"{max(x_ for x_, a_ in SETTLE if a_ != 'install'):.1f}", "the same, slowest")
+put("swSame", n_ - len(rows_), "sequences where the action best on the first cluster is also the best on the second")
+put("swN", n_, "sequences of two clusters")
+put("swChange", len(rows_), "sequences where the action best on the first cluster is not the best on the second")
+put("swWins", wins, "of those, sequences where the online policy makes fewer database reads than the frozen choice")
+put("swCone", int(c1), "sequences where the online policy makes fewer database reads than the frozen choice")
+put("swCtwo", int(c2), "sequences where it is within 5% of the best action for the second part")
+verdict("C1", c1 >= 15, f"{c1}/{n_}")
+verdict("C2", c2 >= 15, f"{c2}/{n_}")
+
+# Margin (design part).
+mg_ = summary(path("paper_survey", "margin_design.csv")).query("cache_frac == 0.25")
+for c, nm in (("ad_m0", "Zero"), ("ad_m2", "Two"), ("ad_m5", "Five"), ("ad_m10", "Ten")):
+    put(f"mg{nm}", int((mg_.best - 100 * (1 - mg_[c] / mg_.db_delete) <= 2).sum()), f"design part, 25%: near best with margin {c}")
+
+# Table: a closer look at some clusters.
+sv1 = sv.set_index("cluster")
+hq = pd.read_csv(path("paper_survey", "holdout.csv")).query("start == 'empty' and cache_frac == 0.25").set_index("cluster")
+rows_ = []
+for c, why in ((12, "written before the first read"), (43, "read, written and read again"), (50, "large values crowd each other out"),
+               (8, "large values evicted before the read"), (48, "written values are rarely read"), (19, "few writes")):
+    a, b = hq.loc[f"cluster{c}"], cs.loc[f"cluster{c}"]
+    s = lambda k: 100 * (1 - a[k] / a.db_delete)
+    rows_.append(f"{c} & {100 * a.writes / (a.reads + a.writes):.0f} & {sv1.mean_value_bytes[f'cluster{c}']:,.0f} & {100 * b.miss_write_cached / b.db_delete:.0f} & "
+                 f"{100 * b.miss_write_absent / b.db_delete:.0f} & {s('db_update'):.1f} & {s('db_allocate'):.1f} & {why} \\\\".replace("& -", "& $-$"))
+open(os.path.join(TEX, "cases_body.tex"), "w").write("\\newcommand{\\caserows}{%\n" + "\n".join(rows_) + "}\n")
+
+# Supplement: every application, held-out part.
+rows_ = []
+allm = {fr: meta(fr) for fr in FR}
+raw_ = META[(META.part == "1") & (META.cache_frac == 0.25)].set_index("app")
+ds_ = META[(META.part == "0") & (META.cache_frac == 0.25)].set_index("app")
+for a in sorted(raw_.index, key=int):
+    x_ = ds_.loc[a]
+    cells = [a, f"{100 * raw_.writes[a] / (raw_.reads[a] + raw_.writes[a]):.1f}", f"{100 * (x_.miss_write_cached + x_.miss_write_absent) / x_.db_delete:.1f}"]
+    for fr in FR:
+        cells += [f"{allm[fr].loc[a, k]:.1f}" for k in ("upd", "ins", "ada")] if a in allm[fr].index else ["--"] * 3
+    rows_.append(" & ".join(cells) + " \\\\")
+open(os.path.join(TEX, "meta_apps_body.tex"), "w").write("\\newcommand{\\metaapprows}{%\n" + minus("\n".join(rows_)) + "}\n")
+
+# Figure: savings per workload at both companies.
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.4), gridspec_kw={"width_ratios": [52, 29], "wspace": 0.06}, sharey=True)
+for ax, d, lab in ((axs[0], held(0.25), "Twitter cluster"), (axs[1], meta_held(0.25), "Meta application")):
+    q = d.sort_values("best", ascending=False).reset_index()
+    x = np.arange(len(q))
+    ax.bar(x - 0.2, q.upd, 0.4, color=UPD, label="update")
+    ax.bar(x + 0.2, q.ins, 0.4, color=INS, label="install")
+    ax.plot(x, q.off, "_", color=ADA, ms=6, mew=1.3, label="chosen offline")
+    ax.axhline(0, color="black", lw=0.6)
+    ax.set_xlabel(lab)
+    ax.set_xlim(-0.8, len(q) - 0.2)
+axs[0].set_xticks(np.arange(len(held(0.25))), [c[7:] for c in held(0.25).sort_values("best", ascending=False).index], rotation=90, fontsize=5)
+axs[1].set_xticks([])
+axs[0].set_ylabel("database reads saved\nagainst delete (%)")
+axs[0].legend(frameon=False, fontsize=7.5)
+fig.savefig(os.path.join(FIG, "fig_actions.pdf"), bbox_inches="tight")
+plt.close(fig)
+
+# Figure: p99 per second when installing on cluster 43, one core against two.
+fig, ax = plt.subplots(figsize=(3.3, 1.9))
+for dr, lab, col in (("paper_wr_onecore", "one core", UPD), ("paper_wr", "two cores", INS)):
+    s = pd.read_csv(path(dr, "write_seconds.csv"))
+    s = s[(s.workload == "trace:c43") & (s.spec == "memento+alloc+wait") & (s.rep == 0)]
+    ax.plot(s.t, s.p99_ms, color=col, lw=1.2, label=lab)
+ax.set_xlabel("second of the measurement")
+ax.set_ylabel("p99 (ms)")
+ax.set_ylim(0, None)
+ax.legend(frameon=False, fontsize=7.5)
+fig.savefig(os.path.join(FIG, "fig_cores.pdf"))
+plt.close(fig)
+
 # ------------------------------------------------ real memcached
 pred = pd.read_csv(path("paper_wr", "prediction.csv")).set_index("cluster")
 order = list(pred.index)
@@ -270,13 +504,14 @@ for c in order:
     rows.append(f"{c[7:]} & {100 * pred.writes[c] / (pred.reads[c] + pred.writes[c]):.0f} & {by['del'].db_reads.mean():,.0f} & "
                 f"{P['upd'][c]:.1f} & {cell('upd')} & {P['ins'][c]:.1f} & {cell('ins')} & {cell('ada')} & {load:.1f} & {miss['del']:.1f} & {miss['ada']:.1f} & " +
                 " & ".join(f"{lat[c][k]:.1f}" for k in ("del", "upd", "ins", "ada")) + " \\\\")
-open(os.path.join(TEX, "write_mc_body.tex"), "w").write("\\newcommand{\\writemcrows}{" + "%\n" + "\n".join(rows) + "}\n")
+open(os.path.join(TEX, "write_mc_body.tex"), "w").write("\\newcommand{\\writemcrows}{" + "%\n" + minus("\n".join(rows)) + "}\n")
 have = len(M["ins"]) == len(order)
 put("wrRuns", len(t) if len(t) else None, "memcached runs of the write-action study")
 put("wrReps", min(reps) if have else None, "fewest runs per cluster and scheme")
 nr = min(reps, default=0) if have else 0
 put("wrRunsNote", f"Schemes are paired by run, and intervals are 95\\% Student-$t$ over {nr} runs" if nr > 1 else
     "This draft reports the first run of every cluster, and the repeats are in progress", "how many runs the memcached results rest on")
+put("wrProvisional", "" if nr >= 5 else ", first run" if nr <= 1 else f", first {nr} runs", "marks the memcached verdicts until the campaign is complete")
 put("wrClusters", len(order), "clusters replayed on memcached")
 for k, nm in (("upd", "Upd"), ("ins", "Ins")):
     gap = [abs(M[k][c][0] - P[k][c]) for c in M[k]]
@@ -428,4 +663,4 @@ for c in sorted(raw.cluster.unique(), key=lambda x: int(x[7:])):
         s = h[(h.cluster == c) & (h.cache_frac == fr)]
         cells += [f"{s[k].iloc[0]:.1f}" for k in ("upd", "ins", "ada")] if len(s) else ["--"] * 3
     rows.append(" & ".join(cells) + " \\\\")
-open(os.path.join(TEX, "write_clusters_body.tex"), "w").write("\\newcommand{\\writeclusterrows}{%\n" + "\n".join(rows) + "}\n")
+open(os.path.join(TEX, "write_clusters_body.tex"), "w").write("\\newcommand{\\writeclusterrows}{%\n" + minus("\n".join(rows)) + "}\n")

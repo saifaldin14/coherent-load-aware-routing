@@ -69,6 +69,13 @@ func main() {
 	fracs := flag.String("explore", "", "-survey: run the exploratory policies at these cache fractions instead")
 	flag.BoolVar(&exploreCauses, "causes", false, "with -explore: classify delete's misses and vary the adaptive policy's settings")
 	flag.BoolVar(&exploreRobust, "robust", false, "with -explore: repeat the comparison with causal sizes and with TTLs")
+	flag.BoolVar(&exploreMargin, "margin", false, "with -explore: vary the margin by which another action must beat delete")
+	flag.BoolVar(&explorePolicies, "policies", false, "with -explore: the fixed actions, the online policy and object-level policies in one pass")
+	splitDir := flag.String("meta-split", "", "split Meta's kvcache/202401 trace on stdin by application into this directory")
+	splitMid := flag.Int64("meta-mid", 0, "-meta-split: op_time at which the second half begins")
+	metaRun := flag.String("meta-run", "", "with -explore: run -policies on this file of -meta-split")
+	metaVariant := flag.String("meta-variant", "", "-meta-run: interpretation of the trace (shuffled, allsets or nosets)")
+	switchOf := flag.String("switch", "", "two Twitter trace files a.csv,b.csv, replayed one after the other")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
 	for _, x := range strings.Split(*fracs, ",") {
@@ -83,7 +90,11 @@ func main() {
 	}
 	if *header {
 		if exploreFracs != nil {
-			if exploreRobust {
+			if explorePolicies {
+				fmt.Println(policiesHeader)
+			} else if exploreMargin {
+				fmt.Println(marginHeader)
+			} else if exploreRobust {
 				fmt.Println(robustHeader)
 			} else if exploreCauses {
 				fmt.Println(causesHeader)
@@ -93,6 +104,36 @@ func main() {
 			return
 		}
 		fmt.Println(surveyHeader)
+		return
+	}
+	if *splitDir != "" {
+		metaSplit(os.Stdin, *splitDir, *splitMid, int64(*rows), 1_000_000)
+		return
+	}
+	if *metaRun != "" || *switchOf != "" {
+		sizes, err := workload.LoadSizes(*sizesIn)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if *metaRun != "" {
+			reqs := readMeta(*metaRun, *metaVariant, sizes)
+			data, keys := dataOf(reqs)
+			name := strings.TrimSuffix((*metaRun)[strings.LastIndex(*metaRun, "/")+1:], ".bin")
+			policies(os.Stdout, name, reqs, data, keys, len(reqs)*48/100, exploreFracs)
+			return
+		}
+		var in [2][]workload.Request
+		var names [2]string
+		for i, path := range strings.SplitN(*switchOf, ",", 2) {
+			recs, err := workload.ReadTrace(path, *rows)
+			if err != nil {
+				log.Fatal(err)
+			}
+			view, _ := workload.Interpret(recs, 1)
+			names[i] = strings.TrimSuffix(path[strings.LastIndex(path, "/")+1:], ".csv")
+			in[i] = workload.NewReplay(view, sizes.WithMin(8), names[i]+":").Requests()
+		}
+		switchRun(os.Stdout, names[0], names[1], in[0], in[1])
 		return
 	}
 	if *surveyName != "" {

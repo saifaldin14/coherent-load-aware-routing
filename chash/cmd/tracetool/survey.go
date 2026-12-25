@@ -121,7 +121,7 @@ func topKeys(seen map[uint64]int, n int) map[uint64]bool {
 // exploreFracs, when set, runs the exploratory policies at these cache sizes
 // (fractions of the data) instead of the registered survey.
 var exploreFracs []float64
-var exploreCauses, exploreRobust bool
+var exploreCauses, exploreRobust, exploreMargin, explorePolicies bool
 
 const surveyHeader = "cluster,window,rows,requests,refills,keys,mean_value_bytes,reads,writes," +
 	"db_delete,db_updall,db_updhot,db_updread"
@@ -159,6 +159,14 @@ func survey(w io.Writer, name string, recs []workload.TraceRecord, sizes *worklo
 			return keys[i].Key < keys[j].Key
 		})
 		if exploreFracs != nil {
+			if explorePolicies {
+				policies(w, name, reqs, dataBytes, len(keys), from, exploreFracs)
+				continue
+			}
+			if exploreMargin {
+				marginRuns(w, name, reqs, dataBytes, from, exploreFracs)
+				continue
+			}
 			if exploreCauses {
 				causes(w, name, reqs, dataBytes, from, exploreFracs)
 				continue

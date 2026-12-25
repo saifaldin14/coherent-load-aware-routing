@@ -114,6 +114,9 @@ const (
 
 // Chooser follows the action whose shadow cache missed least.
 type Chooser struct {
+	// Margin is how much fewer misses than Delete another action needs, as a
+	// fraction, to be chosen (0: the original policy).
+	Margin float64
 	Rate   uint64
 	Epoch  int
 	caches [NumActions]*LRU
@@ -160,6 +163,9 @@ func (c *Chooser) Advance(n int) {
 			if c.miss[a] < c.miss[c.act] {
 				c.act = Action(a)
 			}
+		}
+		if c.Margin > 0 && c.miss[c.act] > (1-c.Margin)*c.miss[Delete] {
+			c.act = Delete
 		}
 		for a := range c.miss {
 			c.miss[a] *= Decay
