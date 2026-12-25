@@ -422,7 +422,7 @@ After W6 failed we tried to let the policy leave deleting only if another action
 (`scripts/margin_traces.sh`, `results/paper_survey/margin_design.csv`, design part). At a 25% cache the clusters within two points of the best
 action fall from 50 (no margin) to 50, 43 and 39 of 52, and at 50% from 45 to 45, 41 and 36 of 51. The policy keeps no margin, and no held-out test was run.
 
-## A second company, an object-level policy, and a workload that changes (written 25 December 2026, 14:50, before any of these simulations)
+## A second company, an object-level policy, and a workload that changes (written 25 December 2026, 14:33, before any of these simulations)
 
 **Why.** All workloads so far come from Twitter, the policy of Mao et al. (HotNets'24) was argued about and not run, and no test has a workload that changes.
 
@@ -469,3 +469,14 @@ the three where it saves most, in both orders, 18 sequences. The whole second pa
 - **C2:** it makes at most 5% more database reads than the best fixed action for the second part in at least 15 of 18.
 
 This change is artificial and abrupt. It shows whether the policy can follow a change and not how often real workloads change.
+
+### The change on memcached (written 25 December 2026, 14:50, before the simulated sequences were looked at)
+
+**Runs** (`scripts/paper_queue_sw.sh`, after the write-action campaign, same testbed and settings). One trace holds the first 1.8M rows of cluster 48, where installing loses, and then the first 1.8M of cluster 12,
+where it wins, and another holds them in the other order. At 20,000 requests/s the change comes about 30 s into a measurement of 90 s (refills are dropped from the rows, so slightly earlier). The cache holds 25% of the data of both parts. Three fixed actions and the
+online policy, five runs each.
+
+**Hypotheses:**
+- **L1:** over the measured 90 s the online policy makes fewer database reads than the frozen choice, the fixed action with the fewest database reads in the first 25 s, in both orders.
+- **L2:** in the last 30 s it makes at most 5% more database reads than the best fixed action in the same seconds, in both orders.
+- **L3:** no stale read.
