@@ -1,4 +1,4 @@
-# When Write Policies Change Rank in Look-Aside Caches
+# Counting Refills as Writes Can Reverse Cache Policy Rankings
 
 Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
 
