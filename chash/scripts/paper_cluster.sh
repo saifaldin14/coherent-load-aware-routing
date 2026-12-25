@@ -13,7 +13,7 @@
 # MEMCACHED=1 runs real memcached (one thread, pinned to its own core) behind
 # cmd/mcshim instead of the emulated cache servers; MC_BIN is the memcached
 # install prefix (lib/ holds libevent for hosts that lack it); MC_OPTS adds
-# memcached options.
+# memcached options, and MC_CPUS is the number of cores each instance may use (default 1).
 set -u
 BIN=${BIN:-$HOME/chash-mh/bin}
 CACHE=${CACHE:-192.168.42.104}
@@ -70,7 +70,7 @@ start)
   if [ "${MEMCACHED:-0}" = 1 ]; then
     MC=${MC_BIN:-$HOME/chash-mh/memcached}
     cmd="$cmd NC=\$(nproc); for i in \$(seq 0 $((NCACHE - 1))); do"
-    cmd="$cmd LD_LIBRARY_PATH=$MC/lib setsid taskset -c \$((i % NC)) $MC/bin/memcached -p \$((9300 + 2 * i)) -U 0 -l \$IP -m 64 -t 1 ${MC_OPTS:-} > $D/memcached\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids;"
+    cmd="$cmd LD_LIBRARY_PATH=$MC/lib setsid taskset -c \$((i * ${MC_CPUS:-1} % NC))-\$((i * ${MC_CPUS:-1} % NC + ${MC_CPUS:-1} - 1)) $MC/bin/memcached -p \$((9300 + 2 * i)) -U 0 -l \$IP -m 64 -t 1 ${MC_OPTS:-} > $D/memcached\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids;"
     cmd="$cmd done; sleep 1; for i in \$(seq 0 $((NCACHE - 1))); do setsid $BIN/mcshim -id \$i -memcached \$IP:\$((9300 + 2 * i)) -admin :\$((9301 + 2 * i)) -advertise-admin \$IP:\$((9301 + 2 * i)) -membership $FRONT:9100 > $D/cache\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids; done"
   else
   cmd="$cmd for i in \$(seq 0 $((NCACHE - 1))); do setsid $BIN/cacheserver -id \$i -listen :\$((9300 + 2 * i)) -admin :\$((9301 + 2 * i)) -advertise \$IP:\$((9300 + 2 * i)) -advertise-admin \$IP:\$((9301 + 2 * i)) -membership $FRONT:9100 > $D/cache\$i.log 2>&1 < /dev/null & echo \$! >> $D/pids; done"

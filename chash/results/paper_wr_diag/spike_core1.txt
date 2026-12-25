@@ -1,0 +1,3 @@
+idle64-cores1-r1 0.0477196,7009.39,25952.3,0.934844,0 total_connections=1189344 rejected_connections=0 
+idle64-cores1-r2 0.0470079,7096.96,25165.8,0.927998,0 total_connections=1195993 rejected_connections=0 
+=== SPIKE DIAG DONE

@@ -382,3 +382,19 @@ operation that wrote or refilled it.
 **Result (25 December, 10:29).** The expectation holds in both variants. With causal sizes and with TTLs the policy is
 within 2 points of the best action in 51 of 52 clusters and at most 1.0% worse than delete, and it saves at least 10% in 24 and 23
 clusters (24 before).
+
+## Write-action runs restarted with two cores per memcached (written 25 December 2026, before the restart)
+
+**Seen before writing this:** all results of the first round (43 runs, all 10 clusters; W1 and W6 failing, W2 to W5
+holding) and that more runs had finished, whose results were not looked at.
+
+**Why.** Installing had p99 spikes of about 100 ms. `paper_cluster.sh` confines every thread of a memcached process,
+its worker and its background threads, to one core. On a separate host with everything on one machine
+(`scripts/spike_diag.sh`, cluster43, installing, `results/paper_wr_diag/spike_*.txt`) all 6 runs with memcached on one core
+collapsed (over 90% timeouts), whether that was core 0 or core 1, and all 4 runs with two cores had no
+timeout and a p99 of 7.6 ms. Keeping 1,024 instead of 64 idle connections per proxy made no difference. The spikes are therefore attributed to
+our pinning. This has not yet been shown on the cluster host, where the first cluster of the rerun is cluster43 for that reason.
+
+**Change.** Each memcached may use two cores. It still has one worker thread. Nothing else changes, including clusters, schemes, seeds,
+predictions and W1 to W6, which are judged on the new runs. The runs so far are kept in
+`results/paper_wr_onecore`, and the paper reports the outcome of W1 to W6 on both sets.

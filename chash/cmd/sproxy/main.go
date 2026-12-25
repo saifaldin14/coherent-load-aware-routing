@@ -48,6 +48,8 @@ import (
 
 const maxServers = 256
 
+var cacheIdle = flag.Int("cache-idle", 64, "idle connections kept per cache server; a proxy opens and closes connections beyond this")
+
 type pool struct {
 	addr    string
 	maxIdle int
@@ -354,7 +356,7 @@ func (p *sproxy) poolFor(id int) *pool {
 	pl, ok := p.pools[id]
 	addr := p.view[id]
 	if !ok || (addr != "" && pl.addr != addr) {
-		pl = &pool{addr: addr, maxIdle: 64, dial: p.dialer}
+		pl = &pool{addr: addr, maxIdle: max(64, *cacheIdle), dial: p.dialer}
 		p.pools[id] = pl
 	}
 	return pl
