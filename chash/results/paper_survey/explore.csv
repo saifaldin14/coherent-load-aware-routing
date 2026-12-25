@@ -1,5 +1,4 @@
 cluster,cache_frac,start,reads,writes,db_delete,db_update,db_allocate,db_adaptive,w_delete,w_update,w_allocate
-cluster,cache_frac,start,reads,writes,db_delete,db_update,db_allocate,db_adaptive,w_delete,w_update,w_allocate
 cluster10,0.10,empty,1270855,1197088,1270786,1270391,1270391,1270391,0,1197088,0
 cluster10,0.10,oracle,1270855,1197088,1120931,1270391,1270391,1270581,513669,683419,0
 cluster10,0.25,empty,1270855,1197088,1270786,1270391,1270391,1270391,0,1197088,0

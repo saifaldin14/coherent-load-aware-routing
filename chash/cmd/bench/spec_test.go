@@ -25,6 +25,9 @@ func TestUpdallSuffix(t *testing.T) {
 	if p.scheme != "memento" || p.ctlMode != "shedonly" || !strings.Contains(o, "updall=1") || strings.Contains(o, "updall=0") {
 		t.Fatalf("memento+updall+shed: %+v", p)
 	}
+	if a := strings.Join(parseSpec("memento+alloc+wait").opts, " "); !strings.Contains(a, "alloc=1") || !strings.Contains(a, "zretries=10") || !strings.Contains(a, "updall=0") {
+		t.Fatalf("memento+alloc+wait opts %q", a)
+	}
 	for _, n := range []string{"memento", "cola", "memento+upd+shed"} {
 		if o := strings.Join(parseSpec(n).opts, " "); !strings.Contains(o, "updall=0") {
 			t.Fatalf("%s opts %q: want updall=0", n, o)

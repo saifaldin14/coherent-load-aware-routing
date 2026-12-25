@@ -121,14 +121,14 @@ func (a *adaptive) step(i int, r workload.Request, count bool) {
 
 // explore compares the actions from an empty cache (oracle: from one loaded with
 // the most requested keys of the whole trace, as the registered survey did).
-func explore(w io.Writer, name string, reqs, warm []workload.Request, dataBytes int64, from int, fracs []float64) {
+func explore(w io.Writer, name string, reqs, warm []workload.Request, dataBytes int64, from, measure int, minCap int64, fracs []float64) {
 	for _, frac := range fracs {
 		for _, start := range []string{"empty", "oracle"} {
 			load := warm
 			if start == "empty" {
 				load = nil
 			}
-			capacity := int64(frac * float64(dataBytes))
+			capacity := max(int64(frac*float64(dataBytes)), minCap)
 			var cs [numActs]*lru
 			for k := range cs {
 				cs[k] = newWarm(load, capacity, func(uint64) bool { return true })
@@ -137,6 +137,9 @@ func explore(w io.Writer, name string, reqs, warm []workload.Request, dataBytes 
 			var db [numActs]int64
 			var reads, writes int64
 			for i, r := range reqs {
+				if measure > 0 && i >= from+measure {
+					break
+				}
 				count := i >= from
 				ad.step(i, r, count)
 				if r.Op != workload.Get {

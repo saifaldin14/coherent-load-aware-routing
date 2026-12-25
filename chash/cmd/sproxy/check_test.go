@@ -277,6 +277,7 @@ const (
 	trLB      // load-aware routing (D-Choices, d=2), coherent: writes invalidate both candidates
 	trLBNaive // load-aware routing as deployed: writes invalidate only the primary
 	trUA      // update-all: writes update the home copy without a plan entry
+	trA       // allocate: writes install the value in the home server
 )
 
 type scenario struct {
@@ -288,6 +289,7 @@ type scenario struct {
 	ackEarly bool // mutation: acknowledge right after the database commit
 	evicts   int
 	warm     bool // every server starts with a copy of version 0
+	assign   bool // the database assigns versions in commit order
 }
 
 type outcome struct {
@@ -307,7 +309,7 @@ func runOnce(sc scenario, sch *sched) outcome {
 		ids[i] = i
 		view[i] = "s" + strconv.Itoa(i)
 	}
-	db := &versionDB{ver: map[string]uint64{}}
+	db := &versionDB{ver: map[string]uint64{}, assign: sc.assign}
 	if sc.warm {
 		for _, c := range caches {
 			c.MetaSet(key, make([]byte, 16), 0, 0)
@@ -352,6 +354,7 @@ func runOnce(sc scenario, sch *sched) outcome {
 		}
 		p.setMembersLocked()
 		p.updAll.Store(t == trUA)
+		p.alloc.Store(t == trA)
 		pl := &Plan{Hot: map[string]*hotKey{}}
 		hs := strconv.FormatUint(h, 10)
 		switch t {
@@ -369,11 +372,14 @@ func runOnce(sc scenario, sch *sched) outcome {
 	}
 	var mu sync.Mutex
 	var res outcome
+	acked := make([]uint64, sc.writers)
 	for j := 0; j < sc.writers; j++ {
 		j := j
 		p := newProxy(fmt.Sprintf("w%d", j+1), sc.treat[j%len(sc.treat)], []float64{1, 1})
 		ver := uint64(j + 1)
+		acked[j] = ver
 		commit := func() {
+			ver := atomic.LoadUint64(&acked[j])
 			for {
 				o := ack.Load()
 				if o >= ver || ack.CompareAndSwap(o, ver) {
@@ -390,6 +396,7 @@ func runOnce(sc scenario, sch *sched) outcome {
 			if err := p.write(key, "S "+key+" 16\n", val); err != nil {
 				panic(err)
 			}
+			atomic.StoreUint64(&acked[j], binary.LittleEndian.Uint64(val)) // the store's version, if it assigns
 			commit()
 		})
 	}
@@ -479,6 +486,8 @@ func TestProtocolChecker(t *testing.T) {
 		sc         scenario
 		wantBug    bool
 		mutation   bool // testBugPlaceholder
+		lateToken  bool // testBugLateToken
+		clientVers bool // testBugClientVersions
 		exhaustive bool // small enough to enumerate in the default run
 		fullEnum   bool // enumerate only with CHECK_FULL (too slow by default)
 	}{
@@ -492,6 +501,15 @@ func TestProtocolChecker(t *testing.T) {
 		{sc: scenario{name: "update-all, 1 reader, 2 writers, 1 eviction", servers: 1, readers: 1, writers: 2, treat: []treat{trUA}, evicts: 1}, exhaustive: true},
 		{sc: scenario{name: "update-all, 2 readers, 2 writers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trUA}, evicts: 1}},
 		{sc: scenario{name: "mixed update-all/D writers, 2 readers, 1 eviction", servers: 1, readers: 2, writers: 2, treat: []treat{trUA, trD}, evicts: 1}},
+		{sc: scenario{name: "allocate, 1 reader, 1 writer, 1 eviction", servers: 1, readers: 1, writers: 1, treat: []treat{trA}, evicts: 1, assign: true}, exhaustive: true},
+		{sc: scenario{name: "allocate, 2 readers, 1 writer, 1 eviction", servers: 1, readers: 2, writers: 1, treat: []treat{trA}, evicts: 1, assign: true}, fullEnum: true},
+		{sc: scenario{name: "allocate, 1 reader, 2 writers, 1 eviction", servers: 1, readers: 1, writers: 2, treat: []treat{trA}, evicts: 1, assign: true}, fullEnum: true},
+		{sc: scenario{name: "allocate, 2 readers, 2 writers, 1 eviction, warm", servers: 1, readers: 2, writers: 2, treat: []treat{trA}, evicts: 1, assign: true, warm: true}},
+		{sc: scenario{name: "allocate, 2 readers, 3 writers, 1 eviction", servers: 1, readers: 2, writers: 3, treat: []treat{trA}, evicts: 1, assign: true}},
+		{sc: scenario{name: "mixed allocate/D/update-all writers, 2 readers, 1 eviction", servers: 1, readers: 2, writers: 3, treat: []treat{trA, trD, trUA}, evicts: 1, assign: true}},
+		{sc: scenario{name: "allocate with client versions falls back to update, 1 reader, 2 writers", servers: 1, readers: 1, writers: 2, treat: []treat{trA}, evicts: 1}},
+		{sc: scenario{name: "mutation: allocate takes its token after the commit", servers: 1, readers: 1, writers: 2, treat: []treat{trA}, evicts: 1, assign: true}, wantBug: true, lateToken: true},
+		{sc: scenario{name: "mutation: allocate with client-assigned versions", servers: 1, readers: 1, writers: 2, treat: []treat{trA}, evicts: 1}, wantBug: true, clientVers: true},
 		{sc: scenario{name: "R2, 2 readers (one per replica), 1 writer, 1 eviction", servers: 2, readers: 2, writers: 1, treat: []treat{trR2}, evicts: 1}, fullEnum: true},
 		{sc: scenario{name: "R2, 2 readers, 2 writers, 1 eviction", servers: 2, readers: 2, writers: 2, treat: []treat{trR2}, evicts: 1}},
 		{sc: scenario{name: "coherent load-aware routing (d=2), 2 readers (one per candidate), 1 writer, 1 eviction", servers: 2, readers: 2, writers: 1, treat: []treat{trLB}, evicts: 1, warm: true}, fullEnum: true},
@@ -502,7 +520,7 @@ func TestProtocolChecker(t *testing.T) {
 		{sc: scenario{name: "mutation: acknowledge before invalidation", servers: 1, readers: 2, writers: 1, treat: []treat{trD}, ackEarly: true}, wantBug: true, exhaustive: true},
 	}
 	for _, c := range cases {
-		testBugPlaceholder = c.mutation
+		testBugPlaceholder, testBugLateToken, testBugClientVersions = c.mutation, c.lateToken, c.clientVers
 		var runs, rruns int
 		var o *outcome
 		enum := c.exhaustive || (full && c.fullEnum)
@@ -512,7 +530,7 @@ func TestProtocolChecker(t *testing.T) {
 		if o == nil {
 			rruns, o = sample(c.sc, nrand, 1)
 		}
-		testBugPlaceholder = false
+		testBugPlaceholder, testBugLateToken, testBugClientVersions = false, false, false
 		how := fmt.Sprintf("%d exhaustive + %d random interleavings", runs, rruns)
 		if enum {
 			how = fmt.Sprintf("all %d interleavings (+%d random)", runs, rruns)

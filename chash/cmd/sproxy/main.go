@@ -318,6 +318,9 @@ type sproxy struct {
 	// updAll: every write updates the home copy in place, whatever the plan
 	// says (a missing copy stays missing; other copies are maintained as usual).
 	updAll atomic.Bool
+	// alloc: every write installs its value in the home server, present or not
+	// (see allocToken). Needs a store that assigns versions.
+	alloc atomic.Bool
 	// coh > 0: coherent load-aware routing. Reads go to one of the key's first
 	// coh candidates (a set every proxy agrees on) and writes invalidate all
 	// of them.
@@ -850,17 +853,29 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 	p.cms.Add(h)
 	p.topk.Offer(h, true, p.cms.Estimate(h))
 	p.c.sets.Add(1)
+	allocAt, token := -1, uint64(0)
+	if p.alloc.Load() && len(payload) >= 8 && !testBugLateToken {
+		allocAt, token = p.allocToken(h, key)
+	}
 	resp, err := p.backendWrite(line, payload)
 	if err != nil {
 		return err
 	}
+	if testBugLateToken && p.alloc.Load() {
+		allocAt, token = p.allocToken(h, key)
+	}
+	assigned := false
 	// A store that orders writes itself returns the version it assigned
 	// ("O <ver>"); the payload carries it from here on, so in-place updates
 	// compare and install the store's version.
 	if v, ok := strings.CutPrefix(resp, "O "); ok && len(payload) >= 8 {
 		if ver, perr := strconv.ParseUint(strings.TrimSpace(v), 10, 64); perr == nil {
 			binary.LittleEndian.PutUint64(payload, ver)
+			assigned = true
 		}
+	}
+	if !assigned && !testBugClientVersions {
+		token = 0 // without commit-ordered versions installing is unsafe
 	}
 	if p.onCommit != nil {
 		p.onCommit()
@@ -892,7 +907,7 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 			}
 		}
 	}
-	if p.updAll.Load() && len(payload) >= 8 {
+	if (p.updAll.Load() || p.alloc.Load()) && len(payload) >= 8 {
 		p.mu.RLock()
 		if p.r != nil {
 			upd[p.r.Lookup(h)] = true
@@ -920,6 +935,9 @@ func (p *sproxy) write(key string, line string, payload []byte) error {
 		}
 		do(func() {
 			defer wg.Done()
+			if s == allocAt && p.install(s, key, payload, token) {
+				return
+			}
 			if upd[s] {
 				if p.cacheUpdate(s, key, payload, updTTL[s]) == nil {
 					return
@@ -959,6 +977,10 @@ var errPlaceholder = errors.New("update: lease placeholder")
 // testBugPlaceholder re-introduces a fixed bug (overwriting a lease
 // placeholder) so the protocol checker can show it finds it. Tests only.
 var testBugPlaceholder bool
+
+// testBugLateToken takes the allocate token after the commit, and
+// testBugClientVersions installs without commit-ordered versions. Tests only.
+var testBugLateToken, testBugClientVersions bool
 
 // flightGroup merges concurrent database reads of the same key within one
 // proxy. A reader never joins a read that was issued before it arrived
@@ -1033,6 +1055,48 @@ func dbg(key, format string, args ...any) {
 		}
 		traceMu.Unlock()
 	}
+}
+
+// allocToken returns the key's home server and a CAS token for whatever it holds:
+// the cached copy's, or that of a lease placeholder this call creates. It
+// returns token 0 if another client holds the lease or the server did not answer.
+//
+// The token must be taken before the database commit. Any write that maintains
+// this server between the token and the install changes the item, so the install
+// fails. Any write that maintained it before the token committed before ours, so
+// with versions assigned in commit order ours is newer. A write that commits after
+// ours maintains the server itself before it is acknowledged.
+func (p *sproxy) allocToken(h uint64, key string) (int, uint64) {
+	p.mu.RLock()
+	r := p.r
+	p.mu.RUnlock()
+	if r == nil {
+		return -1, 0
+	}
+	s := r.Lookup(h)
+	_, res, err := p.cacheGetL(p.poolFor(s), s, key, nil, p.leaseTTL)
+	if err != nil || !(res.Hit || res.Win) {
+		return s, 0
+	}
+	return s, res.CAS
+}
+
+// install stores a committed value if the item still has the token.
+func (p *sproxy) install(s int, key string, val []byte, token uint64) bool {
+	if token == 0 {
+		return false
+	}
+	var ok bool
+	p.count(s)
+	err := p.withConnT(p.poolFor(s), 10*p.cacheTimeout, func(c *proto.Conn) (err error) {
+		ok, err = mc.Set(c, key, val, token, 0)
+		return err
+	})
+	if err == nil && ok {
+		p.c.updates.Add(1)
+		return true
+	}
+	return false
 }
 
 // cacheUpdate writes val (whose first 8 bytes are its version) into the copy
@@ -1484,6 +1548,8 @@ func (p *sproxy) setOpt(kv string) error {
 		p.naive.Store(v == "1")
 	case "updall":
 		p.updAll.Store(v == "1")
+	case "alloc":
+		p.alloc.Store(v == "1")
 	case "coh":
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 {

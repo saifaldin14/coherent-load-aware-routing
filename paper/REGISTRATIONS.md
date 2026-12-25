@@ -307,3 +307,31 @@ starts empty, 2,400,000 requests warm it, and the rest are measured. The summary
 **Decision.** If P1 or P2 fails, the paper is not built around this policy as it stands. The other cache
 sizes are reported without a hypothesis.
 
+## Held-out test: result (25 December 2026)
+
+All four criteria are met (`results/paper_survey/holdout.csv`, 52 clusters in the summary, 25% cache): P1 51 of 52
+clusters within 2 points; P2 at most 1.0% more than delete; P3 24 clusters; P4 update 15 and allocate 7
+clusters. At 50% of the data, for which nothing was registered, the policy made up to 7.3% more
+database reads than delete.
+
+## Delete, update or install on real memcached (written 25 December 2026, before any run)
+
+**Why.** The write-action results are simulated.
+
+**Runs** (`scripts/paper_queue_wr.sh`): one memcached server with 25% of the data and at least 64 MB,
+empty at the start and restarted before each cluster; 20,000 requests/s, 60 s of warm-up at twice that
+rate, 30 s measured, 4 proxies, 5 paired runs; the store assigns versions in commit order; readers wait
+on leases. Schemes: `memento+wait` (delete), `memento+updall+wait` (update), `memento+alloc+wait`
+(install: a write takes a CAS token or a lease before it commits and stores its value under that token
+afterwards). Clusters (`scripts/select_write_clusters.py`): 48, 54, 19, 45, 52, 43, 25, 32, and 7, 12.
+Predictions on the same requests: `results/paper_wr/prediction.csv`.
+
+**Hypotheses.**
+- **W1:** install's measured saving against delete is within 10 points of the predicted one in at least
+  8 of the 10 clusters.
+- **W2:** the same for update.
+- **W3:** in at least 8 clusters the action predicted best is the measured best or within 2 points of it.
+- **W4:** 0 stale reads.
+
+No run is dropped. If W1 or W3 fails, the simulated results are not used as evidence about memcached.
+

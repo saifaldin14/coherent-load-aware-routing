@@ -207,7 +207,7 @@ func survey(w io.Writer, name string, recs []workload.TraceRecord, sizes *worklo
 			return keys[i].Key < keys[j].Key
 		})
 		if exploreFracs != nil {
-			explore(w, name, reqs, keys, dataBytes, from, exploreFracs)
+			explore(w, name, reqs, keys, dataBytes, from, measure, minCap, exploreFracs)
 			continue
 		}
 		capacity := max(dataBytes/4, minCap)

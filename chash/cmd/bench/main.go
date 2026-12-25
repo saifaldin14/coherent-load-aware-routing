@@ -77,6 +77,18 @@ func parseSpec(name string) spec {
 		}
 		return s
 	}
+	// "+alloc": every write installs its value, present or not (needs
+	// -db-versions assign; the proxy falls back to updating otherwise).
+	if base, rest, ok := strings.Cut(name, "+alloc"); ok {
+		s := parseSpec(base + rest)
+		s.name = name
+		for i, o := range s.opts {
+			if strings.HasPrefix(o, "alloc=") {
+				s.opts[i] = "alloc=1"
+			}
+		}
+		return s
+	}
 	s := spec{name: name, scheme: name, ctlMode: "off", opts: []string{"shed=0"}}
 	switch {
 	case name == "sel":
@@ -134,6 +146,9 @@ func parseSpec(name string) spec {
 	if !strings.Contains(on, "updall=") {
 		s.opts = append(s.opts, "updall=0")
 	}
+	if !strings.Contains(on, "alloc=") {
+		s.opts = append(s.opts, "alloc=0")
+	}
 	if !strings.Contains(on, "naive=") {
 		s.opts = append(s.opts, "naive=0")
 	}
@@ -173,6 +188,7 @@ type env struct {
 	nkeys                          int
 	cacheFrac                      float64
 	minCache                       int64
+	emptyStart                     bool
 	sizes                          *workload.SizeDist
 	minSize                        int
 	traces                         map[string][]workload.TraceRecord
@@ -839,7 +855,7 @@ func (e *env) run(c config, secW, sumW *csv.Writer) bool {
 	var acc int64
 	limit := int64(0.95 * float64(capacity))
 	cut := 0
-	for cut < len(warmKeys) && acc+itemBytes(warmKeys[cut]) <= limit {
+	for !e.emptyStart && cut < len(warmKeys) && acc+itemBytes(warmKeys[cut]) <= limit {
 		acc += itemBytes(warmKeys[cut])
 		cut++
 	}
@@ -1205,6 +1221,7 @@ func main() {
 	flag.IntVar(&e.eventAt, "event-at", 20, "second of the event")
 	flag.IntVar(&e.nkeys, "keys", 1000000, "key-space size")
 	flag.Float64Var(&e.cacheFrac, "cache-frac", 0.25, "total cache as a fraction of data bytes")
+	flag.BoolVar(&e.emptyStart, "empty-start", false, "start from empty caches; the default pre-loads the most requested keys, which for a trace uses its future")
 	flag.Int64Var(&e.minCache, "min-cache", 0, "smallest total cache in bytes (memcached needs memory per item-size class)")
 	flag.IntVar(&e.workers, "workers", 1024, "generator connections")
 	flag.IntVar(&e.gutterN, "gutter", 1, "gutter servers (taken from the highest IDs)")
