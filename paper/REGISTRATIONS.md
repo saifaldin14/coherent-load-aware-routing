@@ -286,3 +286,24 @@ cache, three actions on a write (delete; update a copy if there is one; allocate
 missing copy) and an adaptive cache that follows whichever action made the fewest misses in shadow
 caches over 1/32 of the keys, at 10%, 25% and 50% of the data.
 
+## Held-out test of the adaptive write policy (written 25 December 2026, before the run)
+
+**Why.** The adaptive policy was designed after seeing the first 5,000,000 requests of every cluster.
+
+**Data.** Requests 50,000,001 to 55,000,000 of each of the 54 clusters (`scripts/holdout_traces.sh`),
+not looked at before. Clusters with fewer requests are listed and left out.
+
+**Frozen policy** (`cmd/tracetool/explore.go`, commit 584c6ee): shadow caches over 1/32 of the keys for
+delete, update and allocate; a decision every 50,000 requests; past misses weighted by 0.7. The cache
+starts empty, 2,400,000 requests warm it, and the rest are measured. The summary rule is unchanged.
+
+**Hypotheses**, for the empty start and a cache of 25% of the data:
+- **P1:** the adaptive policy is within 2 points of the best fixed action in at least 90% of the clusters.
+- **P2:** it makes at most 2% more database reads than delete in every cluster.
+- **P3:** it saves at least 10% of delete's database reads in at least 15 clusters.
+- **P4:** update alone and allocate alone each make over 1% more database reads than the better of the
+  other two actions in at least 5 clusters, so no fixed action suits every workload.
+
+**Decision.** If P1 or P2 fails, the paper is not built around this policy as it stands. The other cache
+sizes are reported without a hypothesis.
+
