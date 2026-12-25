@@ -15,6 +15,7 @@ mkdir -p "$OUT"
 PC=$V:9000,$V:9010,$V:9020,$V:9030
 PA=$V:9001,$V:9011,$V:9021,$V:9031
 echo "=== start $(date)"
+for reps in 1 2 3 4 5; do # one run of every cluster first
 for name in "$@"; do
   c=${name#cluster}
   bash $H stop > /dev/null
@@ -24,7 +25,9 @@ for name in "$@"; do
   taskset -c 4-31 $BIN/bench -exp write -out "$OUT" -sizes $BIN/value_sizes_cluster34.txt -proxies "$PC" -proxy-admins "$PA" \
     -keys 1000000 -cache-svc 13us -backend-conc 512 -workers 1024 -tau 30 -warm 60 -dur 30 -nproxies 4 -db-versions assign \
     -specs memento+wait,memento+updall+wait,memento+alloc+wait -ns 1 -min-cache $((64 << 20)) -empty-start \
-    -rates 20000 -reps 5 -trace-rules -refill-window 1 -workloads "trace:c$c=$T/c$c.head5M.csv"
+    -rates 20000 -reps $reps -trace-rules -refill-window 1 -workloads "trace:c$c=$T/c$c.head5M.csv"
+done
+echo "=== WR REP $reps DONE $(date)"
 done
 bash $H stop > /dev/null
 echo "=== WR QUEUE DONE $(date)"

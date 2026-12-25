@@ -333,5 +333,8 @@ Predictions on the same requests: `results/paper_wr/prediction.csv`.
 - **W3:** in at least 8 clusters the action predicted best is the measured best or within 2 points of it.
 - **W4:** 0 stale reads.
 
+Order (changed 25 December, 09:20, after the first runs of cluster48): run 0 of every cluster, then
+run 1, and so on, with memcached restarted before each cluster each time. Nothing else changes.
+
 No run is dropped. If W1 or W3 fails, the simulated results are not used as evidence about memcached.
 
