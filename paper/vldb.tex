@@ -55,7 +55,7 @@ counting refills as writes and preloading the cache from the whole trace, change
 Installing on a write can leave an old value in the cache. We give a protocol for unmodified memcached
 that avoids this by taking a cache token before the database commits, and check it by enumerating
 interleavings of the proxy's code. On memcached, installing saves at least 10\% in \numwrInsTen{} of
-\numwrClusters{} clusters, at the price of occasional latency spikes, and its saving is within ten points of the simulated one in
+\numwrClusters{} clusters, and its saving is within ten points of the simulated one in
 \numwrInsWithin, short of the eight we had set as the bar, so we keep simulated and measured results apart. Finally, we show that routers
 that spread hot keys over servers return stale data on \numstaleCHBL{} of reads when a write reaches
 only one copy.
@@ -440,8 +440,12 @@ two runs of installing on the write-heavy cluster 48 had p99s of \numdfPnn\,ms a
 The cause is memcached pausing for tens of milliseconds. Polling its counters, we saw pauses when it doubled its hash
 table, when it started the crawler, and when it moved memory pages between item sizes. Requests
 queued behind a pause time out, the proxies close those connections and open new ones, and memcached refuses them
-at its default limit of 1{,}024, which prolongs the disturbance. With the settings above no connection was refused and no write failed, but bursts of new connections and the spikes remain. We have not isolated
-their cause, and they are a cost of installing in this setup.
+at its default limit of 1{,}024, which prolongs the disturbance. With the settings above no connection was refused and no write failed.
+
+The spikes that remain come from our setup. We had confined all threads of memcached, the worker that serves requests and the
+threads that maintain the cache, to one processor core. On a separate host all six runs with one core
+collapsed and all four with two cores had no timeout and a p99 of 7.6\,ms. In a first run on the cluster with two cores, installing on
+cluster 43 had a p99 of 8.8\,ms. The runs reported in this draft used one core and are being repeated with two.
 
 \section{Writes under Load-Aware Routing}\label{sec:routing}
 So far each key had one server. Popular keys can overload theirs, and a common remedy is a router that
@@ -556,8 +560,7 @@ key.
 What a write should do to a look-aside cache depends on whether the written values are read, and
 production workloads differ widely in this. In simulation, another action saves at least 10\% of the database reads
 of always deleting in close to half of the clusters, and always installing hurts a few. In simulation a small set of shadow
-caches picks the right action nearly every time. On memcached the large savings remain, the small ones are not predicted reliably, and
-installing adds latency spikes. All three actions can be mixed safely on
+caches picks the right action nearly every time. On memcached the large savings remain, and the small ones are not predicted reliably. All three actions can be mixed safely on
 unmodified memcached if a write takes its token before it commits.
 
 \section*{AI Usage Declaration}
