@@ -4,6 +4,7 @@
 Usage: python3 scripts/write_numbers.py [<paper dir>]
 Reads results/paper_survey/{explore,holdout,causes,norefill}.csv (simulation of the 54
 Twitter clusters), results/paper_wr (memcached runs and their predictions),
+results/paper_wr_onecore (the first round of them),
 results/paper_wr_defaults, results/paper_ud (Zipf runs) and results/paper_cap.
 Writes <paper>/eval/numbers_write.{tex,md}, <paper>/eval/tex/write_*.tex and
 <paper>/eval/figs/fig_{actions,causes,write}.pdf. A value that cannot be computed yet is
@@ -241,7 +242,8 @@ if len(t):
     put("wrChecked", f"{t.checked.sum() / 1e6:.0f}", "checked reads, write-action runs, millions")
     put("wrFailed", int(t.write_errors.sum()), "writes reported as failed, write-action runs")
     put("wrPnnMax", f"{max((lat[c]['ins'] - lat[c]['del'] for c in lat), default=0):.1f}", "largest p99 increase of install over delete, ms")
-    put("wrPnnMin", f"{min((lat[c]['ins'] - lat[c]['del'] for c in lat), default=0):.1f}", "smallest p99 change of install over delete, ms")
+    put("wrPnnMin", f"{max((lat[c]['del'] - lat[c]['ins'] for c in lat), default=0):.1f}", "largest p99 decrease of install below delete, ms")
+    put("wrTimeouts", "no" if t.timeout_share.max() == 0 else "some", "whether any cache operation timed out")
     verdict("W4", t.stale.sum() == 0 if have else None, f"{int(t.stale.sum())} stale")
 mg = []
 for c in order:
@@ -255,6 +257,7 @@ put("wrMissN", len(mg) if full else None, "cluster and action pairs with a measu
 put("wrMissSix", sum(x[0] <= 6 for x in mg) if full else None, "pairs whose miss ratios differ by at most 6 points")
 put("wrMissGap", f"{max(mg)[0]:.0f}" if full else None, "largest difference of measured and predicted miss ratio, points")
 put("wrInsTen", sum(v[0] >= 10 for v in M["ins"].values()) if have else None, "clusters where install saves >= 10% on memcached")
+put("wrInsMax", pct(max((v[0] for v in M["ins"].values()), default=0)) if have else None, "largest saving of install on memcached")
 put("wrInsWorst", pct(max(0, -min((v[0] for v in M["ins"].values()), default=0)), 1) if have else None, "largest increase of install over delete on memcached")
 put("wrTimeout", pct(100 * t[t.spec.isin([SP["ins"], SP["ada"]])].timeout_share.max(), 1) if len(t) else None, "largest timeout share of a run that installs")
 put("wrTimeoutDel", pct(100 * t[t.spec == SP["del"]].timeout_share.max(), 2) if len(t) else None, "largest timeout share of a run that deletes")
@@ -273,6 +276,22 @@ if M["ins"]:
     ax.legend(frameon=False, fontsize=7.5)
     fig.savefig(os.path.join(FIG, "fig_write.pdf"))
     plt.close(fig)
+# the first round, with every memcached process confined to one core
+o = pd.read_csv(path("paper_wr_onecore", "write_summary.csv"))
+og, ot = {"ins": [], "upd": []}, []
+for c in order:
+    w = o[o.workload == "trace:c" + c[7:]]
+    by = {k: w[w.spec == s_].set_index("rep") for k, s_ in SP.items()}
+    for k in og:
+        og[k].append(abs(paired(100 * (1 - by[k].db_reads / by["del"].db_reads))[0] - P[k][c]))
+    ot.append(paired(100 * (1 - by["ada"].db_reads / by["del"].db_reads))[0])
+put("ocRuns", len(o), "write-action runs with one core per memcached")
+put("ocInsWithin", sum(x <= 10 for x in og["ins"]), "one core: install within 10 points of the prediction")
+put("ocUpdWithin", sum(x <= 10 for x in og["upd"]), "one core: update within 10 points of the prediction")
+put("ocAdaWorst", pct(-min(ot), 1), "one core: largest increase of adaptive over delete")
+put("ocStale", int(o.stale.sum()), "one core: stale reads")
+put("ocPnn", f"{o[o.spec == SP['ins']].p99_ms.max():.0f}", "one core: largest p99 of installing, ms")
+put("ocTimeout", pct(100 * o.timeout_share.max(), 1), "one core: largest timeout share of a run")
 b = pd.read_csv(path("paper_wr_defaults", "write_summary.csv"))
 b = b[(b.workload == "trace:c48") & (b.spec == SP["ins"])]
 put("dfPnn", " and ".join(f"{v:.0f}" for v in sorted(b.p99_ms)), "cluster48, install, p99 of the two runs with memcached's defaults, ms")

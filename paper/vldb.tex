@@ -42,23 +42,19 @@
 \email{sa29ali@uwaterloo.ca}
 
 \begin{abstract}
-An application that keeps a look-aside cache in front of a database must decide what a write does to
-the cached copy. The usual advice is to delete it. We compare deleting with updating a copy that
-exists and with installing the new value whether or not a copy exists, on 54 production cache clusters
-from Twitter. No single action suits them all. In simulation, with a cache of 25\% of the data,
-installing makes at least 10\% fewer database reads than deleting in \numhoInsSaveQuarter{} of
-\numhoNQuarter{} clusters and up to \numhoInsWorstQuarter{} more in others. A policy that follows
-whichever action is winning in three sampled shadow caches comes within two points of the best action
-in \numhoNearQuarter{} of \numhoNQuarter{} clusters on requests it was not designed on, and makes at
-most \numhoAdaWorstQuarter{} more database reads than deleting. Two common ways to replay a cache trace,
-counting refills as writes and preloading the cache from the whole trace, change the answer for some clusters.
-Installing on a write can leave an old value in the cache. We give a protocol for unmodified memcached
-that avoids this by taking a cache token before the database commits, and check it by enumerating
-interleavings of the proxy's code. On memcached, installing saves at least 10\% in \numwrInsTen{} of
-\numwrClusters{} clusters, and its saving is within ten points of the simulated one in
-\numwrInsWithin, short of the eight we had set as the bar, so we keep simulated and measured results apart. Finally, we show that routers
-that spread hot keys over servers return stale data on \numstaleCHBL{} of reads when a write reaches
-only one copy.
+When an application writes to its database, it must also decide what happens to the copy in its
+look-aside cache. The usual advice is to delete the copy. We compare deleting with two alternatives,
+updating a copy that exists and installing the new value whether or not a copy exists, on 54 production
+cache clusters from Twitter. No action suits every workload. In simulation, with a cache of 25\% of the
+data, installing makes at least 10\% fewer database reads than deleting in \numhoInsSaveQuarter{} of
+\numhoNQuarter{} clusters and \numhoInsWorstQuarter{} more in the worst one. The difference mostly follows from one
+property of the workload, the share of misses that come right after a write to the same key. A small simulation of
+the three actions on 1/32 of the keys can choose between them while the system runs. On requests it was not designed on, it comes within
+two points of the best action in \numhoNearQuarter{} of \numhoNQuarter{} clusters. Installing can leave an
+old value in the cache, and we give a protocol for unmodified memcached that prevents this, checked by enumerating
+interleavings of its code. On memcached, installing saves at least 10\% in \numwrInsTen{} of \numwrClusters{}
+clusters and up to \numwrInsMax. The action predicted to be best is the best or within two
+points of it in \numwrChoice{} clusters, but the size of the saving is predicted less reliably.
 \end{abstract}
 
 \maketitle
@@ -84,32 +80,29 @@ Twitter's cache clusters have more than 30\% writes~\cite{yang20}, and for them 
 follow a delete may be most of the reads the database serves.
 
 This paper measures the choice on 54 production clusters, and asks what it takes to make the better
-choices safe on unmodified cache servers. Findings 1 to 4 below come from simulation and finding 6 from memcached.
+choices safe on unmodified cache servers. It makes four contributions.
 \begin{enumerate}[leftmargin=1.2em]
-  \item No action suits every workload. With a cache of 25\% of the data, installing saves at least
-        10\% of delete's database reads in \numhoInsSaveQuarter{} of \numhoNQuarter{} clusters, at least
-        40\% in \numhoInsFortyQuarter, and costs up to \numhoInsWorstQuarter{} more in others. Updating is
-        safer and saves less (\S\ref{sec:actions}).
-  \item The saving follows from one property of the workload, the share of delete's misses that come
-        right after a write to the same key (\S\ref{sec:why}).
-  \item A policy that needs no knowledge of the workload gets almost all of the saving. It simulates the
-        three actions on 1/32 of the keys and follows the best. On held-out requests it is within two
-        points of the best action in \numhoNearQuarter{} of \numhoNQuarter{} clusters (\S\ref{sec:adaptive}).
-  \item Two ways to replay a cache trace give wrong answers to this question. One counts refills as
-        writes and the other preloads the cache with keys chosen from the whole trace. We made the second
-        mistake ourselves, and it produced a saving of \numorThirtyTwo{} where there is none
+  \item \emph{A comparison of the three actions, and its explanation.} With a cache of 25\% of the data,
+        installing saves at least 10\% of delete's database reads in \numhoInsSaveQuarter{} of
+        \numhoNQuarter{} clusters in simulation and at least 40\% in \numhoInsFortyQuarter, and costs up to \numhoInsWorstQuarter{} more in others.
+        Updating is safer and saves less (\S\ref{sec:actions}). The saving follows from the share of
+        delete's misses that come right after a write to the same key (\S\ref{sec:why}). Two common ways to
+        replay a cache trace give wrong answers to this question, and we made one of the mistakes ourselves
         (\S\ref{sec:replay}).
-  \item Installing is unsafe if the writer contacts the cache only after its commit. Taking a cache token
-        before the commit makes it safe on unmodified memcached, provided the database orders the writes
-        (\S\ref{sec:protocol}).
-  \item On memcached the action predicted best is measured best, or within two points of it, in \numwrChoice{} of
-        \numwrClusters{} clusters, but the size of the saving is predicted well for installing in only \numwrInsWithin. The adaptive policy, running in the proxies,
-        makes up to \numwrAdaWorst{} more database reads than deleting, above the 2\% we had set as the
-        limit (\S\ref{sec:memcached}).
-  \item When a load-aware router spreads a hot key over several servers, a write that reaches one of
-        them leaves the others stale. Replicating hot keys coherently is possible, but its database reads are not statistically distinguishable from those of updating and shedding
-        load in \numzcTies{} of \numzcN{} configurations, higher in \numzcWins{} and lower in \numzcLosses{} (\S\ref{sec:routing}).
+  \item \emph{A policy that needs no knowledge of the workload.} It simulates the three actions on 1/32 of
+        the keys and follows the best. On held-out requests it is within two points of the best action in
+        \numhoNearQuarter{} of \numhoNQuarter{} clusters (\S\ref{sec:adaptive}).
+  \item \emph{A protocol that makes installing safe on unmodified memcached.} The writer takes a cache
+        token before it commits, and the database must order the writes (\S\ref{sec:protocol}).
+  \item \emph{A test of the simulation against memcached.} The action predicted best is measured best, or
+        within two points of it, in \numwrChoice{} of \numwrClusters{} clusters. The size of the saving is
+        predicted well for installing in only \numwrInsWithin, and the adaptive policy makes up to
+        \numwrAdaWorst{} more database reads than deleting, above the 2\% we had set as the limit
+        (\S\ref{sec:memcached}).
 \end{enumerate}
+We also examine load-aware routers, which spread a hot key over several servers and leave copies stale
+when a write reaches only one of them (\S\ref{sec:routing}).
+
 The code, traces' checksums, raw results and scripts that generate every number are public, and so is a
 log of the hypotheses we wrote down before each experiment, including those that failed and the
 experiments we discarded (\texttt{paper/REGISTRATIONS.md}).
@@ -373,7 +366,7 @@ The simulation has no concurrency, no network and an idealised LRU. We replayed 
 memcached 1.6.46 to see whether its results survive, and ran the adaptive policy there.
 
 \paragraph{Setup.} One host runs the load generator and the database, a versioned key--value store that
-takes 5\,ms per request. A second runs four proxies and a third runs memcached with one thread, holding
+takes 5\,ms per request. A second runs four proxies and a third runs memcached with one worker thread and two processor cores, holding
 25\% of the data and at least 64\,MB. The load generator sends 20{,}000 requests/s. The first 60\,s warm an
 empty cache and the next 30\,s are measured. Readers that find another client's
 lease wait up to 20\,ms for the fill. Eight clusters were taken at even ranks of the simulated saving of installing,
@@ -432,20 +425,21 @@ action. In the measured period it makes at most 5\% more database reads than the
 began. Among \numwrChecked{} million checked reads \numwrStale{} were stale, and \numwrFailed{} writes were
 reported as failed.
 
-\paragraph{Latency.} Against deleting, installing changes p99 by between \numwrPnnMin{} and
-\numwrPnnMax\,ms. The increases are spikes. In most seconds p99 is close to that of deleting, and in a few it reaches about 100\,ms.
-Up to \numwrTimeout{} of the cache operations of a run that installs time out, against at most \numwrTimeoutDel{} when deleting. These runs use memcached with its hash table sized in advance, its LRU
-crawler, which looks for expired items, switched off, and a limit of 8{,}192 connections. With the default settings,
-two runs of installing on the write-heavy cluster 48 had p99s of \numdfPnn\,ms and together \numdfFailed{} failed writes.
-The cause is memcached pausing for tens of milliseconds. Polling its counters, we saw pauses when it doubled its hash
-table, when it started the crawler, and when it moved memory pages between item sizes. Requests
-queued behind a pause time out, the proxies close those connections and open new ones, and memcached refuses them
-at its default limit of 1{,}024, which prolongs the disturbance. With the settings above no connection was refused and no write failed.
+\paragraph{Latency.} Installing raises p99 by at most \numwrPnnMax\,ms over deleting and lowers it by up to
+\numwrPnnMin\,ms, and \numwrTimeouts{} cache operation timed out. This took some care with memcached's
+configuration. With the default settings, two runs of installing on the write-heavy cluster 48 had p99s of
+\numdfPnn\,ms and together \numdfFailed{} failed writes. Polling memcached's counters, we saw it pause for tens of milliseconds
+when it doubled its hash table, when it started the crawler that looks for expired items, and when it moved memory pages between item
+sizes. Requests queued behind a pause time out, the proxies close those connections and open new ones, and
+memcached refuses them at its default limit of 1{,}024, which prolongs the disturbance. Our runs size the
+hash table in advance, switch the crawler off and allow 8{,}192 connections.
 
-The spikes that remain come from our setup. We had confined all threads of memcached, the worker that serves requests and the
-threads that maintain the cache, to one processor core. On a separate host all six runs with one core
-collapsed and all four with two cores had no timeout and a p99 of 7.6\,ms. In a first run on the cluster with two cores, installing on
-cluster 43 had a p99 of 8.8\,ms. The runs reported in this draft used one core and are being repeated with two.
+\paragraph{A first round on one core.} We first ran all ten clusters with every thread of memcached, the
+worker and the threads that maintain the cache, confined to one processor core. Installing then had p99s of up to
+\numocPnn\,ms, and up to \numocTimeout{} of a run's cache operations timed out. On a separate host all six
+runs with one core collapsed and all four with two cores had no timeout, so we repeated the round with two cores. The conclusions about database reads are the same in both rounds. On one core the saving was within ten points of
+the prediction in \numocInsWithin{} clusters for installing and \numocUpdWithin{} for updating, the adaptive policy made up
+to \numocAdaWorst{} more reads than deleting, and \numocStale{} reads were stale.
 
 \section{Writes under Load-Aware Routing}\label{sec:routing}
 So far each key had one server. Popular keys can overload theirs, and a common remedy is a router that

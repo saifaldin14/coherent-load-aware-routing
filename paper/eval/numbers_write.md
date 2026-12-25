@@ -204,31 +204,40 @@
 | `\numseETwoHundredKWorstQuarter` | 2.4\% | ad_e200k, cache 0.25: largest increase over delete |
 | `\numseETwoHundredKNearHalf` | 44 | ad_e200k, cache 0.5: clusters within 2 points of the best action |
 | `\numseETwoHundredKWorstHalf` | 4.8\% | ad_e200k, cache 0.5: largest increase over delete |
-| `\numwrRuns` | 43 | memcached runs of the write-action study |
+| `\numwrRuns` | 40 | memcached runs of the write-action study |
 | `\numwrReps` | 1 | fewest runs per cluster and scheme |
 | `\numwrRunsNote` | This draft reports the first run of every cluster, and the repeats are in progress | how many runs the memcached results rest on |
 | `\numwrClusters` | 10 | clusters replayed on memcached |
 | `\numwrUpdWithin` | 8 | upd: clusters within 10 points of the prediction |
 | `\numwrUpdGap` | 17 | upd: largest gap, points |
 | `\numwrInsWithin` | 7 | ins: clusters within 10 points of the prediction |
-| `\numwrInsGap` | 25 | ins: largest gap, points |
+| `\numwrInsGap` | 26 | ins: largest gap, points |
 | `\numwrChoice` | 9 | clusters where the action predicted best is measured best or within 2 points |
-| `\numwrAdaNear` | 8 | clusters where adaptive makes at most 5% more database reads than the best fixed action |
-| `\numwrAdaOver` | 8.0\% | largest excess of adaptive over the best fixed action |
-| `\numwrAdaWorst` | 4.4\% | largest increase of adaptive over delete |
+| `\numwrAdaNear` | 9 | clusters where adaptive makes at most 5% more database reads than the best fixed action |
+| `\numwrAdaOver` | 8.2\% | largest excess of adaptive over the best fixed action |
+| `\numwrAdaWorst` | 4.1\% | largest increase of adaptive over delete |
 | `\numwrAdaMax` | 99\% | largest saving of adaptive |
 | `\numwrStale` | 0 | stale reads, write-action runs |
-| `\numwrChecked` | 17 | checked reads, write-action runs, millions |
+| `\numwrChecked` | 16 | checked reads, write-action runs, millions |
 | `\numwrFailed` | 0 | writes reported as failed, write-action runs |
-| `\numwrPnnMax` | 61.1 | largest p99 increase of install over delete, ms |
-| `\numwrPnnMin` | -4.5 | smallest p99 change of install over delete, ms |
+| `\numwrPnnMax` | 0.9 | largest p99 increase of install over delete, ms |
+| `\numwrPnnMin` | 4.7 | largest p99 decrease of install below delete, ms |
+| `\numwrTimeouts` | no | whether any cache operation timed out |
 | `\numwrMissN` | 30 | cluster and action pairs with a measured and a predicted miss ratio |
 | `\numwrMissSix` | 29 | pairs whose miss ratios differ by at most 6 points |
 | `\numwrMissGap` | 12 | largest difference of measured and predicted miss ratio, points |
 | `\numwrInsTen` | 5 | clusters where install saves >= 10% on memcached |
-| `\numwrInsWorst` | 5.2\% | largest increase of install over delete on memcached |
-| `\numwrTimeout` | 2.7\% | largest timeout share of a run that installs |
-| `\numwrTimeoutDel` | 0.05\% | largest timeout share of a run that deletes |
+| `\numwrInsMax` | 99\% | largest saving of install on memcached |
+| `\numwrInsWorst` | 5.0\% | largest increase of install over delete on memcached |
+| `\numwrTimeout` | 0.0\% | largest timeout share of a run that installs |
+| `\numwrTimeoutDel` | 0.00\% | largest timeout share of a run that deletes |
+| `\numocRuns` | 43 | write-action runs with one core per memcached |
+| `\numocInsWithin` | 7 | one core: install within 10 points of the prediction |
+| `\numocUpdWithin` | 8 | one core: update within 10 points of the prediction |
+| `\numocAdaWorst` | 4.4\% | one core: largest increase of adaptive over delete |
+| `\numocStale` | 0 | one core: stale reads |
+| `\numocPnn` | 71 | one core: largest p99 of installing, ms |
+| `\numocTimeout` | 2.7\% | one core: largest timeout share of a run |
 | `\numdfPnn` | 17 and 185 | cluster48, install, p99 of the two runs with memcached's defaults, ms |
 | `\numdfFailed` | 5,438 | cluster48, install, failed writes with the defaults |
 | `\numzuCore` | 8.9 | Core: % fewer DB reads, every written key vs hot keys only |

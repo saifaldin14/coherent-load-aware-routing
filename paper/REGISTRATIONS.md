@@ -398,3 +398,8 @@ our pinning. This has not yet been shown on the cluster host, where the first cl
 **Change.** Each memcached may use two cores. It still has one worker thread. Nothing else changes, including clusters, schemes, seeds,
 predictions and W1 to W6, which are judged on the new runs. The runs so far are kept in
 `results/paper_wr_onecore`, and the paper reports the outcome of W1 to W6 on both sets.
+
+**Result of the first two-core round (25 December, 13:04, 40 runs, one per cluster and scheme).** W1 fails (7 of 10 clusters within ten
+points) and W6 fails (4.1% more database reads than delete on cluster48). W2 (8 of 10), W3 (9 of 10), W4 (no stale read) and W5 (9 of 10)
+hold. These are the outcomes of the one-core round as well. No operation timed out, and installing raises p99 by at most 0.9 ms over deleting.
+Four more rounds are running, and the verdicts are final only when they have finished.
