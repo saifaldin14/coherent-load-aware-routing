@@ -4,16 +4,30 @@
 \usepackage{graphicx}
 \usepackage{xspace}
 \usepackage{caption}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{pifont}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newcommand{\cola}{CoLA\xspace}
+\newcommand{\yes}{\ding{51}}
+\newcommand{\no}{\ding{55}}
+\newcommand{\evalfig}[2][0.6\textwidth]{\includegraphics[width=#1]{eval/figs/#2}}
 \input{eval/numbers.tex}
 \input{eval/numbers_comp.tex}
 \input{eval/numbers_verify.tex}
-\input{eval/numbers_ud.tex}
+\input{eval/numbers_write.tex}
+\IfFileExists{eval/tex/mc_body.tex}{\input{eval/tex/mc_body.tex}}{\newcommand{\mcrows}{}}
 \input{eval/tex/tla.tex}
 \renewcommand{\thetable}{A\arabic{table}}
 \captionsetup[table]{skip=4pt}
 \newcommand{\apptab}[2]{\par\bigskip\noindent\begin{minipage}{\textwidth}\centering\captionof{table}{#2}\IfFileExists{eval/tex/#1}{\resizebox{\textwidth}{!}{\input{eval/tex/#1}}}{\fbox{pending}}\end{minipage}\par}
 
-\title{Keeping Look-Aside Caches Fresh under Skew\\[2pt]\large Supplementary appendix: result tables}
+\title{Delete, Update or Install? What a Write Should Do to a Look-Aside Cache\\[2pt]\large Supplementary material}
 \date{}
 \begin{document}
 \maketitle
@@ -23,6 +37,78 @@ coherence table is generated from the raw results of the registered campaign by
 headline configurations, 5 for the others) with 95\% confidence-interval half-widths (Student $t$).
 ``Local tracking'' is per-proxy tracking; ``whole candidate set'' uses $c=3$ unless stated. $\rho$ is
 load relative to a server's capacity.
+
+\section*{Design and verification details}
+\paragraph{Hot-set selection (CoLA).} Every proxy keeps a count-min sketch and a top-$k$ list
+of the keys it serves and reports them, with per-server operation counts, to a controller once per
+second. The controller merges them and selects two sets. The \emph{replicated set} $H$ holds the
+keys whose reads are spread; for each $k\in H$ it chooses a replica list $S(k)$ (the home, then the
+next $m_k-1$ rendezvous candidates) with read weights that equalise the predicted load of the
+replicas (water-filling). Following Pegasus, candidates are the $n\log_2 n$
+hottest keys for $n$ servers, and while the busiest server's predicted load exceeds 1.05 times the
+mean, the key with the most reads on it gains its next rendezvous candidate as a replica. Each extra
+replica is charged two cache operations per write of its key. The \emph{update set} $U$ holds the
+tracked hot keys that receive writes, at most 64 per server. The controller predicts a plan's
+database reads from the reads its server loads would shed or time out (a queueing-tail estimate) and
+adopts a new plan only if this prediction is at least 10\% below that of the current plan, which
+keeps replica sets stable. The controller publishes both with an epoch number. Every key outside $H$ has a single copy
+on its home under plain consistent hashing, so $S(k)=\{h(k)\}$.
+
+\paragraph{Plan changes and failures.} The second model follows one key with a home and one other
+server that moves through the lifecycle of the paper's table of the replica lifecycle, with two proxies, one reader and one
+writer. Plans carry an epoch and the \emph{all} flag, reach each proxy within $\Delta$ or are lost,
+may arrive out of order, and are trusted for $g$ after receipt. Time advances in ticks, so runs are
+unbounded in time, while reads, writes, plan changes and failures are bounded. Replica copies expire
+after $T_r$, any copy may be evicted, a cache operation of a write may fail, and proxies and the
+controller may restart. A write takes its targets after its commit and may span any number of
+ticks; its delete or update of one server is one step, and the first model covers the interleavings
+inside an update. A lease placeholder lives for $L$, so a fill lands at most $L$ after its read was
+routed. With $G=3$, $g=1$, $\Delta=1$, $T_r=2$ and $L=1$ ticks, TLC checks plan changes exhaustively,
+including a replica that retires and later rejoins. Each faulty variant in Table~A1 drops one rule of the paper's design section
+or weakens its margin. Making a new replica readable at once, dropping a retired replica at once,
+letting a restarted proxy write only the home or a restarted controller skip its quiet period,
+updating a replica in place without its TTL, delivering plans later than $\Delta$, letting a read
+take its lease long after routing, and acknowledging a write after a failed operation all give
+counterexamples, and so does $G=\Delta+g$, which is why rule
+(i) needs a strict margin. Installing an older plan gives none in
+\numtlaAcceptOld{} states. A proxy trusts a plan for at most $g$ after receiving it and receives it
+at most $\Delta$ after it was sent, in whatever order plans arrive, and the grace periods of rules
+(i) and (ii) already cover that window. The epoch check of rule (iii) would matter only if plans could
+arrive later than $\Delta$, and that case is unsafe anyway, so the delivery bound is an assumption
+the protocol needs.
+
+\begin{table}[t]
+\centering\small
+\caption{TLC results. Correct configurations are checked exhaustively; faulty variants are expected to yield a counterexample (length in states). Table A1 lists every variant.}\label{tab:tla}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lr@{}}
+\toprule
+Configuration & Result \\
+\midrule
+\tlarows
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Code-level checking.} Checking a model does not show that the code preserves its property. Our checker runs the proxy's
+actual read and write paths, one proxy instance per client, against our cache server's storage code
+(not memcached) and a versioned database over in-memory connections. Every cache or database request
+is a scheduling point; the checker enumerates interleavings exhaustively by stateless depth-first
+search with replay, or samples them at random, with one injected eviction. Correct variants,
+including D-Choices routing that maintains both candidates, show no violation. The small scenarios
+are explored exhaustively, with \numchkLB{} interleavings for coherent load-aware routing and
+\numchkRtwo{} for replicas with in-place updates, and the larger ones are sampled with \numchkRand{}
+random interleavings. The checker catches primary-only invalidation after \numchkPrimary{}
+interleavings, acknowledging early after \numchkAckEarly, and updating over a placeholder after
+\numchkPlaceholder{} random runs. It does not cover TCP timeouts, the parallel issue of one write's
+operations, TTL expiry or plan changes. The three checks compose as follows. The first model and the
+checker establish that one maintenance step (a guarded update or a delete, with leases) leaves no
+copy older than the written version on that server, in every interleaving with fills; the second
+model takes that step as atomic and establishes that every server a reader may use receives one,
+across plan changes and failures. The parallel issue of a write's operations does not matter,
+because each targets a different server and the write is acknowledged only after all complete. What
+the combination does not cover, such as timeouts that outlast the lease bound, is a stated
+assumption rather than a checked one.
 
 \par\bigskip\noindent\begin{minipage}{\textwidth}\centering\captionof{table}{TLC results for every configuration. Correct configurations are checked exhaustively; each faulty variant drops one rule of the paper's Section 6 or weakens it and is expected to yield a counterexample (length in states); installing older plans does not, because the delivery bound already covers it (paper Section 7).}
 \begin{tabular}{@{}lr@{}}
@@ -51,17 +137,6 @@ Configuration & Result \\
 \apptab{mc_writes10.tex}{Real memcached, 10\% writes.}
 \apptab{mc_writes20.tex}{Real memcached, 20\% writes.}
 \apptab{mc_skew12.tex}{Real memcached, $\alpha=1.2$, 10\% writes.}
-
-\par\bigskip\noindent\begin{minipage}{\textwidth}\centering\captionof{table}{Offline survey of the 54 Twitter clusters (first 5\,M requests, 1\,s refill window). Refills: share of requests removed. Writes: share of measured requests. Miss: database reads per read under delete. Saved: database reads saved against delete by update-all and by updating only the 1{,}024 most read keys; -- marks clusters outside the summary.}
-\footnotesize
-\IfFileExists{eval/tex/ud_survey_body.tex}{\input{eval/tex/ud_survey_body.tex}}{\newcommand{\svrows}{}}
-\begin{tabular}{@{}rrrrrr@{}}
-\toprule
-Cluster & Refills (\%) & Writes (\%) & Miss (\%) & Update-all (\%) & Update-hot (\%) \\
-\midrule
-\svrows
-\bottomrule
-\end{tabular}\end{minipage}\par
 
 \section*{Figures}
 \renewcommand{\thefigure}{A\arabic{figure}}
@@ -144,5 +219,517 @@ RJ-CH & slots + random jumps & load $\le(1+\varepsilon)\bar L$ \\
 \apptab{cmp_e3.tex}{Membership churn ($N=16$, $\alpha=0.99$; 95\% CI, 5 runs). dip: largest per-second hit-ratio drop (points); extra: thousand extra store requests in 16\,s; crash loss: points lost for good.}
 \apptab{cmp_e4.tex}{Router cost at $N=10^4$: lookup (ns; 95\% CI, 5 runs) and memory (KiB) with 0\% and 90\% of buckets removed; update: one removal or addition ($\mu$s).}
 \apptab{cmp_rjval.tex}{Reproducing RJ-CH: \% of $10^3$ bins full after $10^4$ insertions, for CH-BL with one ring point per bin, RJ-CH, and CH-BL with 100 points per bin (mean of 20 trials).}
+
+
+\section*{Write actions, per cluster}
+\noindent Database reads saved against deleting (\%) on the held-out requests, from an empty cache. ``Follow a write'' is the share
+of delete's misses whose previous request was a write (design part, 25\% cache); -- marks clusters outside the summary.
+\begin{center}\footnotesize
+\input{eval/tex/write_clusters_body.tex}
+\begin{tabular}{@{}rrrrrrrrrrrr@{}}
+\toprule
+& & & \multicolumn{3}{c}{10\% cache} & \multicolumn{3}{c}{25\% cache} & \multicolumn{3}{c}{50\% cache} \\
+Cluster & Writes (\%) & Follow a write (\%) & update & install & adaptive & update & install & adaptive & update & install & adaptive \\
+\midrule
+\writeclusterrows
+\bottomrule
+\end{tabular}
+\end{center}
+
+\setcounter{section}{0}
+\renewcommand{\thesection}{S\arabic{section}}
+\section*{Load-aware routing and CoLA in detail}
+\noindent The sections below give the design, verification and evaluation of coherent replication of hot keys, which the paper
+summarises. They use the registered campaigns of 10 to 15 December 2026. ``In-place updates'' here means updating only the hot keys
+that CoLA tracks, whereas the paper updates every cached key.
+\section{Staleness under Load-Aware Routing}\label{sec:problem}
+\subsection{Mechanism}
+Let $C(k,t)$ be the set of servers from which some proxy may read key $k$ at time $t$, and
+$I(W)$ the set of servers that write $W$ of $k$ maintains (deletes or updates) after its commit and
+before its acknowledgment. Coherence requires that every server in $C(k,t)$, for any $t$ after $W$'s
+acknowledgment, either is in $I(W)$ or holds no copy filled before $W$'s commit, for instance
+because such copies have expired. With fixed sets this is $C(k)\subseteq I(k)$. Neither
+primary-only invalidation nor the obvious patch achieves it, for the reasons below.
+\begin{itemize}[leftmargin=1.2em]
+  \item \emph{Primary-only invalidation.} The application deletes $k$ through the same router,
+        which sends the delete to one server, typically the home. This is what an application gets
+        when it enables load-aware routing and keeps deleting through the router. Every other copy
+        becomes stale at the first write after its fill and stays stale until it is evicted. For keys
+        hot enough to stay cached, eviction may not come for a long time.
+  \item \emph{Per-proxy tracking.} A proxy that remembers the servers it
+        spread $k$ to invalidates those. Copies created through other proxies are missed. With D-Choices, each proxy derives $d$
+        from its own top-$k$ estimate, so proxies disagree on $C(k)$ for keys near the threshold.
+  \item \emph{Load-dependent candidate sets.} CH-BL's clockwise walk can, in principle, reach any
+        server, so $C(k)$ depends on every proxy's load history and no writer can compute it.
+\end{itemize}
+
+\subsection{Model}\label{sec:model}
+Consider key $k$ with read rate $r_k$ and write rate $w_k$, and let $\sigma_k$ be the fraction of
+its reads served by servers other than its home. A non-home copy filled at time $t_0$ is stale from
+the first write after $t_0$ until it is evicted. Under LRU with characteristic time
+$T$, a copy read at rate $a$ survives for about $T_k\approx e^{aT}/a$; for hot keys
+$aT \gg 1$, so the copy outlives many writes. Hence, for primary-only invalidation,
+\begin{equation}
+\text{stale share} \approx \frac{\sum_k r_k \sigma_k\, \mathbb{1}[w_k T_k \gg 1]}{\sum_k r_k}
+\approx \sigma_W ,\label{eq:stale}
+\end{equation}
+the share of all reads that are spread \emph{and} belong to keys that are written. In our Zipf
+workloads the spread keys are the hottest ones, and they are written often enough that their
+non-home copies survive across writes, so $\sigma_W$ is close to the overall spread share $\sigma$,
+which every proxy can measure. Across every Zipf configuration we ran
+(CH-BL and D-Choices; 1, 4 and 8 proxies; 1--20\% writes; $\alpha\in\{0.99,1.2\}$; 20k and 24k
+requests/s), the measured stale share is \nummodelLo--\nummodelHi{} times the measured $\sigma$ (Figure~\ref{fig:model}). We attribute the shortfall to copies evicted or refilled before a write reaches them. On the Twitter traces the measured rate is only \nummodelTrLo--\nummodelTrHi\% of $\sigma$, because most spread reads
+there go to keys that are rarely written, so $\sigma_W\ll\sigma$, as Equation~\eqref{eq:stale}
+predicts.
+
+With per-proxy tracking, a copy is missed only by writes through proxies that did not create it. How often depends on how far the proxies' placements diverge. In practice the
+proxies see the same traffic and mostly spread a key to the same overflow servers. The measured rate
+is therefore far lower (\numstaleLocalFour{} per million reads for CH-BL with four proxies) and arises
+only when their load views diverge.
+
+\begin{figure}[htbp]
+\centering
+\evalfig{fig_model.pdf}
+\caption{Measured stale share against the spread share $\sigma$. Zipf runs follow the model, and the traces fall below it.}
+\label{fig:model}
+\end{figure}
+
+\subsection{Measurement}
+Figure~\ref{fig:headline} shows the core configuration: 16 cache servers, 4 proxies, Zipf
+$\alpha=0.99$, 10\% writes and 20k requests/s (\S\ref{sec:eval} describes the testbed). With
+primary-only invalidation, CH-BL returns stale data on about \numpmCHBLdep{} thousand of every
+$10^6$ reads. Per-proxy tracking reduces this to \numstaleLocalFour, and it grows again to
+\numstaleLocalEight{} with eight proxies (Figure~\ref{fig:proxies}). D-Choices and PKG with
+primary-only invalidation are worse, at about \numpmDCdep{} thousand per million, because they send
+every key to the less loaded of at least two candidates, so far more reads land away from the home.
+D-Choices with per-proxy tracking served no stale read in our runs (\numstaleDCtrackAll{} in all
+configurations), because all proxies see the same head keys and choose the same $d$, so each one
+invalidates the full candidate list; nothing in its design guarantees this.
+
+Stale reads can only come from the cache, so every stale read is a hit. Routers with primary-only
+invalidation therefore report hit ratios that include stale responses. CH-BL with primary-only
+invalidation has a hit ratio of \numhitCHBLdep{} against \numhitCHBL{} with per-proxy tracking,
+while \numstaleCHBL{} of its reads are stale hits.
+
+\begin{figure}[htbp]
+\centering
+\evalfig{fig_proxies.pdf}
+\caption{CH-BL staleness for 1, 4 and 8 proxies. Per-proxy tracking removes it only with one proxy.}
+\label{fig:proxies}
+\end{figure}
+
+\section{Whole-Candidate-Set Invalidation}\label{sec:naive}
+The direct fix is to make $C(k)$ a function of $k$ and the membership only, so every writer can
+compute it, and to invalidate all of it.
+
+\begin{definition}[Bounded candidate set]
+$C_c(k)$ is the list of the first $c$ distinct servers clockwise from $k$ (CH-BL) or the first $c$
+rendezvous candidates of $k$ (choice-based schemes). Bounded CH-BL routes a read to the first
+candidate below the load bound, or to the least loaded candidate if all are at the bound;
+bounded D-Choices caps $d$ at $c$.
+\end{definition}
+
+\begin{lemma}\label{lem:coh}
+If every read of $k$ is served from a server in $C_c(k)$, and every write of $k$ commits to the
+database and then deletes $k$ on every server of $C_c(k)$ before acknowledging, with lease-guarded
+fills, then no read is stale.
+\end{lemma}
+\begin{proof}[Proof sketch]
+Let write $W$ of version $v$ be acknowledged before read $R$ starts, and suppose $R$ returns $u<v$
+from server $s\in C_c(k)$. The copy of $u$ was installed by a fill whose database read preceded
+$W$'s commit (otherwise it would have read $\ge v$). $W$ deleted $k$ on $s$ after its commit. If the
+fill completed before the delete, the delete removed it; if after, the delete invalidated the fill's
+lease and the fill failed. Either way $s$ holds no copy of $u$ installed by that fill after $W$'s
+delete, a contradiction. Evictions only remove copies, and so do restarts, provided a restarted server does not reissue a CAS token, which would let a fill from before the restart match a new placeholder. \S\ref{sec:verify} checks this
+argument mechanically, including in-place updates and interleaved writers.
+\end{proof}
+
+The cost is $(c-1)$ extra deletes on \emph{every} write, most of which find nothing, and a refill
+miss on each live non-home copy after each write. On our testbed the extra database reads exceed what the better balance saves
+(Figure~\ref{fig:headline}). Bounded CH-BL with $c=3$ has no stale reads and a
+lower maximum server load than plain consistent hashing (\numrhoCHBLwhole{} against \numrhoCH{} of
+capacity). Its hit ratio is lower, though (\numhitCHBLwhole{} against \numhitCH), and it makes more
+database reads (\numdbCHBLwhole/s against \numdbCH/s). D-Choices with whole-set invalidation and PKG
+make \numdbDCwhole{} and \numdbPKG{} database reads/s. A larger candidate set costs more, since every
+write must reach all $c$ candidates (Figure~A2).
+\section{\cola{}: replicating hot keys coherently}\label{sec:design}
+\begin{figure}[htbp]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{fig_mechanism.tex}}
+\caption{Load-aware routing leaves a stale copy on a non-home server (a), while \cola{} updates every copy of a hot key (b).}
+\label{fig:mechanism}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\evalfig[0.92\textwidth]{fig_headline.pdf}
+\caption{Load-aware routers with primary-only invalidation return stale data. Among coherent schemes, in-place updates with shedding and \cola{} make the fewest database reads (16 overloaded servers, 4 proxies, 10\% writes).}
+\label{fig:headline}
+\end{figure}
+
+\cola{} keeps the coherence argument of Lemma~\ref{lem:coh} but applies it only to a small hot set.
+It combines three mechanisms that we evaluate separately. In-place updates of written hot keys
+remove the refill misses that deleting a hot key causes and need no replication; shedding sends reads
+of cold keys to the database when a server overloads; replication spreads the reads of a small hot
+set over several servers and keeps those copies coherent while replica sets change. With an empty
+replicated set, \cola{} is consistent hashing with in-place updates and shedding. It is designed to meet four requirements.
+\begin{enumerate}[leftmargin=1.4em,label=\textbf{R\arabic*.}]
+  \item No read is stale, whichever proxies serve a key's reads and writes, including while the
+        plan changes.
+  \item The cache servers run unmodified memcached with the standard meta protocol, and no
+        programmable switch is needed.
+  \item The reads of keys that overload their homes are spread over other servers.
+  \item In steady state, a key outside the hot set is read and invalidated exactly as under plain
+        consistent hashing.
+\end{enumerate}
+Table~\ref{tab:keys} summarises how \cola{} treats each kind of key, and Algorithm~\ref{alg:cola}
+gives the proxy's read and write paths.
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{How \cola{} reads and writes each kind of key under a fresh plan.}
+\label{tab:keys}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Key & Reads go to & A write \\
+\midrule
+$k\in H\cap U$ & one of $S(k)$, by weight & updates every copy in $S(k)$ \\
+$k\in H\setminus U$ & one of $S(k)$, by weight & deletes every copy in $S(k)$ \\
+$k\in U\setminus H$ & home & updates the home copy \\
+other & home & deletes the home copy \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[htbp]
+\caption{\cola{} proxy read and write paths for plan $P$, received at time $t_P$.}\label{alg:cola}
+\small
+\begin{algorithmic}[1]
+\Function{Read}{$k$}
+  \State $s \gets h(k)$
+  \If{$\mathit{now}-t_P \le g$ \textbf{and} $k\in H_P$} $s \gets$ draw from $S_P(k)$ by $W_P(k)$ \EndIf
+  \If{$\mathit{popularity}(k) < \theta_P(s)$} \Return \Call{DB.get}{$k$} \Comment{shed}\EndIf
+  \State $(v,\mathit{lease}) \gets s.\mathrm{get}(k)$ \Comment{lease on miss}
+  \If{hit} \Return $v$ \EndIf
+  \State $v \gets$ \Call{DB.get}{$k$}
+  \If{$\mathit{lease}$ won} $s.\mathrm{fill}(k,v,\mathit{lease},\ \mathrm{TTL}=s\ne h(k)\,?\,T_r:\infty)$ \EndIf
+  \State \Return $v$
+\EndFunction
+\Function{Write}{$k,v$}
+  \State \Call{DB.put}{$k,v$}
+  \State $U \gets k\in U_P\ ?\ S_P(k) : \emptyset$ \Comment{update in place}
+  \State $D \gets (S_P(k)\cup R_P(k)\cup(\mathit{now}-t_P>g \lor \mathit{all}_P\ ?\ \text{all}:\emptyset))\setminus U$
+  \ForAll{$s\in U\cup D$ \textbf{in parallel}}
+    \If{$s\in U$ \textbf{and} \Call{Update}{$s,k,v,\ s\ne h(k)\,?\,T_r:\infty$}} \textbf{continue} \EndIf
+    \If{\textbf{not} $s.\mathrm{delete}(k)$ \textbf{and} $s$ in view} $\mathit{failed}\gets$ true \EndIf
+  \EndFor
+  \State \Return $\mathit{failed}$ ? error : acknowledge
+\EndFunction
+\Function{Update}{$s,k,v,\mathit{ttl}$} \Comment{at most 3 attempts}
+  \State $(c,\mathit{cas}) \gets s.\mathrm{get}(k)$
+  \If{no copy} \Return true \EndIf
+  \If{$c$ is a lease placeholder} \Return false \EndIf
+  \If{$\mathit{ver}(c)\ge\mathit{ver}(v)$} \Return true \EndIf
+  \State \Return $s.\mathrm{cas\_set}(k,v,\mathit{cas},\mathit{ttl})$ \Comment{retry on conflict}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Hot-set selection.} Proxies report the keys they serve and each server's load to a
+controller every second. It picks a replicated set $H$ of at most $n\log_2 n$ hot keys, giving each
+a replica list $S(k)$ and read weights that even out the load, and an update set $U$ of at most 64
+hot written keys per server, and publishes both under an epoch number. Every other key has its single
+copy on its home. The selection rules are given earlier in this supplement.
+
+\paragraph{In-place updates.} A write of $k\in U$ commits to the database and then installs the new
+value on every copy in $S(k)$ with a version-guarded update. The proxy reads the copy and its CAS token. If
+the copy is absent, it does nothing; if it is a lease placeholder, it deletes it; if it holds an
+older version, it stores the new value conditionally on the token. After repeated conflicts it falls
+back to a delete. A write of any other key deletes every copy in $S(k)$ and every write-only or
+retired replica; for a single-copy key this is just the home. Successful in-place updates keep valid copies of hot
+keys cached, so they cause no refill misses; the fallback to a delete can still cause one.
+
+\paragraph{Failed cache operations.} A write maintains each copy once. A delete waits up to ten
+cache timeouts (200\,ms) for its reply, because cache servers queue deletes rather than reject them.
+If an update and then a delete fail on a server that is still in the membership view, the proxy
+reports the write as failed. The database already holds the new value, so the client may retry, and
+the next acknowledged write of the key removes the old copy. The proxy does not retry in the
+background. In our tests such retries queued behind an overloaded server, which still executes a
+delete after its client has given up, and made the overload worse.
+
+\paragraph{Plan changes.} Plans change every control period, so a reader and a writer may use
+different plans. The obligation is that every server some proxy may read $k$ from is a write target
+(updated or invalidated) of every writer; Table~\ref{tab:life} shows how a replica's lifecycle meets
+it.
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption{Lifecycle of a non-home replica, with when it may be read and how writes reach it.}
+\label{tab:life}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Phase & Duration & Reads, fills & Writes \\
+\midrule
+joining & $G$ & no & delete \\
+active & while planned & yes (TTL $T_r$) & update or delete \\
+retired & $T_r+G+L$ & no & delete \\
+\bottomrule
+\end{tabular}
+\end{table} Let $G$ be the join grace period (4\,s), $g$ the age after receipt up to which a proxy
+trusts its plan (2\,s), and $\Delta$ the largest delivery delay of a plan; the controller sends its
+plan every second. Four rules keep the obligation. (i) A server \emph{joins} a key's replica set
+write-only. For $G$ it is in the key's write list but not its read list. A plan sent before the join
+is trusted until at most $\Delta+g$ after it was sent, so if $G>\Delta+g$, every proxy that may read
+the new replica already writes to it. (ii) A server that \emph{leaves} the read list stays in the
+write list for $T_r+G+L$, where $L$ (3\,s) bounds how long after a read is routed its fill can land.
+The bound holds because a proxy drops a read whose cache reply misses its 20\,ms deadline and the
+cache rejects a fill once its lease placeholder has expired (1\,s, up to 2\,s with memcached's
+whole-second clock), provided no proxy stalls between routing a read and sending it for the rest of
+$L$. Replica copies are filled, and updated
+in place, with TTL $T_r$, so they
+expire before the server stops being maintained. (iii) A proxy installs a plan only if its epoch is
+newer than the current one. A proxy whose plan is older than $g$, or that has none after a restart,
+reads hot keys from their home only and maintains every server on a write. (iv) The controller
+derives epochs from its clock, so a restarted controller does not reuse one. It has forgotten earlier
+replica sets, so for $G$ after a restart its plans tell writers to maintain every server
+($\mathit{all}_P$), and it makes no replica readable for $T_r+G+L$. Together, the rules ensure that
+whenever some proxy may read $k$ from a server, every writer that trusts its plan maintains that
+server or the server holds no copy older than $T_r$, which reduces correctness to
+Lemma~\ref{lem:coh}. \S\ref{sec:verify} model-checks the rules; the check showed that the margin in
+(i) must be strict. With our parameters plans must arrive in under 2\,s. The 10\% hysteresis above
+matters here because a new replica cannot serve reads during its first $G$. A write chooses its
+targets after its database commit, so a copy filled later reads at least the new version; the
+rules therefore hold however long a write's cache operations take.
+
+\paragraph{Overload shedding.} Every copy of a key must absorb all of that key's writes, which costs two cache operations per write with in-place updates, or a delete plus a refill with invalidation. When the
+hottest keys are also written often, each extra copy adds write work to another server, so
+replication alone may not relieve the busiest server. \cola{} therefore adds popularity-based shedding. When a server stays above 90\% of its capacity for three control periods, the controller raises a per-server
+threshold, and proxies send reads of keys whose estimated popularity is below it directly to the
+database, without filling the cache. The threshold grows by 30\% per period until the server is below
+the cap (reaching the hottest keys if necessary) and decays once the server has 5\% of headroom. Shed
+reads never touch the cache, so they cannot return stale data and do not affect the coherence
+argument. We give the same shedding to plain CH and CH-BL in the evaluation, so that shedding
+alone cannot explain \cola{}'s advantage.
+
+\paragraph{Cost.} A write of $k\in U$ costs two cache operations per copy (a read of
+the CAS token and a conditional store), $2m_k$ in all, against one delete for other keys. $U$ holds
+at most 64 keys per server and $H$ only $n\log_2 n$ (64 for 16 servers), so writes of all other keys cost what they cost under plain consistent hashing (R4); the
+limits bound the number of such keys but not their share of the writes. In-place updates also avoid the refill misses of
+Lemma~\ref{lem:coh}'s delete-based scheme, at the price of a second round trip per copy; RQ2
+measures both effects.
+
+\section{Verification}\label{sec:verify}
+We check freshness at three levels: the protocol with fixed replica sets, the protocol with plan
+changes and failures, and the proxy's code. The experiments of \S\ref{sec:eval} add checked reads.
+
+\paragraph{Fixed replica sets.} The first TLA+ model has one key, two servers with leases,
+eviction and restart at any step, readers and writers, delete and in-place update modes, and
+parameters for the servers reads may use and the servers writes maintain. Reads per reader are
+bounded at 2 for the delete configurations and at 1 for the others. TLC checks the correct
+configurations exhaustively and finds short counterexamples for primary-only
+invalidation, acknowledging before invalidating, and updating over a lease placeholder.
+
+\paragraph{Plan changes and failures.} The second model follows one key whose second replica moves
+through the lifecycle of Table~\ref{tab:life}, with two proxies, a reader, a writer, delayed, lost and
+reordered plans, evictions, failed cache operations and restarts of proxies and controller. With
+$G=3$, $g=1$, $\Delta=1$, $T_r=2$ and $L=1$ ticks, TLC checks it exhaustively. Every faulty variant
+that drops or weakens a rule of \S\ref{sec:design} yields a counterexample, including $G=\Delta+g$,
+so the margin of rule (i) must be strict. The one exception is installing an older plan
+(\numtlaAcceptOld{} states): the delivery bound already covers it, and without that bound the
+protocol is unsafe anyway, so the bound is an assumption the protocol needs. Table~A1 lists every variant.
+
+\paragraph{Code-level checking.} Checking a model does not show that the code preserves its
+property. Our checker therefore runs the proxy's read and write paths, one proxy per client, against
+our cache server's storage code and a versioned database, and makes every cache or database request a
+scheduling point. Small scenarios are enumerated exhaustively (up to \numchkLB{} interleavings) and
+larger ones sampled. Correct variants show no violation, and the checker finds primary-only
+invalidation, early acknowledgment and updates over a lease placeholder. The first model and the
+checker establish that one update or delete leaves no older copy on its server in any interleaving
+with fills; the second model takes that step as atomic and establishes that every server a reader may
+use receives one. Timeouts that outlast the lease bound are covered by neither, and remain an
+assumption.
+
+\paragraph{Checked reads.} In every experiment the load generator checks every read. Each value
+starts with its 8-byte version, so shorter values are padded. Across \numrunsAll{} runs it checked
+\numcheckedAll{} million reads, with \numuncheckedAll{} unchecked or malformed. \cola{}, its
+ablations and the coherent-by-design baselines returned \numstaleCoh{} stale reads among
+\numcheckedCoh{} million. If reads were independent, zero stale reads among the
+\numcheckedColaCore{} million of \cola{}'s core configuration would bound its stale rate at
+\numboundColaCore{} per million with 95\% confidence; they are not independent, since they repeat
+keys and share timing, so we report the counts without a bound.
+
+\section{Evaluation}\label{sec:eval}
+We ask how stale load-aware routers are with primary-only invalidation and whether per-proxy
+tracking fixes them (RQ1), what coherence costs on an overloaded tier and which part of \cola{}
+saves what (RQ2), how the answers change with the write ratio (RQ3), whether they hold on production
+traces (RQ4), what happens when the tier saturates (RQ5), and what each part costs on real memcached,
+whose servers do not overload at our request rates (RQ6).
+
+\begin{figure}[htbp]
+\centering
+\evalfig[0.9\textwidth]{fig_load.pdf}
+\caption{Database requests and p99 as offered load grows (6\% writes); dashed lines are stale schemes.}
+\label{fig:load}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\evalfig[0.9\textwidth]{fig_writes.pdf}
+\caption{Database reads and p99 as the write ratio grows (20k req/s, overloaded servers); dashed lines are stale schemes.}
+\label{fig:writes}
+\end{figure}
+
+\paragraph{Cluster testbed.} The coherence experiments run on four cluster hosts. A front-end host
+runs the load generator, the backing store (a versioned key--value service, 5\,ms per request and 128-way concurrency)
+and the controller, a second runs 16 cache servers, and two more run up to eight proxies. Cache
+servers serve each operation in 0.5\,ms with bounded queues, so a server saturates at about
+2{,}000 operations/s and overload appears as timeouts. Because the hot-server problem depends on a
+server's load relative to its capacity, we scaled capacity to the request rates our hosts can
+generate; at 20k requests/s the busiest server under plain consistent hashing receives \numrhoCH{}
+times its capacity. Every operation costs the same, as on real memcached. Driven to saturation on
+the cache host, one memcached 1.6.46 thread completes one hit, miss, set, or delete of a present or
+absent key every \numcalcLo--\numcalcHi\,$\mu$s, and a version-guarded update, which takes two
+operations here too, every \numcalcCAS\,$\mu$s. The open-loop generator draws from $10^6$ keys with Zipf popularity and value
+sizes from Twitter cluster 34, or replays the public Twitter traces. The load generator
+numbers each key's writes, and the store keeps the highest version.
+
+\paragraph{Methodology.} Each run warms up for 60\,s and measures for 30\,s, starting from empty
+caches. Before each campaign we wrote down its configurations, hypotheses, metrics and exclusion
+rules (\texttt{paper/REGISTRATIONS.md} in the artifact). The headline configurations (the core one, the write ratios, $\alpha=1.2$ and 24k
+requests/s) have 10 runs and the others 5. Runs with the same index share the workload seed and key
+layout, so we compare two schemes by their per-run differences and give 95\% Student-$t$ intervals
+of those differences. No run is dropped. A run that serves less than 95\% of its offered load is
+flagged, and \numlowRuns{} of \numrunsAll{} were. Results, configurations, seeds and binary hashes are
+archived, and a script generates every number in this section from them.
+
+\paragraph{Metrics.} Our primary metric is database reads per second; \cola{} adds cache operations,
+which we report with CPU and network use. The hit ratio is hits over reads at the clients, so a shed
+read counts as a miss. p99 is pooled over all completed reads and writes of the measurement window,
+unlike the median of per-second p99s in the comparison of mappings. A \emph{cache timeout} is a cache
+operation that exceeds the proxy's deadline, counted per read.
+
+\paragraph{Schemes.} We evaluate our reimplementations of the published routing schemes; we did not
+run the production proxies. Envoy and HAProxy bound a server's concurrent requests relative to the
+average, whereas our CH-BL counts requests in a sliding window. \emph{CH} is
+consistent hashing (memento hashing) without load balancing. \emph{CH-BL} ($\varepsilon=0.25$),
+\emph{D-Choices} and \emph{PKG} each come in three variants: \emph{primary-only invalidation};
+\emph{per-proxy tracking}, which invalidates what the writing proxy knows (for CH-BL the servers it
+routed the key to, for D-Choices and PKG its own candidate list); and \emph{whole-candidate-set
+invalidation} of all $c$ candidates ($c=3$ unless stated). \emph{CH + updates} is consistent hashing
+whose writes update the copies of \cola{}'s update set $U$ in place; \emph{CH + updates + shedding}
+adds \cola{}'s shedding, and \cola{} adds replication to that. Its ablations drop shedding or use
+deletes. CH and CH-BL also run with shedding alone. A reader that finds another reader's fill
+lease reads the database at once, except in the variants marked \emph{+ wait}, which wait 2\,ms and
+retry up to 10 times first, as Facebook's lease clients do. We class CH and its three variants, the whole-set
+variants and PKG with tracking, which invalidates both of its candidates, as \emph{coherent by
+design}; the \emph{best coherent baseline} of a configuration is the one with the fewest database
+reads, in every overloaded configuration CH + updates + shedding.
+
+\paragraph{RQ1: staleness.} With primary-only invalidation, CH-BL, D-Choices and PKG returned stale
+data in every configuration we ran them in, and per-proxy tracking left CH-BL stale with four and
+eight proxies (Figures~\ref{fig:headline} and~\ref{fig:proxies}). On real memcached
+(RQ6), CH-BL was stale on \nummccStaleCHBL{} of reads with primary-only invalidation and on
+\nummccStaleTrack{} per million with tracking. \cola{}, its ablations and the coherent-by-design
+baselines returned no stale read among \numcheckedCoh{} million checked reads on the emulated tier and
+\nummccCheckedCoh{} million on memcached, and \numwriteErrorsAll{} writes were reported as failed.
+With versions assigned by the store instead of the load generator, \cola{} also returned
+\numdbverStale{} stale reads and \numdbverCola{} database reads/s.
+
+\paragraph{RQ2: cost of coherence.} In the core configuration the cache servers overload: under plain
+CH the busiest receives \numrhoCH{} times its capacity. In-place updates alone read \numupdVsCHshed{}
+($\pm$\numupdVsCHshedCI{} points, paired over \numrepsUpd{} runs) less than CH with shedding, and
+adding shedding to them reads a further \numusVsUpd\% ($\pm$\numusVsUpdCI) less and cuts cache
+timeouts from \numtoUpd{} to \numtoUS{} of reads (Figure~\ref{fig:headline}). \cola{} makes
+\numdbCola{} database reads/s against \numdbUS{} for CH + updates + shedding, \numcolaVsUS\%
+($\pm$\numcolaVsUSCI) fewer, a difference the runs do not resolve, and its p99 is \numpnnCola{}
+against \numpnnUS\,ms, \numpnnColaVsUSPct{} higher. Measured from plain CH, CH + updates + shedding
+achieves \numusShareOfCola{} of \cola{}'s reduction in database reads. Contrary to our registered
+prediction, waiting for held leases does not help on this tier, where every retry is another
+operation for an overloaded server. CH +
+wait reads \numemuWaitMoreLo--\numemuWaitMoreHi\% more than CH, at
+\numemuWaitPnnLo--\numemuWaitPnnHi{} times its p99, so the emulated comparisons use CH without
+waiting. Spreading the hot set with deletes instead of updates reads only
+\numablDelVsCHshed{} less than CH with shedding, and without shedding \cola{}'s p99 rises to
+\numpnnAblUpd\,ms.
+
+\cola{} issues \numopsReqCola{} cache operations per request, against \numopsReqUS{} for CH +
+updates + shedding, \numopsReqCH{} for CH and \numopsReqCHBLwhole{} for CH-BL with whole-set
+invalidation. Its four proxies use \numcpuProxyCola{} CPU cores, \numrssProxyCola{} MB of memory and
+\numnetProxyCola{} MB/s, against \numcpuProxyUS, \numrssProxyUS{} and \numnetProxyUS{} for CH + updates +
+shedding and \numcpuProxyCH, \numrssProxyCH{} and \numnetProxyCH{} for CH; the controller uses
+\numcpuCtl{} cores and \numnetCtl{} MB/s, most of it for shedding (\numnetCtlNoShed{} MB/s without). As the offered load
+grows from 16k to 24k requests/s (6\% writes; Figure~\ref{fig:load}), \cola{} makes
+\numloadVsUSLo--\numloadVsUSHi\% fewer database requests than CH + updates + shedding.
+
+\paragraph{RQ3: write ratio.} Figure~\ref{fig:writes} varies the write ratio from 1\% to 20\%.
+Staleness with primary-only invalidation barely depends on it, because a single write during a
+copy's lifetime makes the copy stale. In-place updates help at every ratio: CH + updates reads far
+less than CH, and \cola{} reads \numcolaVsUpdLo--\numcolaVsUpdHi\% less than CH + updates. Against
+CH + updates + shedding, \cola{} reads \numcolaVsUSLo--\numcolaVsUSHi\% less across write ratios and
+loads at Zipf 0.99, most at \numcolaVsUSMaxWhere{} ($\pm$\numcolaVsUSMaxCI) and least in the core
+configuration. Its
+p99 is \numpnnGapUSLo--\numpnnGapUSHi\,ms above that of CH + updates + shedding.
+
+\paragraph{RQ4: traces.} We replay the first 5\,M requests of Twitter clusters 34 (read-heavy, 20k
+requests/s) and 7 (write-heavy, 12k requests/s). Staleness is lower than under Zipf, because most
+spread keys are rarely written, but it does not disappear. With primary-only invalidation CH-BL
+serves \numtrRdCHBLdep{} and \numtrWrCHBLdep{} stale reads per million and D-Choices \numtrRdDCdep{}
+and \numtrWrDCdep; CH-BL with per-proxy tracking serves \numtrRdCHBL{} and \numtrWrCHBL. With little
+skew to correct, \cola{} gains nothing on database reads (within \numtrRdColaVsCH{} of plain CH),
+though it lowers the busiest server's load on cluster 34 from \numtrRdRhoCH{} to \numtrRdRhoCola. On
+the write-heavy cluster 7 its p99 is higher, \numtrWrPnnCola\,ms against \numtrWrPnnCH\,ms for plain
+CH. These replays do not test in-place updates. At most \numtrUpdShare{} of writes updated a cached copy,
+because written keys are rarely among the 64 most read keys of a server. The replay also treats every
+\texttt{set} as a database write, although many follow a read of the same key by the same client and
+are probably cache fills, so the stale shares above may not be those the original application would
+see.
+
+\paragraph{RQ5: saturation.} At $\alpha=1.2$ the tier saturates. Plain CH's busiest server reaches
+\numrhoSatCH{} times its capacity and cache operations time out on \numtoSatCH{} of reads, and the
+routers with primary-only invalidation are very stale (CH-BL \numstaleCHBLsat{} and D-Choices
+\numstaleDCsat{} of reads). Neither in-place updates nor replication helps alone
+(Figure~\ref{fig:saturation}): CH + updates times out on \numtoSatUpd{} of reads and \cola{} without
+shedding on \numtoSatNoShed, consistent with every copy of a hot key absorbing all of its writes.
+Shedding does: CH + updates + shedding times out on \numtoSatUS{} and \cola{} on \numtoSatCola. With
+both, replication gives no measurable reduction (\numcolaVsUSSat\% $\pm$\numcolaVsUSSatCI{} database reads) and costs
+latency (p99 \numpnnSatCola{} against \numpnnSatUS\,ms).
+
+\paragraph{RQ6: real memcached.} We repeated the write ratios and $\alpha=1.2$ with 16 unmodified
+memcached 1.6.46 servers (one thread each, pinned to a core) in place of the emulated ones
+(Table~\ref{tab:mc}). memcached grants each server at least 8\,MB, so the tier held
+\nummccDataMB\,MB of data against \numemuDataMB\,MB on the emulated servers. At 20k requests/s no server used more than \nummccRhoMax{} of its capacity, so
+\cola{}'s controller replicated and shed nothing, and the write path decides the database load. Plain
+CH deletes hot keys, and its readers then give up on \nummccGiveupCH{} fill leases per second at
+10\% writes. Letting them wait helps here, where servers have headroom: CH + wait reads
+\nummccWaitVsCHTen\% less than CH at 10\% writes and \nummccWaitVsCHSat\% less at $\alpha=1.2$, but its
+p99 rises to \nummccPnnWaitTen{} and \nummccPnnWaitSat\,ms. In-place updates do better on both. CH +
+updates reads \nummccUpdVsWaitOne--\nummccUpdVsWaitTwenty\% less than CH + wait at 1--20\% writes and
+\nummccUpdVsWaitSat\% less at $\alpha=1.2$, with p99 of \nummccPnnUpdTen{} and \nummccPnnUpdSat\,ms.
+\cola{} reads as much as CH + updates at $\alpha=0.99$ and \nummccColaMoreSat\%
+($\pm$\nummccColaVsUpdSatCI) more at $\alpha=1.2$, and its p99 is
+\nummccPnnColaLo--\nummccPnnColaHi\,ms against \nummccPnnUpdLo--\nummccPnnUpdHi. The shedding path
+causes the difference even when it sheds nothing: CH + updates + shedding has
+\nummccPnnUSLo--\nummccPnnUSHi\,ms. Without overload, in-place updates are all that helps, and
+shedding and replication cost latency.
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\caption{Real memcached (16 servers, 4 proxies, 20k req/s, 5 paired runs; 95\% intervals). Updates is CH with in-place updates; CH+wait is CH whose readers wait for a held fill lease. \cola{} vs Updates is the \% fewer database reads of \cola{} than of Updates.}
+\label{tab:mc}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{DB reads/s} & \multicolumn{2}{c}{Updates reads \% fewer than} & \cola{} vs & \multicolumn{4}{c}{p99 (ms)} \\
+Writes & CH & CH+wait & Updates & CH & CH+wait & Updates & CH & CH+wait & Updates & \cola{} \\
+\midrule
+\mcrows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\evalfig[0.5\textwidth]{fig_saturation.pdf}
+\caption{Cache timeouts per 100 reads under saturation. Neither in-place updates nor replication alone reduces them; shedding does, with or without replication.}
+\label{fig:saturation}
+\end{figure}
 
 \end{document}

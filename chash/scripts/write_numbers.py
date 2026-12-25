@@ -211,6 +211,9 @@ open(os.path.join(TEX, "write_mc_body.tex"), "w").write("\\newcommand{\\writemcr
 have = len(M["ins"]) == len(order)
 put("wrRuns", len(t) if len(t) else None, "memcached runs of the write-action study")
 put("wrReps", min(reps) if have else None, "fewest runs per cluster and scheme")
+nr = min(reps, default=0) if have else 0
+put("wrRunsNote", f"Schemes are paired by run, and intervals are 95\\% Student-$t$ over {nr} runs" if nr > 1 else
+    "This draft reports the first run of every cluster, and the repeats are in progress", "how many runs the memcached results rest on")
 put("wrClusters", len(order), "clusters replayed on memcached")
 for k, nm in (("upd", "Upd"), ("ins", "Ins")):
     gap = [abs(M[k][c][0] - P[k][c]) for c in M[k]]
@@ -240,6 +243,21 @@ if len(t):
     put("wrPnnMax", f"{max((lat[c]['ins'] - lat[c]['del'] for c in lat), default=0):.1f}", "largest p99 increase of install over delete, ms")
     put("wrPnnMin", f"{min((lat[c]['ins'] - lat[c]['del'] for c in lat), default=0):.1f}", "smallest p99 change of install over delete, ms")
     verdict("W4", t.stale.sum() == 0 if have else None, f"{int(t.stale.sum())} stale")
+mg = []
+for c in order:
+    w = t[t.workload == "trace:c" + c[7:]]
+    for k, col in (("del", "db_delete"), ("upd", "db_update"), ("ins", "db_allocate")):
+        x = w[w.spec == SP[k]]
+        if len(x):
+            mg.append((abs(100 * (1 - x.hit.mean()) - 100 * pred[col][c] / pred.reads[c]), c, k))
+full = len(mg) == 3 * len(order)
+put("wrMissN", len(mg) if full else None, "cluster and action pairs with a measured and a predicted miss ratio")
+put("wrMissSix", sum(x[0] <= 6 for x in mg) if full else None, "pairs whose miss ratios differ by at most 6 points")
+put("wrMissGap", f"{max(mg)[0]:.0f}" if full else None, "largest difference of measured and predicted miss ratio, points")
+put("wrInsTen", sum(v[0] >= 10 for v in M["ins"].values()) if have else None, "clusters where install saves >= 10% on memcached")
+put("wrInsWorst", pct(max(0, -min((v[0] for v in M["ins"].values()), default=0)), 1) if have else None, "largest increase of install over delete on memcached")
+put("wrTimeout", pct(100 * t[t.spec.isin([SP["ins"], SP["ada"]])].timeout_share.max(), 1) if len(t) else None, "largest timeout share of a run that installs")
+put("wrTimeoutDel", pct(100 * t[t.spec == SP["del"]].timeout_share.max(), 2) if len(t) else None, "largest timeout share of a run that deletes")
 for m in ("wrStale", "wrChecked", "wrFailed", "wrPnnMax", "wrPnnMin"):
     if m not in macros:
         put(m, None, "pending")

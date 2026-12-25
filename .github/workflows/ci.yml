@@ -32,8 +32,8 @@ jobs:
           python3 scripts/merge_results.py
           python3 scripts/coh_numbers.py results/paper_final ../paper
           python3 scripts/tla_table.py ../paper > /dev/null
-          python3 scripts/ud_numbers.py ../paper > /dev/null
-          git diff --exit-code ../paper/eval/numbers.tex ../paper/eval/numbers_verify.tex ../paper/eval/tex/tla.tex ../paper/eval/numbers_ud.tex
+          python3 scripts/write_numbers.py ../paper > /dev/null
+          git diff --exit-code ../paper/eval/numbers.tex ../paper/eval/numbers_verify.tex ../paper/eval/tex/tla.tex ../paper/eval/numbers_write.tex
 
   tlc:
     runs-on: ubuntu-24.04
