@@ -247,7 +247,10 @@ database reads, hit ratios and lease give-ups of the finished runs of clusters 4
 and 51.
 
 **Runs** (`scripts/paper_queue_udw.sh`, after the update-or-delete queue): `memento+updall+wait` on the
-same 10 clusters, same settings and seeds, 5 runs each.
+same 10 clusters, same settings and seeds, 5 runs each. memcached is restarted before each cluster,
+because a lowered memory limit does not release memory at once: in the main queue the first run of
+cluster16 (`memento`, run 0) kept memory from cluster4 and hit more often than its other runs. No
+registered comparison uses that run.
 
 **Reporting.** T3 and T4 are reported as registered. Added next to them: update-all against delete with
 the same waiting policy (both waiting, and both not waiting), labelled as added after the fact.
