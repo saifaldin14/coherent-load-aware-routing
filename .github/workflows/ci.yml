@@ -33,7 +33,8 @@ jobs:
           python3 scripts/coh_numbers.py results/paper_final ../paper
           python3 scripts/tla_table.py ../paper > /dev/null
           python3 scripts/write_numbers.py ../paper > /dev/null
-          git diff --exit-code ../paper/eval/numbers.tex ../paper/eval/numbers_verify.tex ../paper/eval/tex/tla.tex ../paper/eval/numbers_write.tex
+          git diff --exit-code ../paper/eval/numbers.tex ../paper/eval/numbers_verify.tex ../paper/eval/tex/tla.tex ../paper/eval/numbers_write.tex \
+            ../paper/eval/tex/{actions,advice,forward,object,switch,variants,write_mc}_body.tex
 
   tlc:
     runs-on: ubuntu-24.04

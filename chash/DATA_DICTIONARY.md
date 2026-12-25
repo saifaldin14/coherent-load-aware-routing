@@ -148,13 +148,36 @@ have the columns above, `keys` (distinct keys) and `obj_{upd,ins}_{01,05,1}`, th
 
 `meta_variants.csv` repeats `meta.csv` at a 25% cache for other readings of the trace, named in `variant`: `shuffled` (the requests of each second in random order), `nosets` (only DELETE is a write), `allsets` (every SET without a lease is a write).
 
+`meta_timing.csv` uses the same schema for two matching rules at 25% capacity. `same` matches a miss anywhere in the same second;
+`prior` matches a miss in the preceding second or earlier in file order in this second. In `meta_split.txt`, `leasePrevOnly`
+and `leaseLaterOnly` are the numbers of lease rows matched by the main rule but missed by `same` and `prior`, respectively.
+`setPrevOnly` and `setLaterOnly` are the corresponding counts for ordinary stores. These are row counts, before expanding
+`op_count`. Every replay removes `SET_LEASE`; the timing rules change only the interpretation of ordinary stores.
+
 `switch.csv` has one row per block of 100,000 requests of two clusters sent through one cache: the clusters, `block` (negative before the change), the database reads of each fixed action and of the online policy, and
 the online policy's action at the end of the block (0 delete, 1 update, 2 install). `margin_design.csv` (design part) has the database reads of the online policy with margins of 0, 2, 5 and 10%.
 
 ## Write actions on memcached (`results/paper_wr/`, `paper_wr_onecore/`)
 
 Files and columns are those of the other runs, with experiment `write`. Schemes: `memento+wait` (delete), `memento+updall+wait` (update),
-`memento+alloc+wait` (install), `memento+adapt+wait` (online policy). `db_reads` is the number of database reads in the window and `db_rate`
+`memento+alloc+wait` (install), `memento+adapt+wait` (online policy). `db_reads` is the rate of database reads per second and `db_rate`
 the rate of all database requests, reads and writes. The `cache_cpu`, `cache_net_mbps` and `cache_rss_mb` columns of `write_overhead.csv` are 0 because
-memcached's host was not sampled, and the `ctl_*` columns are empty. `prediction.csv` holds the simulation of the same requests, with the columns of `explore.csv`;
+memcached's host was not sampled, and the `ctl_*` columns are empty. `prediction.csv` simulates the same nominal window (arrival seeds vary), with the columns of `explore.csv`;
 `prediction_wrong_window.csv` is the superseded first version (`paper/REGISTRATIONS.md`).
+
+## Forward comparison (`results/paper_forward/`)
+
+`early.csv` uses the `explore.csv` schema. A fraction of zero selects the explicit 256 MiB floor, not a zero-byte cache.
+`choices.csv` records `cluster,choice` before the first measurement, with ties resolved in delete, update, install order.
+`later_sha256.txt` contains the hashes of raw Twitter rows 55,000,001 through 60,000,000 per cluster. The
+`forward_*` files use the bench schema above. `rep` is a matched arrival schedule here; within a cluster and round
+all three `seed` fields must match. The scheduled arrival seed is `1000 + 10 * cluster_number + rep`.
+Relative savings are computed per round, then averaged. A gap in points is the highest mean saving minus the selected mean saving.
+
+## Live transitions (`results/paper_sw/`)
+
+`switch_*` uses the bench schema above; `trace:c48to12` and `trace:c12to48` denote the two concatenations.
+In `switch_seconds.csv`, `db_rate - db_writes` is the backend read rate for that second. Compare seconds
+0 through 24 and 60 through 89 by averaging within each run, then over runs of the same action and order.
+Use `switch_summary.csv` for the complete 90-second window. These live transitions are distinct from
+the 18 simulated sequences in `paper_survey/switch.csv`.

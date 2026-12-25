@@ -126,6 +126,10 @@
 | `\numhoDelBeatenHalf` | 40 | holdout.csv, 0.5: db_delete reads > 1% more than another action |
 | `\numhoUpdBeatenHalf` | 17 | holdout.csv, 0.5: db_update reads > 1% more than another action |
 | `\numhoInsBeatenHalf` | 10 | holdout.csv, 0.5: db_allocate reads > 1% more than another action |
+| `\numtestPOne` | met | P1: 51/52 |
+| `\numtestPTwo` | met | P2: worst -1.0% |
+| `\numtestPThree` | met | P3: 24 |
+| `\numtestPFour` | met | P4: update 15, install 7 |
 | `\numrbSzNTen` | 52 | robust.csv, sizes, 0.1: clusters in the summary |
 | `\numrbSzNearTen` | 52 | robust.csv, sizes, 0.1: adaptive within 2 points of the best action |
 | `\numrbSzWorstTen` | 0.5\% | robust.csv, sizes, 0.1: adaptive's largest increase over delete |
@@ -156,6 +160,7 @@
 | `\numrbTtlWorstHalf` | 7.3\% | robust.csv, ttl, 0.5: adaptive's largest increase over delete |
 | `\numrbTtlSaveHalf` | 26 | robust.csv, ttl, 0.5: clusters where adaptive saves >= 10% |
 | `\numrbTtlInsHalf` | 26 | robust.csv, ttl, 0.5: clusters where install saves >= 10% |
+| `\numtestROne` | met | R1: P1-P3 with causal sizes and TTLs, 25% cache |
 | `\numorShift` | 9 | clusters where preloading from the whole trace moves update's saving by >= 10 points |
 | `\numorMax` | 99.9\% | update's largest saving with the preloaded cache |
 | `\numorThirtyTwo` | 99.9\% | cluster32, update's saving, preloaded |
@@ -332,6 +337,16 @@
 | `\numallN` | 81 | 25%: workloads of both companies |
 | `\numallOf` | 81 | 25%: workloads where the offline choice is within 2 points of the best |
 | `\numallAda` | 80 | 25%: workloads where the online policy is within 2 points of the best |
+| `\numallExact` | 76 | 25%: offline choice attains minimum measured miss count, including ties |
+| `\numallGap` | 0.51 | 25%: maximum offline shortfall, points of delete's reads |
+| `\numallEasy` | 20 | 25%: all three actions within two points |
+| `\numallUnique` | 19 | 25%: just one action within two points |
+| `\numallUniqueHit` | 19 | 25%: unique qualifying action chosen offline |
+| `\numupTen` | 10 | 25%: offline choice saves at least ten points over update |
+| `\numgainTw` | 0.91 | 25%: mean additional saving vs ins, points, Tw |
+| `\numgainMaxTw` | 19.49 | 25%: largest additional saving vs ins, points, Tw |
+| `\numgainMt` | 0.76 | 25%: mean additional saving vs upd, points, Mt |
+| `\numgainMaxMt` | 10.56 | 25%: largest additional saving vs upd, points, Mt |
 | `\numallDel` | 35 | 25%: workloads of both companies where always Del is within 2 points of the best |
 | `\numallUpd` | 67 | 25%: workloads of both companies where always Upd is within 2 points of the best |
 | `\numallIns` | 61 | 25%: workloads of both companies where always Ins is within 2 points of the best |
@@ -339,9 +354,54 @@
 | `\nummtOfGapMax` | 0.4 | Meta, all cache sizes: largest gap of the offline choice, points |
 | `\nummtOfGap` | 0.0 | Meta, 25%: largest gap of the offline choice, points |
 | `\nummtBestMax` | 54\% | Meta, 25%: largest saving of any action |
+| `\numrankTwitterPairs` | 52 | rankTwitter: workloads eligible under both replays |
+| `\numrankTwitterOne` | 0 | rankTwitter: no shared action within 1 points of both minima |
+| `\numrankTwitterTwo` | 0 | rankTwitter: no shared action within 2 points of both minima |
+| `\numrankTwitterFive` | 0 | rankTwitter: no shared action within 5 points of both minima |
+| `\numrankTwitterShift` | 3 | rankTwitter: installation saving changes by at least ten points |
+| `\numrankTwitterMax` | 14.8 | rankTwitter: largest absolute change in install saving (points) |
+| `\numrankPreloadPairs` | 52 | rankPreload: workloads eligible under both replays |
+| `\numrankPreloadOne` | 3 | rankPreload: no shared action within 1 points of both minima |
+| `\numrankPreloadTwo` | 3 | rankPreload: no shared action within 2 points of both minima |
+| `\numrankPreloadFive` | 2 | rankPreload: no shared action within 5 points of both minima |
+| `\numrankPreloadShift` | 4 | rankPreload: installation saving changes by at least ten points |
+| `\numrankPreloadMax` | 65.9 | rankPreload: largest absolute change in install saving (points) |
+| `\numrankRefillPairs` | 52 | rankRefill: workloads eligible under both replays |
+| `\numrankRefillOne` | 2 | rankRefill: no shared action within 1 points of both minima |
+| `\numrankRefillTwo` | 1 | rankRefill: no shared action within 2 points of both minima |
+| `\numrankRefillFive` | 0 | rankRefill: no shared action within 5 points of both minima |
+| `\numrankRefillShift` | 3 | rankRefill: installation saving changes by at least ten points |
+| `\numrankRefillMax` | 24.0 | rankRefill: largest absolute change in install saving (points) |
+| `\numrankExpiryPairs` | 52 | rankExpiry: workloads eligible under both replays |
+| `\numrankExpiryOne` | 0 | rankExpiry: no shared action within 1 points of both minima |
+| `\numrankExpiryTwo` | 0 | rankExpiry: no shared action within 2 points of both minima |
+| `\numrankExpiryFive` | 0 | rankExpiry: no shared action within 5 points of both minima |
+| `\numrankExpiryShift` | 1 | rankExpiry: installation saving changes by at least ten points |
+| `\numrankExpiryMax` | 40.8 | rankExpiry: largest absolute change in install saving (points) |
+| `\numrankMetaPairs` | 29 | rankMeta: workloads eligible under both replays |
+| `\numrankMetaOne` | 0 | rankMeta: no shared action within 1 points of both minima |
+| `\numrankMetaTwo` | 0 | rankMeta: no shared action within 2 points of both minima |
+| `\numrankMetaFive` | 0 | rankMeta: no shared action within 5 points of both minima |
+| `\numrankMetaShift` | 0 | rankMeta: installation saving changes by at least ten points |
+| `\numrankMetaMax` | 2.6 | rankMeta: largest absolute change in install saving (points) |
 | `\nummtDesignN` | 29 | Meta, design part, 25%: applications in the summary |
 | `\nummtHalf` | 2 | Meta, design part: applications where at least half of delete's misses follow a write |
 | `\nummtFew` | 23 | Meta: applications whose share (design part) is under 10% |
+| `\numtestMOne` | met | M1: 29/29 |
+| `\numtestMTwo` | met | M2: 29/29, worst -1.6% |
+| `\numtestMThree` | met | M3: under 10%: at most 4.4; from 50%: install at least 53.1 (2 applications) |
+| `\numtestMFour` | met | M4: 23/29 |
+| `\numprefixLeases` | 62{,}226 | lease-fill rows in the first million records of day one |
+| `\numprefixMain` | 98.4\% | prefix recall, main rule |
+| `\numprefixSame` | 91.8\% | prefix recall, same |
+| `\numprefixPrior` | 8.9\% | prefix recall, prior |
+| `\numrankShPairs` | 29 | rankSh: workloads eligible under both replays |
+| `\numrankShOne` | 0 | rankSh: no shared action within 1 points of both minima |
+| `\numrankShTwo` | 0 | rankSh: no shared action within 2 points of both minima |
+| `\numrankShFive` | 0 | rankSh: no shared action within 5 points of both minima |
+| `\numrankShShift` | 0 | rankSh: installation saving changes by at least ten points |
+| `\numrankShMax` | 2.8 | rankSh: largest absolute change in install saving (points) |
+| `\numvaShFrozen` | 29 | Meta, shuffled: near best keeping main interpretation's earlier choice |
 | `\numvaShN` | 29 | Meta, shuffled: applications in the summary |
 | `\numvaShDel` | 20 | Meta, shuffled, Del: applications within 2 points of the best action |
 | `\numvaShUpd` | 28 | Meta, shuffled, Upd: applications within 2 points of the best action |
@@ -349,6 +409,13 @@
 | `\numvaShOf` | 29 | Meta, shuffled, Of: applications within 2 points of the best action |
 | `\numvaShAda` | 29 | Meta, shuffled, Ada: applications within 2 points of the best action |
 | `\numvaShSave` | 5 | Meta, shuffled: applications where install saves >= 10% |
+| `\numrankNoPairs` | 28 | rankNo: workloads eligible under both replays |
+| `\numrankNoOne` | 0 | rankNo: no shared action within 1 points of both minima |
+| `\numrankNoTwo` | 0 | rankNo: no shared action within 2 points of both minima |
+| `\numrankNoFive` | 0 | rankNo: no shared action within 5 points of both minima |
+| `\numrankNoShift` | 3 | rankNo: installation saving changes by at least ten points |
+| `\numrankNoMax` | 53.3 | rankNo: largest absolute change in install saving (points) |
+| `\numvaNoFrozen` | 28 | Meta, nosets: near best keeping main interpretation's earlier choice |
 | `\numvaNoN` | 28 | Meta, nosets: applications in the summary |
 | `\numvaNoDel` | 27 | Meta, nosets, Del: applications within 2 points of the best action |
 | `\numvaNoUpd` | 28 | Meta, nosets, Upd: applications within 2 points of the best action |
@@ -356,6 +423,17 @@
 | `\numvaNoOf` | 28 | Meta, nosets, Of: applications within 2 points of the best action |
 | `\numvaNoAda` | 28 | Meta, nosets, Ada: applications within 2 points of the best action |
 | `\numvaNoSave` | 1 | Meta, nosets: applications where install saves >= 10% |
+| `\numrankAlPairs` | 29 | rankAl: workloads eligible under both replays |
+| `\numrankAlOne` | 16 | rankAl: no shared action within 1 points of both minima |
+| `\numrankAlTwo` | 15 | rankAl: no shared action within 2 points of both minima |
+| `\numrankAlFive` | 3 | rankAl: no shared action within 5 points of both minima |
+| `\numrankAlShift` | 20 | rankAl: installation saving changes by at least ten points |
+| `\numrankAlMax` | 98.9 | rankAl: largest absolute change in install saving (points) |
+| `\numrankReverse` | 14 | Meta: update leads install by >2 points, then install leads by >2 under all ordinary SETs |
+| `\numrankChangedReads` | 28 | Meta: held-out read counts changed by reclassification |
+| `\numrankMainMedian` | -0.8\% | Meta: median installation saving on common applications, main rule |
+| `\numrankAllMedian` | 20.4\% | Meta: median installation saving on common applications, all ordinary SETs |
+| `\numvaAlFrozen` | 6 | Meta, allsets: near best keeping main interpretation's earlier choice |
 | `\numvaAlN` | 29 | Meta, allsets: applications in the summary |
 | `\numvaAlDel` | 4 | Meta, allsets, Del: applications within 2 points of the best action |
 | `\numvaAlUpd` | 4 | Meta, allsets, Upd: applications within 2 points of the best action |
@@ -363,6 +441,11 @@
 | `\numvaAlOf` | 29 | Meta, allsets, Of: applications within 2 points of the best action |
 | `\numvaAlAda` | 29 | Meta, allsets, Ada: applications within 2 points of the best action |
 | `\numvaAlSave` | 20 | Meta, allsets: applications where install saves >= 10% |
+| `\numtestVOne` | met | V1: offline coverage in each registered reconstruction |
+| `\numtestVTwo` | failed | V2: delete vs install, shuffled and no sets |
+| `\numshortcutNear` | 66 | 25%: near-best count for delete / simulate / install shortcut |
+| `\numshortcutGap` | 19.49 | 25%: largest shortcut shortfall, points |
+| `\numcaseFiftyExtra` | 96{,}405 | Cluster 50: additional database reads from installing rather than updating |
 | `\nummtLoBestMax` | 4.4 | Meta: largest saving of any action where the share is under 10% |
 | `\nummtHiN` | 2 | Meta: applications whose share is at least 50% |
 | `\nummtHiInsMin` | 53 | Meta: smallest saving of install where the share is at least 50% |
@@ -377,8 +460,12 @@
 | `\numobGain` | 0.65 | 25%: most that an object-level rule gains over the best whole-cache action in any workload, points |
 | `\numobLoseLo` | 13 | Twitter, 25%: clusters where the update-or-delete rule is > 2 points below the best action, fewest over r |
 | `\numobLoseHi` | 33 | the same, most over r |
+| `\numtestOOne` | met | O1: [13, 15, 33] of 52 |
 | `\numobInsNear` | 46 | Twitter, 25%: clusters where install-or-delete at its best r is within 2 points of the best action |
+| `\numtestOTwo` | failed | O2: 46/52 |
 | `\numswCtwoFail` | 4 | sequences where the online policy is more than 5% above the best action for the second part |
+| `\numswExcessLo` | 146.9\% | C2 failures: minimum excess reads relative to the best fixed action |
+| `\numswExcessHi` | 1331.6\% | C2 failures: maximum excess reads relative to the best fixed action |
 | `\numswFewReads` | 800 | in those, the best action's database reads in the second part are below this |
 | `\numswFast` | 0.2 | million requests until the online policy keeps installing, slowest sequence |
 | `\numswSlowLo` | 2.5 | million requests until it gives installing up, fastest |
@@ -389,40 +476,86 @@
 | `\numswWins` | 6 | of those, sequences where the online policy makes fewer database reads than the frozen choice |
 | `\numswCone` | 6 | sequences where the online policy makes fewer database reads than the frozen choice |
 | `\numswCtwo` | 14 | sequences where it is within 5% of the best action for the second part |
+| `\numtestCOne` | failed | C1: 6/18 |
+| `\numtestCTwo` | failed | C2: 14/18 |
 | `\nummgZero` | 50 | design part, 25%: near best with margin ad_m0 |
 | `\nummgTwo` | 50 | design part, 25%: near best with margin ad_m2 |
 | `\nummgFive` | 43 | design part, 25%: near best with margin ad_m5 |
 | `\nummgTen` | 39 | design part, 25%: near best with margin ad_m10 |
-| `\numwrRuns` | 40 | memcached runs of the write-action study |
-| `\numwrReps` | 1 | fewest runs per cluster and scheme |
-| `\numwrRunsNote` | This draft reports the first run of every cluster, and the repeats are in progress | how many runs the memcached results rest on |
-| `\numwrProvisional` | , first run | marks the memcached verdicts until the campaign is complete |
+| `\numwrRecorded` | 200 | wr: runs recorded, including the incomplete final round |
+| `\numwrRounds` | 5 | wr: complete rounds included in comparisons |
+| `\numwrCheckedAll` | 80{,}044{,}372 | wr: reads checked in the entire snapshot |
+| `\numwrStaleAll` | 0 | wr: stale reads in the entire snapshot |
+| `\numwrFailedAll` | 0 | wr: failed writes in the entire snapshot |
+| `\numwrRuns` | 200 | memcached runs of the write-action study |
+| `\numwrReps` | 5 | fewest runs per cluster and scheme |
+| `\numwrRunsNote` | We pair by round and give 95\% Student-$t$ half-widths for read savings over 5 rounds | how many runs the memcached results rest on |
+| `\numwrProvisional` |  | marks the memcached verdicts until the campaign is complete |
 | `\numwrClusters` | 10 | clusters replayed on memcached |
 | `\numwrUpdWithin` | 8 | upd: clusters within 10 points of the prediction |
 | `\numwrUpdGap` | 17 | upd: largest gap, points |
+| `\numtestWTwo` | met | W2: 8/10 within 10 points, largest gap 16.5 |
 | `\numwrInsWithin` | 7 | ins: clusters within 10 points of the prediction |
 | `\numwrInsGap` | 26 | ins: largest gap, points |
+| `\numtestWOne` | failed | W1: 7/10 within 10 points, largest gap 26.3 |
+| `\numsameDeleteExact` | 1 | same: delete matches best fixed mean, ties included |
+| `\numsameDeleteNear` | 3 | same: delete within two points |
+| `\numsameDeleteMean` | 34.38 | same: delete mean gap, points of delete's reads |
+| `\numsameDeleteMax` | 99.27 | same: delete maximum gap, points of delete's reads |
+| `\numsameUpdateExact` | 3 | same: update matches best fixed mean, ties included |
+| `\numsameUpdateNear` | 5 | same: update within two points |
+| `\numsameUpdateMean` | 28.50 | same: update mean gap, points of delete's reads |
+| `\numsameUpdateMax` | 99.28 | same: update maximum gap, points of delete's reads |
+| `\numsameInstallExact` | 6 | same: install matches best fixed mean, ties included |
+| `\numsameInstallNear` | 9 | same: install within two points |
+| `\numsameInstallMean` | 1.14 | same: install mean gap, points of delete's reads |
+| `\numsameInstallMax` | 8.56 | same: install maximum gap, points of delete's reads |
+| `\numsameChoiceExact` | 8 | same: choice matches best fixed mean, ties included |
+| `\numsameChoiceNear` | 9 | same: choice within two points |
+| `\numsameChoiceMean` | 1.04 | same: choice mean gap, points of delete's reads |
+| `\numsameChoiceMax` | 9.75 | same: choice maximum gap, points of delete's reads |
+| `\numrankLivePairs` | 10 | rankLive: workloads eligible under both replays |
+| `\numrankLiveOne` | 0 | rankLive: no shared action within 1 points of both minima |
+| `\numrankLiveTwo` | 0 | rankLive: no shared action within 2 points of both minima |
+| `\numrankLiveFive` | 0 | rankLive: no shared action within 5 points of both minima |
+| `\numrankLiveShift` | 3 | rankLive: installation saving changes by at least ten points |
+| `\numrankLiveMax` | 26.3 | rankLive: largest absolute change in install saving (points) |
+| `\numwrErrorsN` | 5 | networked replay runs with at least one reported cache error |
+| `\numwrErrorsPeak` | 0.154\% | largest ratio of cache errors to proxy reads over all networked runs |
+| `\numwrPredTwentyFive` | 95.3\% | cluster25: predicted install saving vs delete |
+| `\numwrActualTwentyFive` | 72.0\% | cluster25: measured install saving vs delete |
+| `\numwrPredSeven` | 0.4\% | cluster7: predicted install saving vs delete |
+| `\numwrActualSeven` | 26.7\% | cluster7: measured install saving vs delete |
+| `\numwrPredFiftyTwo` | 12.7\% | cluster52: predicted install saving vs delete |
+| `\numwrActualFiftyTwo` | -0.7\% | cluster52: measured install saving vs delete |
+| `\numwrTies` | 2 | same-window: exact ties for the simulated minimum |
+| `\numwrReverse` | 10 | same-window: within two points reversing tie order |
+| `\numwrSevenGap` | 9.75 | cluster 7: measured gap of first minimizer in prediction order |
 | `\numwrChoice` | 9 | clusters where the action predicted best is measured best or within 2 points |
-| `\numwrOffWorst` | 0.4\% | largest increase over delete of the action predicted best |
+| `\numtestWThree` | met | W3: 9/10 |
+| `\numwrOffWorst` | 0.7\% | largest increase over delete of the action predicted best |
 | `\numwrAdaNear` | 9 | clusters where adaptive makes at most 5% more database reads than the best fixed action |
-| `\numwrAdaOver` | 8.2\% | largest excess of adaptive over the best fixed action |
-| `\numwrAdaWorst` | 4.1\% | largest increase of adaptive over delete |
+| `\numwrAdaOver` | 8.1\% | largest excess of adaptive over the best fixed action |
+| `\numwrAdaWorst` | 4.4\% | largest increase of adaptive over delete |
 | `\numwrAdaMax` | 99\% | largest saving of adaptive |
+| `\numtestWFive` | met | W5: 9/10 within 5%, 48:8.1, 54:0.9, 19:-0.0, 45:-0.1, 52:2.3, 43:0.0, 25:-0.5, 32:1.6, 7:-0.0, 12:-0.5 |
+| `\numtestWSix` | failed | W6: worst 4.4% |
 | `\numwrStale` | 0 | stale reads, write-action runs |
-| `\numwrChecked` | 16 | checked reads, write-action runs, millions |
+| `\numwrChecked` | 80 | checked reads, write-action runs, millions |
 | `\numwrFailed` | 0 | writes reported as failed, write-action runs |
 | `\numwrPnnMax` | 0.9 | largest p99 increase of install over delete, ms |
-| `\numwrPnnMin` | 4.7 | largest p99 decrease of install below delete, ms |
-| `\numwrTimeouts` | no | whether any cache operation timed out |
+| `\numwrPnnMin` | 4.8 | largest p99 decrease of install below delete, ms |
+| `\numwrTimeouts` | some | whether any cache operation timed out |
+| `\numtestWFour` | met | W4: 0 stale |
 | `\numwrMissN` | 30 | cluster and action pairs with a measured and a predicted miss ratio |
 | `\numwrMissSix` | 29 | pairs whose miss ratios differ by at most 6 points |
 | `\numwrMissGap` | 12 | largest difference of measured and predicted miss ratio, points |
 | `\numwrInsTen` | 5 | clusters where install saves >= 10% on memcached |
 | `\numwrInsMax` | 99\% | largest saving of install on memcached |
-| `\numwrInsWorst` | 5.0\% | largest increase of install over delete on memcached |
-| `\numwrTimeout` | 0.0\% | largest timeout share of a run that installs |
+| `\numwrInsWorst` | 5.2\% | largest increase of install over delete on memcached |
+| `\numwrTimeout` | 0.2\% | largest timeout share of a run that installs |
 | `\numwrTimeoutDel` | 0.00\% | largest timeout share of a run that deletes |
-| `\numwrLoadMax` | 24\% | largest reduction of all database requests by the adaptive policy |
+| `\numwrLoadMax` | 25\% | largest reduction of all database requests by the adaptive policy |
 | `\numwrLoadTen` | 4 | clusters where the adaptive policy saves >= 10% of all database requests |
 | `\numwrMissTwelveDel` | 72\% | cluster12: share of reads that miss when deleting |
 | `\numwrMissTwelveIns` | 0.9\% | cluster12: share of reads that miss when installing |
@@ -430,24 +563,77 @@
 | `\numwrMissThirtyTwoDel` | 100\% | cluster32: share of reads that miss when deleting |
 | `\numwrMissThirtyTwoIns` | 0.7\% | cluster32: share of reads that miss when installing |
 | `\numwrLoadThirtyTwo` | 4\% | cluster32: reduction of all database requests, adaptive |
-| `\numcoCpuDel` | 3.85 | del: proxy_cpu, mean over the clusters |
+| `\numcoCpuDel` | 3.86 | del: proxy_cpu, mean over the clusters |
 | `\numcoOpsDel` | 1.44 | del: cache_ops_per_request, mean over the clusters |
 | `\numcoNetDel` | 33.3 | del: proxy_net_mbps, mean over the clusters |
-| `\numcoRssDel` | 245 | del: proxy_rss_mb, mean over the clusters |
-| `\numcoCpuUpd` | 3.90 | upd: proxy_cpu, mean over the clusters |
+| `\numcoRssDel` | 243 | del: proxy_rss_mb, mean over the clusters |
+| `\numcoCpuUpd` | 3.88 | upd: proxy_cpu, mean over the clusters |
 | `\numcoOpsUpd` | 1.52 | upd: cache_ops_per_request, mean over the clusters |
-| `\numcoNetUpd` | 37.2 | upd: proxy_net_mbps, mean over the clusters |
-| `\numcoRssUpd` | 259 | upd: proxy_rss_mb, mean over the clusters |
-| `\numcoCpuIns` | 3.92 | ins: proxy_cpu, mean over the clusters |
+| `\numcoNetUpd` | 37.3 | upd: proxy_net_mbps, mean over the clusters |
+| `\numcoRssUpd` | 260 | upd: proxy_rss_mb, mean over the clusters |
+| `\numcoCpuIns` | 3.90 | ins: proxy_cpu, mean over the clusters |
 | `\numcoOpsIns` | 1.79 | ins: cache_ops_per_request, mean over the clusters |
-| `\numcoNetIns` | 40.0 | ins: proxy_net_mbps, mean over the clusters |
-| `\numcoRssIns` | 272 | ins: proxy_rss_mb, mean over the clusters |
-| `\numcoCpuAda` | 3.92 | ada: proxy_cpu, mean over the clusters |
+| `\numcoNetIns` | 39.9 | ins: proxy_net_mbps, mean over the clusters |
+| `\numcoRssIns` | 264 | ins: proxy_rss_mb, mean over the clusters |
+| `\numcoCpuAda` | 3.90 | ada: proxy_cpu, mean over the clusters |
 | `\numcoOpsAda` | 1.75 | ada: cache_ops_per_request, mean over the clusters |
 | `\numcoNetAda` | 39.8 | ada: proxy_net_mbps, mean over the clusters |
-| `\numcoRssAda` | 262 | ada: proxy_rss_mb, mean over the clusters |
+| `\numcoRssAda` | 263 | ada: proxy_rss_mb, mean over the clusters |
 | `\numcoOpsMore` | 24\% | install against delete: more cache operations |
 | `\numcoNetMore` | 20\% | install against delete: more proxy traffic |
+| `\numfwRecorded` | 79 | fw: runs recorded, including the incomplete final round |
+| `\numfwRounds` | 2 | fw: complete rounds included in comparisons |
+| `\numfwCheckedAll` | 32{,}580{,}497 | fw: reads checked in the entire snapshot |
+| `\numfwStaleAll` | 0 | fw: stale reads in the entire snapshot |
+| `\numfwFailedAll` | 0 | fw: failed writes in the entire snapshot |
+| `\numfwDeleteExact` | 0 | fw: delete matches best fixed mean, ties included |
+| `\numfwDeleteNear` | 2 | fw: delete within two points |
+| `\numfwDeleteMean` | 34.84 | fw: delete mean gap, points of delete's reads |
+| `\numfwDeleteMax` | 99.31 | fw: delete maximum gap, points of delete's reads |
+| `\numfwUpdateExact` | 1 | fw: update matches best fixed mean, ties included |
+| `\numfwUpdateNear` | 5 | fw: update within two points |
+| `\numfwUpdateMean` | 28.37 | fw: update mean gap, points of delete's reads |
+| `\numfwUpdateMax` | 99.31 | fw: update maximum gap, points of delete's reads |
+| `\numfwInstallExact` | 9 | fw: install matches best fixed mean, ties included |
+| `\numfwInstallNear` | 10 | fw: install within two points |
+| `\numfwInstallMean` | 0.14 | fw: install mean gap, points of delete's reads |
+| `\numfwInstallMax` | 1.35 | fw: install maximum gap, points of delete's reads |
+| `\numfwChoiceExact` | 6 | fw: choice matches best fixed mean, ties included |
+| `\numfwChoiceNear` | 9 | fw: choice within two points |
+| `\numfwChoiceMean` | 0.79 | fw: choice mean gap, points of delete's reads |
+| `\numfwChoiceMax` | 6.53 | fw: choice maximum gap, points of delete's reads |
+| `\numfwSensitivityLo` | -0.88 | smallest mean advantage over best constant omitting one cluster at a time |
+| `\numfwSensitivityHi` | -0.01 | largest mean advantage over best constant omitting one cluster at a time |
+| `\numfwSensitivityWins` | 0 | leave-one-cluster-out comparisons favoring early selection |
+| `\numfwRuns` | 60 | later-window memcached runs |
+| `\numfwChecked` | 25{,}635{,}384 | later-window reads checked |
+| `\numfwStale` | 0 | later-window stale reads |
+| `\numfwErrors` | 0 | failed writes and unchecked or malformed reads |
+| `\numfwRetries` | 0 | later-window generator retries |
+| `\numfwTies` | 2 | early-window ties for first place |
+| `\numtestFOne` | met | F1: 9/10 |
+| `\numtestFTwo` | failed | F2: mean gap in points: {'delete': 34.84214336899716, 'update': 28.371179092044184, 'install': 0.13514784868115193, 'choice': 0.7942059341098928} |
+| `\numtestFThree` | met | F3: 0 stale, 0 failed or unchecked/malformed |
+| `\numliveRecorded` | 13 | live: runs recorded, including the incomplete final round |
+| `\numliveRounds` | 1 | live: complete rounds included in comparisons |
+| `\numliveCheckedAll` | 7{,}924{,}086 | live: reads checked in the entire snapshot |
+| `\numliveStaleAll` | 0 | live: stale reads in the entire snapshot |
+| `\numliveFailedAll` | 0 | live: failed writes in the entire snapshot |
+| `\numliveBeforeToTwelve` | install | trace:c48to12: best fixed action in the first 25 s |
+| `\numliveAfterToTwelve` | install | trace:c48to12: best fixed action in the final 30 s |
+| `\numliveSaveToTwelve` | -0.3\% | trace:c48to12: online saving vs frozen over 90 s |
+| `\numliveOverToTwelve` | -0.2\% | trace:c48to12: online excess vs best fixed in final 30 s |
+| `\numliveBeforeToFortyEight` | install | trace:c12to48: best fixed action in the first 25 s |
+| `\numliveAfterToFortyEight` | update | trace:c12to48: best fixed action in the final 30 s |
+| `\numliveSaveToFortyEight` | -1.6\% | trace:c12to48: online saving vs frozen over 90 s |
+| `\numliveOverToFortyEight` | 7.3\% | trace:c12to48: online excess vs best fixed in final 30 s |
+| `\numliveStale` | 0 | live workload switches: stale reads |
+| `\numliveRuns` | 8 | live switch runs in balanced rounds |
+| `\numliveWin` | 0 | orders where online beats frozen |
+| `\numliveNear` | 1 | orders within 5% of best fixed rate in final 30 s |
+| `\numtestLOne` | failed | L1: savings over frozen: [-0.31482223112180296, -1.570017052686068] |
+| `\numtestLTwo` | failed | L2: final excess: [-0.20737830168071625, 7.283551279759082] |
+| `\numtestLThree` | met | L3: 0 stale among 5128261 checked reads |
 | `\numocRuns` | 43 | write-action runs with one core per memcached |
 | `\numocInsWithin` | 7 | one core: install within 10 points of the prediction |
 | `\numocUpdWithin` | 8 | one core: update within 10 points of the prediction |

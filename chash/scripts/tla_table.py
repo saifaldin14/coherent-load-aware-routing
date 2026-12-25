@@ -94,6 +94,8 @@ print("\n".join(lines))
 
 # Interleaving checker (go test -run TestProtocolChecker with CHECK_FULL=1).
 CHK = [
+    ("chkInstallReaders", r"allocate, 2 readers, 1 writer, 1 eviction: no violation in all (\d+) interleavings"),
+    ("chkInstallWriters", r"allocate, 1 reader, 2 writers, 1 eviction: no violation in all (\d+) interleavings"),
     ("chkLB", r"coherent load-aware routing \(d=2\), 2 readers \(one per candidate\).*?all (\d+) interleavings"),
     ("chkRtwo", r"R2, 2 readers \(one per replica\).*?all (\d+) interleavings"),
     ("chkRand", r"no violation in 0 exhaustive \+ (\d+) random"),

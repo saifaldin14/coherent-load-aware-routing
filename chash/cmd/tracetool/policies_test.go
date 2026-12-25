@@ -24,18 +24,21 @@ func TestInterpretMeta(t *testing.T) {
 	var got []string
 	parts := map[string][]byte{}
 	st := interpretMeta(strings.NewReader(trace), func(use string, _ int64, r metaRow) {
-		got = append(got, use+"rdsfl"[r.kind:r.kind+1])
+		got = append(got, use+"rdsflpt"[r.kind:r.kind+1])
 		parts[use] = append(parts[use], encodeMeta(r)...)
 	})
-	// refills (f): the SETs at 10 and 11 follow a miss; SET_LEASE (l) always is one.
-	if want := "1f 1r 1f 1s 1r 2s 1l 1d"; strings.Join(got, " ") != want {
+	// The miss is later in file order (t) for the first store and in the previous second (p) for the next.
+	if want := "1t 1r 1p 1s 1r 2s 1l 1d"; strings.Join(got, " ") != want {
 		t.Fatalf("got %v, want %s", got, want)
 	}
 	if st.reads != 5 || st.writes != 3 || st.refills != 3 || st.setRefills != 2 {
 		t.Fatalf("%+v", st)
 	}
 	sizes := (&workload.SizeDist{}).WithMin(8) // empty: a key without a known size would panic
-	for variant, want := range map[string]string{"": "rrrwrrw", "nosets": "rrrrrw", "allsets": "wrrrwwrrw"} {
+	for variant, want := range map[string]string{
+		"": "rrrwrrw", "nosets": "rrrrrw", "allsets": "wrrrwwrrw",
+		"same": "rrrwwrrw", "prior": "wrrrwrrw",
+	} {
 		var ops string
 		for _, r := range decodeMeta(parts["1"], variant, sizes) {
 			ops += "rw"[r.Op : r.Op+1]
@@ -49,6 +52,27 @@ func TestInterpretMeta(t *testing.T) {
 	}
 	if n := len(decodeMeta(parts["1"], "shuffled", sizes)); n != 7 {
 		t.Errorf("shuffled: %d requests, want 7", n)
+	}
+}
+
+func TestMetaTimingLabels(t *testing.T) {
+	trace := `10,0a,5,SET_LEASE,1,100,0,60,1,1
+10,0a,5,GET_LEASE,1,0,0,0,1,1
+10,0a,5,SET_LEASE,1,100,0,60,1,1
+11,0a,5,SET_LEASE,1,100,0,60,1,1
+11,0a,5,SET,1,100,0,60,2,2
+`
+	var rows []byte
+	stats := interpretMeta(strings.NewReader(trace), func(_ string, _ int64, r metaRow) {
+		rows = append(rows, encodeMeta(r)...)
+	})
+	if stats.leaseByRule != 3 || stats.leasePrevOnly != 1 || stats.leaseLaterOnly != 1 || stats.setRefills != 0 {
+		t.Fatalf("unexpected matches: %+v", stats)
+	}
+	for _, variant := range []string{"same", "prior", "allsets"} {
+		if len(decodeMeta(rows, variant, &workload.SizeDist{})) != 2 {
+			t.Errorf("%s must preserve the read and other tenant's store and exclude all lease fills", variant)
+		}
 	}
 }
 

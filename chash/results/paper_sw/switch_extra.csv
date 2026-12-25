@@ -1,0 +1,14 @@
+exp,spec,workload,alpha,rate,read,n,proxies,event,rep,spread_share,updates_per_write,key_bypass_share,update_conflicts_per_s,coalesced_per_s,pk_N,pk_D,pk_U,pk_R
+switch,memento+wait,trace:c48to12,0,20000,0.94,1,4,none,0,0,0,0,0,0,0,0,0,0
+switch,memento+updall+wait,trace:c48to12,0,20000,0.94,1,4,none,0,0,0.997961,0,0.0110729,0,0,0,0,0
+switch,memento+alloc+wait,trace:c48to12,0,20000,0.94,1,4,none,0,0,0.999634,0,0,0,0,0,0,0
+switch,memento+adapt+wait,trace:c48to12,0,20000,0.94,1,4,none,0,0,0.999575,0,0.0110726,0,0,0,0,0
+switch,memento+wait,trace:c12to48,0,20000,0.94,1,4,none,0,0,0,0,0,0,0,0,0,0
+switch,memento+updall+wait,trace:c12to48,0,20000,0.94,1,4,none,0,0,0.992139,0,0.066436,0,0,0,0,0
+switch,memento+alloc+wait,trace:c12to48,0,20000,0.94,1,4,none,0,0,0.998323,0,0.0442931,0,0,0,0,0
+switch,memento+adapt+wait,trace:c12to48,0,20000,0.94,1,4,none,0,0,0.998266,0,0.055365,0,0,0,0,0
+switch,memento+wait,trace:c48to12,0,20000,0.94,1,4,none,1,0,0,0,0,0,0,0,0,0
+switch,memento+updall+wait,trace:c48to12,0,20000,0.94,1,4,none,1,0,0.998001,0,0,0,0,0,0,0
+switch,memento+alloc+wait,trace:c48to12,0,20000,0.94,1,4,none,1,0,0.999579,0,0.0110728,0,0,0,0,0
+switch,memento+adapt+wait,trace:c48to12,0,20000,0.94,1,4,none,1,0,0.999578,0,0.0110731,0,0,0,0,0
+switch,memento+wait,trace:c12to48,0,20000,0.94,1,4,none,1,0,0,0,0,0,0,0,0,0

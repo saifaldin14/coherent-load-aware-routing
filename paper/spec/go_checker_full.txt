@@ -1,43 +1,85 @@
 === RUN   TestProtocolChecker
-    check_test.go:521: D, 2 readers, 1 writer, 1 eviction: no violation in all 20424 interleavings (+200000 random)
-    check_test.go:521: U, 2 readers, 1 writer, 1 eviction: no violation in all 49342 interleavings (+200000 random)
-    check_test.go:521: U, 1 reader, 2 writers, 1 eviction: no violation in all 15019 interleavings (+200000 random)
-    check_test.go:521: D, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
-    check_test.go:521: U, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
-    check_test.go:521: mixed U/D writers, 2 readers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
-    check_test.go:521: R2, 2 readers (one per replica), 1 writer, 1 eviction: no violation in all 961991 interleavings (+200000 random)
-    check_test.go:521: R2, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
-    check_test.go:521: coherent load-aware routing (d=2), 2 readers (one per candidate), 1 writer, 1 eviction: no violation in all 42037 interleavings (+200000 random)
-    check_test.go:521: coherent load-aware routing (d=2), 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
-    check_test.go:519: as deployed: load-aware routing invalidating only the primary: violation after all 6 interleavings (+0 random): r2 read v0 after v1 was acknowledged
+    check_test.go:546: D, 2 readers, 1 writer, 1 eviction: no violation in all 20424 interleavings (+200000 random)
+    check_test.go:546: U, 2 readers, 1 writer, 1 eviction: no violation in all 49342 interleavings (+200000 random)
+    check_test.go:546: U, 1 reader, 2 writers, 1 eviction: no violation in all 15019 interleavings (+200000 random)
+    check_test.go:546: D, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: U, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: mixed U/D writers, 2 readers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: update-all, 2 readers, 1 writer, 1 eviction: no violation in all 49342 interleavings (+200000 random)
+    check_test.go:546: update-all, 1 reader, 2 writers, 1 eviction: no violation in all 15019 interleavings (+200000 random)
+    check_test.go:546: update-all, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: mixed update-all/D writers, 2 readers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: allocate, 1 reader, 1 writer, 1 eviction: no violation in all 392 interleavings (+200000 random)
+    check_test.go:546: allocate, 2 readers, 1 writer, 1 eviction: no violation in all 131106 interleavings (+200000 random)
+    check_test.go:546: allocate, 1 reader, 2 writers, 1 eviction: no violation in all 193230 interleavings (+200000 random)
+    check_test.go:546: allocate, 2 readers, 2 writers, 1 eviction, warm: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: allocate, 2 readers, 3 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: mixed allocate/D/update-all writers, 2 readers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: allocate with client versions falls back to update, 1 reader, 2 writers: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:544: mutation: allocate takes its token after the commit: violation after 0 exhaustive + 37 random interleavings: r1 read v1 after v2 was acknowledged
+          w2 -> db db S v2
+          evict s0
+          w1 -> db db S v1
+          w1 -> s0 mg k
+          w1 -> s0 ms k C1798232584863366001 v2
+          w2 -> s0 mg k
+          w2 -> s0 ms k C1798232584863366002 v1
+          r1 start
+          r1 -> s0 mg k
+    check_test.go:544: mutation: allocate with client-assigned versions: violation after 0 exhaustive + 355 random interleavings: r1 read v1 after v2 was acknowledged
+          evict s0
+          w2 -> s0 mg k
+          w2 -> db db S v2
+          w2 -> s0 ms k C1798232584904682001 v2
+          w1 -> s0 mg k
+          r1 start
+          w1 -> db db S v1
+          w1 -> s0 ms k C1798232584904682002 v1
+          r1 -> s0 mg k
+    check_test.go:546: R2, 2 readers (one per replica), 1 writer, 1 eviction: no violation in all 961991 interleavings (+200000 random)
+    check_test.go:546: R2, 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:546: coherent load-aware routing (d=2), 2 readers (one per candidate), 1 writer, 1 eviction: no violation in all 42037 interleavings (+200000 random)
+    check_test.go:546: coherent load-aware routing (d=2), 2 readers, 2 writers, 1 eviction: no violation in 0 exhaustive + 200000 random interleavings
+    check_test.go:544: primary-only invalidation: load-aware routing invalidating only the primary: violation after all 6 interleavings (+0 random): r2 read v0 after v1 was acknowledged
           r1 start
           r1 -> s0 mg k
           w1 -> db db S v1
           w1 -> s0 md k
           r2 start
           r2 -> s1 mg k
-    check_test.go:519: mutation: update overwrites placeholder: violation after 0 exhaustive + 54 random interleavings: r2 read v1 after v2 was acknowledged
+    check_test.go:544: mutation: update overwrites placeholder: violation after 0 exhaustive + 54 random interleavings: r2 read v1 after v2 was acknowledged
           w2 -> db db S v2
           r1 start
           w2 -> s0 mg k
           w1 -> db db S v1
           r1 -> s0 mg k
           w1 -> s0 mg k
-          w1 -> s0 ms k C1 v1
+          w1 -> s0 ms k C1798232838324519001 v1
           r2 start
           r2 -> s0 mg k
           r1 -> db db G
-          r1 -> s0 ms k C1 v2
-    check_test.go:519: mutation: acknowledge before invalidation: violation after all 4 interleavings (+0 random): r2 read v0 after v1 was acknowledged
+          r1 -> s0 ms k C1798232838324519001 v2
+    check_test.go:544: mutation: update-all overwrites placeholder: violation after 0 exhaustive + 54 random interleavings: r2 read v1 after v2 was acknowledged
+          w2 -> db db S v2
+          r1 start
+          w2 -> s0 mg k
+          w1 -> db db S v1
+          r1 -> s0 mg k
+          w1 -> s0 mg k
+          w1 -> s0 ms k C1798232838332972001 v1
+          r2 start
+          r2 -> s0 mg k
+          r1 -> db db G
+          r1 -> s0 ms k C1798232838332972001 v2
+    check_test.go:544: mutation: acknowledge before invalidation: violation after all 4 interleavings (+0 random): r2 read v0 after v1 was acknowledged
           r1 start
           r1 -> s0 mg k
           r1 -> db db G
-          r1 -> s0 ms k C1 v0
+          r1 -> s0 ms k C1798232838333348001 v0
           w1 -> db db S v1
           r2 start
           r2 -> s0 mg k
           w1 -> s0 md k
---- PASS: TestProtocolChecker (806.90s)
+--- PASS: TestProtocolChecker (822.84s)
 PASS
-ok  	chash/cmd/sproxy	807.155s
-exit 0
+ok  	chash/cmd/sproxy	823.089s

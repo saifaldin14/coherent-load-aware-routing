@@ -544,3 +544,35 @@ individual gaps and the mean over clusters, without a population-level significa
 
 F1 alone does not establish a benefit over a fixed action. If F2 fails, do not recommend the
 selector as superior on memcached. The two-point cutoff and counts do not imply a latency gain.
+
+## Exploratory checks of the logged order and refill window (25 December 2026)
+
+These follow the original Meta comparisons. We have already seen those results and inspected
+the operation order in a prefix of the first day. These checks are not preregistered. They do
+not change M1--M4 or V1--V2.
+
+Hold the application, anonymized key, and evidence of a miss fixed. Test two variations of
+the matching rule. `prior` considers only misses already encountered in the file, within
+the current or preceding second. `same` considers every miss in the store's second but
+does not match across a second boundary. Check recall on SET_LEASE rows with the label
+hidden from the matching rule, then honor the labels in every replay. Only ordinary SETs
+change interpretation. Evaluate both rules at 25% capacity over the original split files'
+row boundaries, expanding counts, warming on 48% of each reconstructed stream and applying
+the original eligibility rule. Compare identical application IDs across interpretations.
+There is no write ground truth for ordinary SETs; these are sensitivity checks, not estimates
+of the error rate of an operational system.
+
+## Reported sample and deviations, 25 December 2026
+
+The manuscript uses the matched blocks at the 18:39 Eastern data cutoff, chosen after inspecting
+the early results. All archived rows are retained. In `paper_wr` all five rounds (200 runs)
+enter. In `paper_forward`, rounds 0 and 1 (60 of 79 recorded runs) enter; in `paper_sw`, round
+0 (8 of 13 recorded runs) enters. The comparison set includes every action on every workload
+in those rounds. The smaller F and L samples differ from the planned three and five rounds.
+Their threshold checks are descriptive, not full-protocol decisions.
+
+W1 and W6 failed; W2 through W5 held. W1 rules out using the simulations as evidence about
+deployment. In the reported sample the forward choice meets F1 but not F2; F3 holds.
+Neither transition order meets L1, only one meets L2, and L3 holds. The paired disagreement
+measure, reversal counts, frozen reinterpretation checks and one-million-row timing diagnostic
+are exploratory. The prefix is distinct from the five-day audit of the main refill rule.

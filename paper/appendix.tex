@@ -27,11 +27,18 @@
 \captionsetup[table]{skip=4pt}
 \newcommand{\apptab}[2]{\par\bigskip\noindent\begin{minipage}{\textwidth}\centering\captionof{table}{#2}\IfFileExists{eval/tex/#1}{\resizebox{\textwidth}{!}{\input{eval/tex/#1}}}{\fbox{pending}}\end{minipage}\par}
 
-\title{Delete, Update or Install? What a Write Should Do to a Look-Aside Cache\\[2pt]\large Supplementary material}
+\title{When Write Policies Change Rank in Look-Aside Caches\\[2pt]\large Supplementary material}
 \date{}
 \begin{document}
 \maketitle
-\noindent Table A1 is generated from the TLC outputs by \texttt{scripts/tla\_table.py}; every other
+\noindent The write-action tables below use the same workload identifiers as
+the main paper. For each workload the early simulation selects the smallest read
+count, preferring delete, update and install in that order for ties. The later
+simulation scores the selected action using a fresh cache. The controller is
+used only by the online policy. The separate replication experiments are not
+included in these counts.
+
+Table A1 is generated from the TLC outputs by \texttt{scripts/tla\_table.py}; every other
 coherence table is generated from the raw results of the registered campaign by
 \texttt{scripts/coh\_analyze.py}. Values are means over the runs of each configuration (10 for the
 headline configurations, 5 for the others) with 95\% confidence-interval half-widths (Student $t$).
@@ -221,15 +228,80 @@ RJ-CH & slots + random jumps & load $\le(1+\varepsilon)\bar L$ \\
 \apptab{cmp_rjval.tex}{Reproducing RJ-CH: \% of $10^3$ bins full after $10^4$ insertions, for CH-BL with one ring point per bin, RJ-CH, and CH-BL with 100 points per bin (mean of 20 trials).}
 
 
+\clearpage
+\section*{Predictions and outcomes for the write-action study}
+The identifiers refer to the experiment log. Near means at most two percentage points of the
+deletion baseline above the best fixed action. A percentage above the minimum uses
+that minimum as denominator. Individual simulations use 25\% capacity. The paired
+conflict analysis in the main paper is exploratory and has no registered threshold test.
+
+\paragraph{Analysis sample.} We used all \numwrRounds{} networked rounds.
+The forward protocol specified three rounds and the live transition protocol
+specified five. For this analysis we used the first \numfwRounds{} forward
+rounds and the first \numliveRounds{} transition round, the complete blocks
+at the reporting cutoff. Each forward block includes all ten clusters and
+three fixed actions; each transition block includes both orders and four
+policies. No run was selected by its outcome. The cutoff was chosen after
+observing results. The F and L entries compare this smaller sample with
+the recorded thresholds and do not constitute full-protocol tests.
+
+\begin{center}\small
+\begin{tabular}{@{}lp{9.9cm}r@{}}
+\toprule
+ID & Prediction & Outcome \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Twitter held-out simulation}} \\
+P1 & Online near in $\geq90\%$ of clusters & \numhoNearQuarter{} of \numhoNQuarter{} \numtestPOne \\
+P2 & Online never over 2\% worse than deleting & \numhoAdaWorstQuarter{} \numtestPTwo \\
+P3 & Online saves $\geq10\%$ in $\geq15$ clusters & \numhoAdaSaveQuarter{} \numtestPThree \\
+P4 & Update and install each exceed another action's reads by $>1\%$ in $\geq5$ clusters & \numhoUpdBeatenQuarter, \numhoInsBeatenQuarter{} \numtestPFour \\
+R1 & P1--P3 hold with past sizes and with expiry & both \numtestROne \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Meta applications}} \\
+M1 & Offline choice near in $\geq90\%$ & \nummtOfNearQuarter{} of \nummtNQuarter{} \numtestMOne \\
+M2 & Online near in $\geq90\%$, never over 2\% worse than deletion & \nummtAdaNearQuarter, \nummtAdaWorstQuarter{} \numtestMTwo \\
+M3 & Low group saves $\leq10\%$; install saves $\geq5\%$ in high group & \nummtLoBestMax\%, \nummtHiInsMin\% \numtestMThree \\
+M4 & Post-write miss share below 10\% in most applications & \nummtFew{} of \nummtNQuarter{} \numtestMFour \\
+V1 & M1 holds when selecting separately under each reconstruction & all \numtestVOne \\
+V2 & Delete covers more than install after shuffling and with no ordinary store treated as a write & \numvaNoDel{} vs. \numvaNoIns{} \numtestVTwo \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Object-level choices and simulated workload changes}} \\
+O1 & Update or delete misses the two-point target in $\geq8$ clusters at every ratio & \numobLoseLo{} to \numobLoseHi{} \numtestOOne \\
+O2 & Install or delete near in $\geq90\%$, using the best ratio for each cluster & \numobInsNear{} of \numhoNQuarter{} \numtestOTwo \\
+C1 & Online beats frozen in $\geq15$ of 18 sequences & \numswCone{} \numtestCOne \\
+C2 & Online within 5\% of best in $\geq15$ of 18 sequences & \numswCtwo{} \numtestCTwo \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Networked memcached, \numwrRounds{} rounds}} \\
+W1 & Install saving within ten points of prediction in $\geq8$ clusters & \numwrInsWithin{} \numtestWOne \\
+W2 & Update saving within ten points of prediction in $\geq8$ clusters & \numwrUpdWithin{} \numtestWTwo \\
+W3 & Predicted winner near in $\geq8$ clusters & \numwrChoice{} \numtestWThree \\
+W4 & No stale read & \numwrStale{} \numtestWFour \\
+W5 & Online within 5\% of best in $\geq8$ clusters & \numwrAdaNear{} \numtestWFive \\
+W6 & Online never over 2\% worse than deleting & \numwrAdaWorst{} \numtestWSix \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Forward replay, \numfwRuns{} runs}} \\
+F1 & Early choice near in $\geq8$ clusters & \numfwChoiceNear{} \numtestFOne \\
+F2 & Mean gap below that of every constant (choice vs. install, points) & \numfwChoiceMean{} vs. \numfwInstallMean{} \numtestFTwo \\
+F3 & No stale, unchecked or malformed read, no failed write & \numfwStale, \numfwErrors{} \numtestFThree \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Live transitions, \numliveRuns{} runs}} \\
+L1 & Online beats the frozen choice over 90\,s in both orders & \numliveWin{} of 2 \numtestLOne \\
+L2 & Final excess over the best fixed action at most 5\% in both orders & \numliveNear{} of 2 \numtestLTwo \\
+L3 & No stale read & \numliveStale{} \numtestLThree \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
 \section*{Write actions, per cluster}
 \noindent Database reads saved against deleting (\%) on the held-out requests, from an empty cache. ``Follow a write'' is the share
 of delete's misses whose previous request was a write (design part, 25\% cache); -- marks clusters outside the summary.
-\begin{center}\footnotesize
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \input{eval/tex/write_clusters_body.tex}
 \begin{tabular}{@{}rrrrrrrrrrrr@{}}
 \toprule
 & & & \multicolumn{3}{c}{10\% cache} & \multicolumn{3}{c}{25\% cache} & \multicolumn{3}{c}{50\% cache} \\
-Cluster & Writes (\%) & Follow a write (\%) & update & install & adaptive & update & install & adaptive & update & install & adaptive \\
+Cluster & Writes (\%) & Follow a write (\%) & update & install & online & update & install & online & update & install & online \\
 \midrule
 \writeclusterrows
 \bottomrule
@@ -238,7 +310,7 @@ Cluster & Writes (\%) & Follow a write (\%) & update & install & adaptive & upda
 
 \section*{Write actions, per application at Meta}
 \noindent As above, for the applications of Meta's trace with at least a million requests in each half. Applications are named by their anonymised identifier in the trace.
-\begin{center}\footnotesize
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \input{eval/tex/meta_apps_body.tex}
 \begin{tabular}{@{}rrrrrrrrrrrr@{}}
 \toprule

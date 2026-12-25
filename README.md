@@ -1,8 +1,8 @@
-# Delete, Update or Install? What a Write Should Do to a Look-Aside Cache
+# When Write Policies Change Rank in Look-Aside Caches
 
 Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
 
-When an application writes to its database, it can delete the cached copy, update it, or install the new value even if there is no copy. The paper compares the three on 54 production cache clusters at Twitter and 40 applications at Meta, shows that a small simulation picks the best one, before deployment or online, gives a protocol that makes installing safe on unmodified memcached, and runs on real memcached. The supplement measures how stale load-aware routers are in front of data that changes, and covers CoLA, a coherent hot-key replication protocol, and a comparison of ten key-to-server mappings.
+The paper compares deleting, updating and installing values in look-aside caches. It asks when two reconstructions of the same workload lead to incompatible recommendations, and when the recommended action survives even though the predicted savings do not. It uses traces from 54 Twitter cache clusters and 40 Meta applications, followed by same-window and disjoint-window memcached replays. The offline and online selectors are evaluated alongside the three constant actions. The supplement reports workload-level results, coherent hot-key replication and a comparison of ten key-to-server mappings.
 
 | Path | Contents |
 |---|---|
@@ -23,7 +23,8 @@ Quick start (Go 1.24.2; Python 3.12 with `pip install -r chash/requirements.txt`
 ```
 cd chash
 go build -o /tmp/tracetool ./cmd/tracetool
-bash scripts/quick_check.sh /tmp/tracetool   # under a minute: the paper's main finding on trace samples
+bash scripts/quick_check.sh /tmp/tracetool   # small examples of how write actions differ
+python3 scripts/write_numbers.py ../paper    # score the archived simulations and live measurements
 bash scripts/smoke.sh        # supplement, about 3 minutes on one machine: CH-BL with primary-only invalidation is stale, CoLA is coherent
 bash scripts/make_paper.sh   # regenerate every number, table and figure from the archived results and build the paper
 ```

@@ -209,6 +209,7 @@ type env struct {
 	traces                         map[string][]workload.TraceRecord
 	traceMax                       int
 	workers                        int
+	arrivalSeed                    int64
 	gutterN                        int
 	outDir                         string
 	maxStall                       time.Duration
@@ -412,7 +413,10 @@ func (e *env) runLoad(g gen, rate float64, proxies []string, vt *versionTable, v
 			e.worker(proxies[w%len(proxies)], jobs, res, c, vt, verCtr)
 		}(w, conns[w])
 	}
-	res.seed = t0.UnixNano()
+	res.seed = e.arrivalSeed
+	if res.seed == 0 {
+		res.seed = t0.UnixNano()
+	}
 	rng := rand.New(rand.NewSource(res.seed))
 	start := t0.Add(-time.Duration(e.warm) * time.Second)
 	end := t0.Add(time.Duration(e.dur) * time.Second)
@@ -1248,6 +1252,7 @@ func main() {
 	flag.BoolVar(&e.emptyStart, "empty-start", false, "start from empty caches; the default pre-loads the most requested keys, which for a trace uses its future")
 	flag.Int64Var(&e.minCache, "min-cache", 0, "smallest total cache in bytes (memcached needs memory per item-size class)")
 	flag.IntVar(&e.workers, "workers", 1024, "generator connections")
+	flag.Int64Var(&e.arrivalSeed, "arrival-seed", 0, "Poisson arrival seed for this invocation (0: use each run's start time)")
 	flag.IntVar(&e.gutterN, "gutter", 1, "gutter servers (taken from the highest IDs)")
 	flag.StringVar(&e.outDir, "out", "results/paper", "output directory")
 	flag.DurationVar(&e.maxStall, "max-stall", time.Second, "retry runs whose generator stalled longer")

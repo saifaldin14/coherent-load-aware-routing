@@ -74,7 +74,7 @@ func main() {
 	splitDir := flag.String("meta-split", "", "split Meta's kvcache/202401 trace on stdin by application into this directory")
 	splitMid := flag.Int64("meta-mid", 0, "-meta-split: op_time at which the second half begins")
 	metaRun := flag.String("meta-run", "", "with -explore: run -policies on this file of -meta-split")
-	metaVariant := flag.String("meta-variant", "", "-meta-run: interpretation of the trace (shuffled, allsets or nosets)")
+	metaVariant := flag.String("meta-variant", "", "-meta-run: interpretation of the trace (shuffled, allsets, nosets, same or prior)")
 	switchOf := flag.String("switch", "", "two Twitter trace files a.csv,b.csv, replayed one after the other")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
@@ -116,6 +116,11 @@ func main() {
 			log.Fatal(err)
 		}
 		if *metaRun != "" {
+			switch *metaVariant {
+			case "", "shuffled", "allsets", "nosets", "same", "prior":
+			default:
+				log.Fatalf("unknown Meta interpretation: %q", *metaVariant)
+			}
 			reqs := readMeta(*metaRun, *metaVariant, sizes)
 			data, keys := dataOf(reqs)
 			name := strings.TrimSuffix((*metaRun)[strings.LastIndex(*metaRun, "/")+1:], ".bin")

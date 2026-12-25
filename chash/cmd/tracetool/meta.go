@@ -22,11 +22,13 @@ import (
 type metaKind uint8
 
 const (
-	metaRead   metaKind = iota
-	metaDelete          // a write
-	metaSet             // a write by the refill rule
-	metaRefill          // a SET that the rule calls a refill
-	metaLease           // SET_LEASE, always a refill
+	metaRead      metaKind = iota
+	metaDelete             // a write
+	metaSet                // a write by the refill rule
+	metaRefill             // a SET that the rule calls a refill
+	metaLease              // SET_LEASE, always a refill
+	metaPrevOnly           // miss in the preceding second only
+	metaLaterOnly          // first eligible miss is later in the same second's file order
 )
 
 // requests is how many replayed requests a row stands for.
@@ -48,15 +50,14 @@ type metaRow struct {
 }
 
 type metaRaw struct {
-	h       uint64
-	use     string
-	op      string
-	size    uint32
-	count   uint32
-	hits    uint32
-	ksize   uint16
-	time    int64
-	refills bool
+	h     uint64
+	use   string
+	op    string
+	size  uint32
+	count uint32
+	hits  uint32
+	ksize uint16
+	time  int64
 }
 
 type metaKey struct {
@@ -69,6 +70,8 @@ type metaStats struct {
 	rows, reads, writes, refills   int64 // requests, except rows
 	leaseRows, leaseByRule         int64 // SET_LEASE rows, and those the rule for SET would mark
 	setRows, setRefills, otherRows int64
+	leasePrevOnly, leaseLaterOnly  int64
+	setPrevOnly, setLaterOnly      int64
 }
 
 func parseMeta(line string) (metaRaw, bool) {
@@ -100,6 +103,7 @@ func interpretMeta(r io.Reader, emit func(use string, t int64, row metaRow)) met
 	prev, cur := map[metaKey]bool{}, map[metaKey]bool{} // keys whose reads missed
 	flush := func() {
 		seen := map[string]bool{}
+		earlier := map[metaKey]bool{}
 		for _, x := range sec {
 			st.rows++
 			k := metaKey{x.h, x.use}
@@ -107,10 +111,18 @@ func interpretMeta(r io.Reader, emit func(use string, t int64, row metaRow)) met
 			switch x.op {
 			case "GET", "GET_LEASE":
 				st.reads += int64(x.count)
+				if x.hits < x.count {
+					earlier[k] = true
+				}
 			case "SET_LEASE":
 				st.leaseRows++
 				if cur[k] || prev[k] {
 					st.leaseByRule++
+					if !cur[k] {
+						st.leasePrevOnly++
+					} else if !prev[k] && !earlier[k] {
+						st.leaseLaterOnly++
+					}
 				}
 				st.refills += int64(x.count)
 				row.kind = metaLease
@@ -120,6 +132,13 @@ func interpretMeta(r io.Reader, emit func(use string, t int64, row metaRow)) met
 					st.setRefills++
 					st.refills += int64(x.count)
 					row.kind = metaRefill
+					if !cur[k] {
+						st.setPrevOnly++
+						row.kind = metaPrevOnly
+					} else if !prev[k] && !earlier[k] {
+						st.setLaterOnly++
+						row.kind = metaLaterOnly
+					}
 					break
 				}
 				row.kind = metaSet
@@ -246,7 +265,9 @@ func metaSplit(in io.Reader, dir string, mid int64, limit, least int64) {
 // readMeta returns the requests of one part under a variant of the interpretation:
 // "" (the refill rule, rows in the order of the file), "shuffled" (the requests of
 // each second in random order), "allsets" (every SET without a lease is a write)
-// or "nosets" (only DELETE is a write). As for the Twitter traces, every request has
+// or "nosets" (only DELETE is a write). The two timing checks exclude matches
+// solely in the previous second ("same") or later in file order ("prior").
+// As for the Twitter traces, every request has
 // the key's last value size in the part, which may come from a refill.
 func readMeta(path, variant string, sizes *workload.SizeDist) []workload.Request {
 	b, err := os.ReadFile(path)
@@ -278,15 +299,16 @@ func decodeMeta(b []byte, variant string, sizes *workload.SizeDist) []workload.R
 			shuffle()
 		}
 		op := workload.Set
-		switch metaKind(b[i+18] &^ metaFirst) {
+		kind := metaKind(b[i+18] &^ metaFirst)
+		switch kind {
 		case metaRead:
 			op = workload.Get
 		case metaSet:
 			if variant == "nosets" {
 				continue
 			}
-		case metaRefill:
-			if variant != "allsets" {
+		case metaRefill, metaPrevOnly, metaLaterOnly:
+			if variant != "allsets" && !(variant == "same" && kind == metaPrevOnly) && !(variant == "prior" && kind == metaLaterOnly) {
 				continue
 			}
 		case metaLease:
