@@ -255,3 +255,18 @@ registered comparison uses that run.
 **Reporting.** T3 and T4 are reported as registered. Added next to them: update-all against delete with
 the same waiting policy (both waiting, and both not waiting), labelled as added after the fact.
 
+## Trace runs with a fresh memcached per cluster (written 25 December 2026, after the trace runs)
+
+**Why.** The trace runs of the update-or-delete queue restarted memcached only once, and memcached
+kept its memory pages assigned to the item sizes of earlier clusters. From the third cluster on, the
+server held far less data than in the follow-up runs, which restarted it before each cluster (cluster16:
+29 MB against 44 MB; cluster51: 18 MB against 39 MB, with a 64 MB limit). Those runs are not used: they
+test a cache smaller than the one the predictions assume, and comparing them with the follow-up
+compares two memory layouts. They are kept in `chash/results/paper_ud_carryover/`. Seen before writing
+this: all of their results.
+
+**Rerun** (`scripts/paper_queue_ud2.sh`): all 10 clusters, 5 runs each of `memento`, `memento+wait`,
+`memento+upd`, `memento+updall` and `memento+updall+wait`, interleaved, with memcached restarted before
+each cluster. Settings, seeds and predictions are unchanged. The hypotheses T3 and T4 are judged on
+these runs only; the comparisons with the same waiting policy stay labelled as added after the fact.
+
