@@ -510,3 +510,37 @@ The ranking of the fixed actions at Meta changed. Deleting is near the best in 2
 
 **Expectation for the variants: failed in part.** The offline choice is near the best in every application in all of them (29 of 29, 29 of 29, 28 of 28, 29 of 29). Shuffled seconds change little (deleting 20, installing 14). With no SET as a write, installing is near the
 best in 28 applications and deleting in 27, where we had expected deleting to stay ahead. With every SET as a write installing is near the best in all 29 and deleting in 4.
+
+## Forward transfer to memcached (25 December 2026, before the new replay)
+
+W3 compared a simulation to measurements of approximately the same requests. Always installing also
+met its two-point criterion in nine of ten clusters in the first round. This motivates a separate
+test. We have seen the Twitter design and held-out simulations, the first memcached round and
+the sensitivity analyses of the advice table. We have not examined the new replay window.
+The new test does not replace W1--W6 or change their decision rule.
+
+Use the same ten Twitter clusters (7, 12, 19, 25, 32, 43, 45, 48, 52, 54). Fix the byte budget at
+256 MiB for both windows, independent of the later working set. On the first 5M raw rows, separate
+refills as before and warm for 2.4M retained requests. Choose the fixed action with fewest simulated
+database reads, breaking exact ties in order delete, update, install. Save these choices before
+measuring anything. Replay only rows 55,000,001 through 60,000,000, starting with no state from
+the earlier window. Rows 50,000,001 through 55,000,000 were used for the simulation study.
+
+On one Linux host use loopback, four proxies, the 5 ms versioned backend and a fresh memcached
+process per action with one worker on two cores. Run each fixed action three times, rotating the
+order by one position each round. Within a cluster and round use the same Poisson arrival seed
+and trace for all three actions. Offer 20,000 requests/s, warm 60 s, measure 30 s. Use the existing
+benchmark's stall rule and retain the manifests. No substitution for missing clusters, no fitting
+to the later window, no exclusion based on measured hits. Report failures and incomplete runs.
+
+For each cluster average the three paired percentage savings against delete. The gap is the best
+of the three means minus the chosen action's mean, in points of delete's reads. Compare to all
+fixed actions on the same clusters, including the strongest constant in hindsight. Give the
+individual gaps and the mean over clusters, without a population-level significance claim.
+
+- **F1:** the frozen choice is within two points in at least eight of the ten clusters.
+- **F2:** its mean gap is strictly smaller than that of each constant action. A tie fails.
+- **F3:** there are no stale reads, failed writes or unchecked or malformed reads.
+
+F1 alone does not establish a benefit over a fixed action. If F2 fails, do not recommend the
+selector as superior on memcached. The two-point cutoff and counts do not imply a latency gain.
