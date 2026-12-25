@@ -42,7 +42,7 @@ if [ "${SYNC:-0}" = 1 ]; then
     [ -s "results/paper_v3/$f" ] || rm -f "results/paper_v3/$f"
   done
   # 8-proxy rerun, and the update-or-delete campaign (paper_queue_ud.sh).
-  for pair in v3p8:stale ud2:trace ud:udz; do
+  for pair in v3p8:stale ud:udz wr:write; do
     dir=results/paper_${pair%:*} exp=${pair#*:}
     mkdir -p $dir
     for f in summary extra overhead seconds; do
@@ -69,8 +69,8 @@ python3 scripts/coh_analyze.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_figs.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_numbers.py "$RES" "$PAPER"
 python3 scripts/tla_table.py "$PAPER" > /dev/null
-# Update or delete: survey, predictions and trace runs (registered in paper/REGISTRATIONS.md).
-python3 scripts/ud_numbers.py "$PAPER"
+# Delete, update or install: simulation, predictions and memcached runs (registered in paper/REGISTRATIONS.md).
+python3 scripts/write_numbers.py "$PAPER"
 # Part I (comparison of mappings): tables from scripts/analyze.py, then figures and numbers.
 python3 scripts/analyze.py > /dev/null
 for t in e1_balance:e1 e3_remap:remap e3_all:e3 e4_cost:e4 rjch_validation:rjval e2_alpha099:e2 \

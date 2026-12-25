@@ -173,10 +173,10 @@ if f:
 pred = pd.read_csv(path("paper_wr", "prediction.csv")).set_index("cluster")
 order = list(pred.index)
 P = {"upd": 100 * (1 - pred.db_update / pred.db_delete), "ins": 100 * (1 - pred.db_allocate / pred.db_delete)}
-SP = {"del": "memento+wait", "upd": "memento+updall+wait", "ins": "memento+alloc+wait"}
+SP = {"del": "memento+wait", "upd": "memento+updall+wait", "ins": "memento+alloc+wait", "ada": "memento+adapt+wait"}
 f = path("paper_wr", "write_summary.csv")
 t = pd.read_csv(f) if f else pd.DataFrame(columns=["workload", "spec", "rep"])
-M, rows, reps = {"upd": {}, "ins": {}}, [], []
+M, rows, reps = {"upd": {}, "ins": {}, "ada": {}}, [], []
 lat = {}
 for c in order:
     w = t[t.workload == "trace:c" + c[7:]]
@@ -190,8 +190,8 @@ for c in order:
     lat[c] = {k: by[k].p99_ms.mean() for k in by}
     cell = lambda k: f"{M[k][c][0]:.1f}" + ("" if np.isnan(M[k][c][1]) else f" $\\pm$ {M[k][c][1]:.1f}")
     rows.append(f"{c[7:]} & {100 * pred.writes[c] / (pred.reads[c] + pred.writes[c]):.0f} & {by['del'].db_reads.mean():,.0f} & "
-                f"{P['upd'][c]:.1f} & {cell('upd')} & {P['ins'][c]:.1f} & {cell('ins')} & " +
-                " & ".join(f"{lat[c][k]:.1f}" for k in ("del", "upd", "ins")) + " \\\\")
+                f"{P['upd'][c]:.1f} & {cell('upd')} & {P['ins'][c]:.1f} & {cell('ins')} & {cell('ada')} & " +
+                " & ".join(f"{lat[c][k]:.1f}" for k in ("del", "upd", "ins", "ada")) + " \\\\")
 open(os.path.join(TEX, "write_mc_body.tex"), "w").write("\\newcommand{\\writemcrows}{" + "%\n" + "\n".join(rows) + "}\n")
 have = len(M["ins"]) == len(order)
 put("wrRuns", len(t) if len(t) else None, "memcached runs of the write-action study")
@@ -210,6 +210,14 @@ for c in M["ins"]:
     ok += max(m.values()) - m[max(p, key=p.get)] <= 2
 put("wrChoice", ok if have else None, "clusters where the action predicted best is measured best or within 2 points")
 verdict("W3", ok >= 8 if have else None, f"{ok}/{len(M['ins'])}")
+over = {c: 100 * ((1 - M["ada"][c][0] / 100) / min(1.0, *(1 - M[k][c][0] / 100 for k in ("upd", "ins"))) - 1) for c in M["ada"]}
+put("wrAdaNear", sum(x <= 5 for x in over.values()) if have else None, "clusters where adaptive makes at most 5% more database reads than the best fixed action")
+put("wrAdaOver", pct(max(over.values()), 1) if have else None, "largest excess of adaptive over the best fixed action")
+worst = -min((v[0] for v in M["ada"].values()), default=0)
+put("wrAdaWorst", pct(max(0, worst), 1) if have else None, "largest increase of adaptive over delete")
+put("wrAdaMax", pct(max((v[0] for v in M["ada"].values()), default=0)) if have else None, "largest saving of adaptive")
+verdict("W5", sum(x <= 5 for x in over.values()) >= 8 if have else None, f"{sum(x <= 5 for x in over.values())}/{len(over)} within 5%, {', '.join(f'{c[7:]}:{x:.1f}' for c, x in over.items())}")
+verdict("W6", worst <= 2 if have else None, f"worst {worst:.1f}%")
 if len(t):
     put("wrStale", int(t.stale.sum()), "stale reads, write-action runs")
     put("wrChecked", f"{t.checked.sum() / 1e6:.0f}", "checked reads, write-action runs, millions")
@@ -222,7 +230,7 @@ for m in ("wrStale", "wrChecked", "wrFailed", "wrPnnMax", "wrPnnMin"):
         put(m, None, "pending")
 if M["ins"]:
     fig, ax = plt.subplots(figsize=(3.3, 2.5))
-    lo = min([0] + [v[0] for k in M for v in M[k].values()] + [P[k][c] for k in M for c in M[k]]) - 6
+    lo = min([0] + [v[0] for k in ("upd", "ins") for v in M[k].values()] + [P[k][c] for k in ("upd", "ins") for c in M[k]]) - 6
     ax.plot([lo, 104], [lo, 104], color=GREY, lw=0.8)
     for k, mk, col, lab in (("upd", "o", UPD, "update"), ("ins", "^", INS, "install")):
         ax.errorbar([P[k][c] for c in M[k]], [M[k][c][0] for c in M[k]], yerr=[0 if np.isnan(M[k][c][1]) else M[k][c][1] for c in M[k]],
@@ -232,12 +240,10 @@ if M["ins"]:
     ax.legend(frameon=False, fontsize=7.5)
     fig.savefig(os.path.join(FIG, "fig_write.pdf"))
     plt.close(fig)
-f = path("paper_wr_defaults", "write_summary.csv")
-if f:
-    b = pd.read_csv(f)
-    b = b[(b.workload == "trace:c48") & (b.spec == SP["ins"])]
-    put("dfPnn", "--".join(f"{v:.0f}" for v in sorted(b.p99_ms)), "cluster48, install, p99 with memcached's defaults, ms")
-    put("dfFailed", f"{int(b.write_errors.sum()):,}", "cluster48, install, failed writes with the defaults")
+b = pd.read_csv(path("paper_wr_defaults", "write_summary.csv"))
+b = b[(b.workload == "trace:c48") & (b.spec == SP["ins"])]
+put("dfPnn", " and ".join(f"{v:.0f}" for v in sorted(b.p99_ms)), "cluster48, install, p99 of the two runs with memcached's defaults, ms")
+put("dfFailed", f"{int(b.write_errors.sum()):,}", "cluster48, install, failed writes with the defaults")
 
 # ------------------------------------------------ Zipf runs: update-all against hot-only and CoLA
 z = pd.read_csv(path("paper_ud", "udz_summary.csv"))

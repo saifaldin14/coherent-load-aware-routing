@@ -6,7 +6,8 @@ package shadow
 type entry struct {
 	h          uint64
 	bytes      int64
-	read       bool // hit since stored (memcached's "h" flag)
+	read       bool  // hit since stored (memcached's "h" flag)
+	exp        int64 // expiry time, 0 = never
 	prev, next *entry
 }
 
@@ -15,6 +16,10 @@ type LRU struct {
 	m         map[uint64]*entry
 	root      entry // root.next is the most recently used
 	used, cap int64
+
+	// Now and TTL, in seconds, apply to the next call: Get misses an expired
+	// item and Put stores one that expires after TTL (0: never).
+	Now, TTL int64
 }
 
 // NewLRU returns an empty LRU of the given capacity in bytes.
@@ -44,6 +49,9 @@ func (c *LRU) Remove(h uint64) {
 func (c *LRU) Put(h uint64, bytes int64) {
 	c.Remove(h)
 	e := &entry{h: h, bytes: bytes}
+	if c.TTL > 0 {
+		e.exp = c.Now + c.TTL
+	}
 	c.m[h] = e
 	c.front(e)
 	c.used += bytes
@@ -58,6 +66,10 @@ func (c *LRU) Get(h uint64) bool {
 	if e == nil {
 		return false
 	}
+	if e.exp > 0 && c.Now >= e.exp {
+		c.Remove(h)
+		return false
+	}
 	c.unlink(e)
 	c.front(e)
 	e.read = true
@@ -65,7 +77,10 @@ func (c *LRU) Get(h uint64) bool {
 }
 
 // Has reports whether h is stored, without marking it used.
-func (c *LRU) Has(h uint64) bool { return c.m[h] != nil }
+func (c *LRU) Has(h uint64) bool {
+	e := c.m[h]
+	return e != nil && (e.exp == 0 || c.Now < e.exp)
+}
 
 // Read reports whether h was hit since it was stored.
 func (c *LRU) Read(h uint64) bool { return c.m[h] != nil && c.m[h].read }
@@ -82,11 +97,11 @@ const (
 
 // Write applies a write of h under action a.
 func (c *LRU) Write(h uint64, bytes int64, a Action) {
-	present := c.m[h] != nil
+	present := c.Has(h)
 	switch {
 	case a == Install || (a == Update && present):
 		c.Put(h, bytes)
-	case present:
+	default:
 		c.Remove(h)
 	}
 }
@@ -140,16 +155,14 @@ func (c *Chooser) Access(h uint64, bytes int64, write bool) {
 // Advance counts n requests, sampled or not, and decides once per Epoch.
 func (c *Chooser) Advance(n int) {
 	c.seen += n
-	if c.seen < c.Epoch {
-		return
-	}
-	c.seen %= c.Epoch
-	for a := range c.miss {
-		if c.miss[a] < c.miss[c.act] {
-			c.act = Action(a)
+	for ; c.seen >= c.Epoch; c.seen -= c.Epoch {
+		for a := range c.miss {
+			if c.miss[a] < c.miss[c.act] {
+				c.act = Action(a)
+			}
 		}
-	}
-	for a := range c.miss {
-		c.miss[a] *= Decay
+		for a := range c.miss {
+			c.miss[a] *= Decay
+		}
 	}
 }

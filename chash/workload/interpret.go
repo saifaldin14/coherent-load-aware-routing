@@ -1,5 +1,7 @@
 package workload
 
+import "chash/internal/hashing"
+
 // Interpret reads a trace the way a look-aside database sees it
 // (paper/REGISTRATIONS.md, "Update or delete"). A set or add is a refill when
 // the previous request for its key was a get or gets that missed (value size
@@ -30,6 +32,7 @@ func Interpret(recs []TraceRecord, window int64) ([]TraceRecord, int) {
 				if r.ValueSize > 0 {
 					out[p.at].ValueSize = r.ValueSize // the size the miss was filled with
 				}
+				out[p.at].TTL = r.TTL
 				last[r.Key] = prev{}
 				continue
 			}
@@ -40,4 +43,42 @@ func Interpret(recs []TraceRecord, window int64) ([]TraceRecord, int) {
 		out = append(out, r)
 	}
 	return out, refills
+}
+
+// CausalReplay returns one request per record with the value size and TTL known
+// at that moment: the record's own, else the key's last ones, else a size drawn
+// from sizes and no TTL. (Replay gives every request the key's last size in the
+// whole trace.) The three slices are parallel; times are the trace's seconds.
+func CausalReplay(recs []TraceRecord, sizes *SizeDist, salt string) (reqs []Request, times, ttls []int64) {
+	type state struct {
+		size int
+		ttl  int64
+	}
+	last := map[string]state{}
+	for _, r := range recs {
+		var op Op
+		switch r.Op {
+		case "get", "gets":
+			op = Get
+		case "set", "add", "cas", "replace", "append", "prepend":
+			op = Set
+		default:
+			continue
+		}
+		key := salt + r.Key
+		h := hashing.String(key)
+		st := last[r.Key]
+		if r.ValueSize > 0 {
+			st.size = r.ValueSize
+		} else if st.size == 0 {
+			st.size = sizes.ForKey(h)
+		}
+		if r.TTL > 0 {
+			st.ttl = r.TTL
+		}
+		last[r.Key] = st
+		reqs = append(reqs, Request{Key: key, H: h, Op: op, Size: max(st.size, sizes.min), Rank: -1})
+		times, ttls = append(times, r.Time), append(ttls, st.ttl)
+	}
+	return reqs, times, ttls
 }

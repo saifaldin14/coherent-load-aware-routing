@@ -109,6 +109,7 @@ func (c *ctl) adapt(capacity int64) {
 func (c *ctl) adaptLoop(stop chan struct{}, proxies []string, ch *shadow.Chooser) {
 	start, last := time.Now(), time.Now()
 	cur := ch.Action()
+	told := map[string]shadow.Action{} // proxies start by deleting
 	tick := time.NewTicker(adaptPeriod)
 	defer tick.Stop()
 	for {
@@ -141,13 +142,19 @@ func (c *ctl) adaptLoop(stop chan struct{}, proxies []string, ch *shadow.Chooser
 		c.adaptUse[cur] += time.Since(last)
 		last = time.Now()
 		if a := ch.Action(); a != cur {
-			for _, p := range proxies {
-				if err := sendLine(p, actionOpt(a)); err != nil {
-					log.Printf("action to %s: %v", p, err)
-				}
-			}
 			cur = a
 			c.adaptLog = append(c.adaptLog, strconv.Itoa(int(time.Since(start).Seconds()))+"s:"+[]string{"delete", "update", "install"}[a])
+		}
+		// Also retries proxies that missed an earlier change.
+		for _, p := range proxies {
+			if told[p] == cur {
+				continue
+			}
+			if err := sendLine(p, actionOpt(cur)); err != nil {
+				log.Printf("action to %s: %v", p, err)
+				continue
+			}
+			told[p] = cur
 		}
 		c.adaptMu.Unlock()
 	}

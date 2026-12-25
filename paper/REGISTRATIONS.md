@@ -348,10 +348,11 @@ Restarted again 25 December, 10:05, with two changes. (1) `-c 8192` for every sc
 run of cluster48 after the previous restart still stalled (476 failed writes), so the hash table and the crawler were
 not the whole cause. A monitor on the cache host then recorded a stall while memcached was moving
 memory pages between item sizes; the proxies closed the connections that timed out and reconnected, and memcached
-refused about 3,500 connections because it was at its limit of 1,024. This was during an update run of
-cluster19, so it is not specific to installing. (2) A fourth scheme, `memento+adapt+wait`: the proxies
+refused about 3,300 connections because it was at its limit of 1,024. This was during the install run of
+cluster19. (An earlier version of this entry said it was an update run, which the run times show to be wrong.) Delete and
+update runs of cluster19 also had timeouts, but no recording shows why. (2) A fourth scheme, `memento+adapt+wait`: the proxies
 report the requests of 1/32 of the keys, the controller runs the shadow caches of the frozen policy
-(the same code as the simulation, `internal/shadow`) and tells the proxies which action to use. The 8 runs before this restart
+(the same code as the simulation, `internal/shadow`) and tells the proxies which action to use. The 10 runs before this restart
 are kept in `results/paper_wr_conns` and not used for W1 to W4.
 
 **Hypotheses for the adaptive scheme** (written before its first cluster run):
@@ -359,4 +360,22 @@ are kept in `results/paper_wr_conns` and not used for W1 to W4.
 - **W6:** it makes at most 2% more database reads than delete in every cluster.
 
 No run is dropped. If W1 or W3 fails, the simulated results are not used as evidence about memcached.
+
+**Predictions recomputed (25 December, 10:18, seen: all four schemes of cluster48).** A review found that
+the load generator warms up at 20,000 requests/s and not at 40,000 as stated above, so the runs measure
+about requests 1.2M to 1.8M of each trace, while the predictions were for 2.4M to 3.0M. The runs are
+unchanged. `prediction.csv` now covers requests 1,200,001 to 1,800,000; the first version is kept as
+`prediction_wrong_window.csv`. Arrival times are drawn anew in each run, so the measured window shifts by
+a few hundred requests between runs. W1 to W6 are judged with the new predictions.
+
+## Robustness of the held-out comparison (written 25 December 2026, before the run)
+
+**Why.** The same review noted that the replay gives every request the key's last value size in the
+window, which uses later requests, and the simulation ignores the TTLs in the traces.
+
+**Runs** (`scripts/holdout_robust.sh`): the held-out part again, empty start, frozen policy, in two
+variants: value sizes known only from the past; the same with each item expiring after the TTL of the
+operation that wrote or refilled it.
+
+**Expectation.** P1 to P3 hold in both variants at a 25% cache. The paper reports both whatever the outcome.
 

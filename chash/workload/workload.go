@@ -148,6 +148,7 @@ type TraceRecord struct {
 	ValueSize int
 	Op        string
 	Client    string
+	TTL       int64 // seconds, 0 if none was given
 }
 
 // ReadTrace parses up to max records (max<=0 means all), skipping malformed
@@ -176,7 +177,8 @@ func ScanTrace(f io.Reader, max int) ([]TraceRecord, error) {
 		if err1 != nil || err2 != nil {
 			continue
 		}
-		out = append(out, TraceRecord{Time: ts, Key: p[1], ValueSize: vs, Op: p[5], Client: p[4]})
+		ttl, _ := strconv.ParseInt(p[6], 10, 64)
+		out = append(out, TraceRecord{Time: ts, Key: p[1], ValueSize: vs, Op: p[5], Client: p[4], TTL: ttl})
 		if max > 0 && len(out) >= max {
 			break
 		}

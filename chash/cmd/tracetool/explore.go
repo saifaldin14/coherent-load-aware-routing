@@ -201,3 +201,64 @@ func causes(w io.Writer, name string, reqs []workload.Request, dataBytes int64, 
 		fmt.Fprintln(w)
 	}
 }
+
+const robustHeader = "cluster,variant,cache_frac,start,reads,writes,db_delete,db_update,db_allocate,db_adaptive"
+
+// robust repeats explore's comparison from an empty cache with sizes known only
+// from the past (variant "sizes") and with the trace's TTLs as well ("ttl").
+func robust(w io.Writer, name string, recs []workload.TraceRecord, sizes *workload.SizeDist, from int, fracs []float64) {
+	reqs, times, ttls := workload.CausalReplay(recs, sizes, "r0:")
+	size := map[uint64]int64{}
+	var dataBytes int64
+	for _, r := range reqs {
+		dataBytes += itemBytes(r) - size[r.H]
+		size[r.H] = itemBytes(r)
+	}
+	for _, variant := range []string{"sizes", "ttl"} {
+		for _, frac := range fracs {
+			capacity := int64(frac * float64(dataBytes))
+			var cs [numActs]*lru
+			for k := range cs {
+				cs[k] = newLRU(capacity)
+			}
+			ad := newAdaptive(nil, capacity, shadow.Rate)
+			all := append([]*lru{ad.main}, cs[:]...)
+			for k := range cs {
+				all = append(all, ad.ch.Cache(shadow.Action(k)))
+			}
+			var db [numActs]int64
+			var reads, writes int64
+			for i, r := range reqs {
+				if variant == "ttl" {
+					for _, c := range all {
+						c.Now, c.TTL = times[i], ttls[i]
+					}
+				}
+				count := i >= from
+				ad.step(r, count)
+				if r.Op != workload.Get {
+					if count {
+						writes++
+					}
+					for k, c := range cs {
+						write(c, r, k)
+					}
+					continue
+				}
+				if count {
+					reads++
+				}
+				for k, c := range cs {
+					if !c.Get(r.H) {
+						if count {
+							db[k]++
+						}
+						c.Put(r.H, itemBytes(r))
+					}
+				}
+			}
+			log.Printf("%s %s frac %.2f done", name, variant, frac)
+			fmt.Fprintf(w, "%s,%s,%.2f,empty,%d,%d,%d,%d,%d,%d\n", name, variant, frac, reads, writes, db[0], db[1], db[2], ad.db)
+		}
+	}
+}

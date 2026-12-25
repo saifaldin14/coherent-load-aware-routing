@@ -68,6 +68,7 @@ func main() {
 	minCap := flag.Int64("min-cap", 0, "-survey: smallest total cache capacity in bytes")
 	fracs := flag.String("explore", "", "-survey: run the exploratory policies at these cache fractions instead")
 	flag.BoolVar(&exploreCauses, "causes", false, "with -explore: classify delete's misses and vary the adaptive policy's settings")
+	flag.BoolVar(&exploreRobust, "robust", false, "with -explore: repeat the comparison with causal sizes and with TTLs")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
 	for _, x := range strings.Split(*fracs, ",") {
@@ -82,7 +83,9 @@ func main() {
 	}
 	if *header {
 		if exploreFracs != nil {
-			if exploreCauses {
+			if exploreRobust {
+				fmt.Println(robustHeader)
+			} else if exploreCauses {
 				fmt.Println(causesHeader)
 			} else {
 				fmt.Println(exploreHeader)

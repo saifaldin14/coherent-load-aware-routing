@@ -44,3 +44,23 @@ func TestInterpret(t *testing.T) {
 		}
 	}
 }
+
+func TestCausalReplay(t *testing.T) {
+	const trace = `5,a,1,0,1,get,0
+6,a,1,40,1,set,60
+7,a,1,90,2,set,0
+8,a,1,0,1,get,0
+`
+	recs, err := ScanTrace(strings.NewReader(trace), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, _ := Interpret(recs, 1)
+	reqs, times, ttls := CausalReplay(view, FixedSizes(7), "")
+	if len(reqs) != 3 || reqs[0].Size != 40 || reqs[1].Size != 90 || reqs[2].Size != 90 {
+		t.Fatalf("sizes: %+v", reqs)
+	}
+	if times[0] != 5 || ttls[0] != 60 || ttls[1] != 60 || reqs[1].Op != Set {
+		t.Fatalf("times %v ttls %v", times, ttls)
+	}
+}

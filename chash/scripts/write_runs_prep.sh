@@ -11,5 +11,5 @@ for name in "$@"; do
   c=${name#cluster} f=$DIR/c${name#cluster}.head5M.csv
   [ -s "$f" ] || { curl -sf "$MIRROR/$name.sort.zst" | zstd -dc 2>/dev/null | head -n 5000000 > "$f"; } || true
   [ "$(awk -v n="$name" '$1==n {print $2}' "$SUMS")" = "$(sha256sum < "$f" | cut -d' ' -f1)" ] || { echo "$name: checksum mismatch" >&2; exit 1; }
-  "$TOOL" -survey "$name" -sizes-in "$SIZES" -windows 1 -warm 2400000 -measure 600000 -min-cap $((64 << 20)) -explore 0.25 < "$f" | grep ',empty,' >> "$OUT"
+  "$TOOL" -survey "$name" -sizes-in "$SIZES" -windows 1 -warm 1200000 -measure 600000 -min-cap $((64 << 20)) -explore 0.25 < "$f" | grep ',empty,' >> "$OUT"
 done
