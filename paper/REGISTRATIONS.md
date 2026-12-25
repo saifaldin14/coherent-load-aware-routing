@@ -480,3 +480,13 @@ online policy, five runs each.
 - **L1:** over the measured 90 s the online policy makes fewer database reads than the frozen choice, the fixed action with the fewest database reads in the first 25 s, in both orders.
 - **L2:** in the last 30 s it makes at most 5% more database reads than the best fixed action in the same seconds, in both orders.
 - **L3:** no stale read.
+
+### Results of M, O and C (25 December 2026, 15:05)
+
+- **M1 to M4 hold.** Offline choice near the best in 29 of 29 applications, online policy in 29 of 29 and at most 1.8% worse than delete. Under a share of 10% no action saves more than 4.0%, and in the two applications
+  with a share of at least 50% installing saves at least 51%. The share is under 10% in 23 of 29.
+- **O1 holds:** 13, 15 and 33 clusters at r = 0.1, 0.5 and 1. **O2 fails:** 46 of 52 clusters, 47 were needed.
+- **C1 fails:** 6 of 18. **C2 fails:** 14 of 18. In 12 sequences the action that was best on the first cluster was also the best on the second, which we had not checked when we chose the pairs. In the other 6 the
+  online policy made fewer reads than the frozen choice.
+
+The rows of the held-out part have the checksums of the earlier run, and the fixed actions and the online policy reproduce `holdout.csv` exactly.
