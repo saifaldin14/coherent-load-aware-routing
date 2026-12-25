@@ -458,10 +458,15 @@
 | `\numobMtOfMean` | 7.8 | Meta, 25%: mean saving, Of |
 | `\numobMtAdaMean` | 7.5 | Meta, 25%: mean saving, Ada |
 | `\numobGain` | 0.65 | 25%: most that an object-level rule gains over the best whole-cache action in any workload, points |
+| `\numobTwUpdateLow` | 11.9 | Tw: mean saving (%) of update or delete at r = 0.1 |
+| `\numobMtUpdateLow` | 6.9 | Mt: mean saving (%) of update or delete at r = 0.1 |
+| `\numobTwInstallLow` | 25.2 | Tw: mean saving (%) of install or delete at r = 0.1 |
+| `\numobMtInstallLow` | 5.4 | Mt: mean saving (%) of install or delete at r = 0.1 |
 | `\numobLoseLo` | 13 | Twitter, 25%: clusters where the update-or-delete rule is > 2 points below the best action, fewest over r |
 | `\numobLoseHi` | 33 | the same, most over r |
 | `\numtestOOne` | met | O1: [13, 15, 33] of 52 |
 | `\numobInsNear` | 46 | Twitter, 25%: clusters where install-or-delete at its best r is within 2 points of the best action |
+| `\numobInsTarget` | 47 | O2: minimum number of Twitter clusters needed to reach 90% |
 | `\numtestOTwo` | failed | O2: 46/52 |
 | `\numswCtwoFail` | 4 | sequences where the online policy is more than 5% above the best action for the second part |
 | `\numswExcessLo` | 146.9\% | C2 failures: minimum excess reads relative to the best fixed action |

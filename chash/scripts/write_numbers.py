@@ -507,6 +507,10 @@ rows_ = []
 for k, label in (("obj_upd", "update or delete"), ("obj_ins", "install or delete")):
     for xn in ("0.1", "0.5", "1"):
         a_, b_ = look[("Tw", k, xn)], look[("Mt", k, xn)]
+        if xn == "0.1":
+            action = "Update" if k == "obj_upd" else "Install"
+            for row in (a_, b_):
+                put(f"ob{row[0]}{action}Low", row[5], f"{row[0]}: mean saving (%) of {label} at r = {xn}")
         rows_.append(f"{label if xn == '0.1' else ''} & {xn} & {a_[3]} & {a_[4]} & {a_[5]} & {b_[3]} & {b_[4]} & {b_[5]} \\\\")
 open(os.path.join(TEX, "object_body.tex"), "w").write("\\newcommand{\\objectrows}{%\n" + minus("\n".join(rows_)) + "}\n")
 d = savings(TW[TW.cache_frac == 0.25])
@@ -516,7 +520,9 @@ put("obLoseHi", max(below), "the same, most over r")
 verdict("O1", min(below) >= 8, f"{below} of {len(d)}")
 bi = d[["obj_ins_01", "obj_ins_05", "obj_ins_1"]].max(axis=1)
 put("obInsNear", int((d.best - bi <= 2).sum()), "Twitter, 25%: clusters where install-or-delete at its best r is within 2 points of the best action")
-verdict("O2", (d.best - bi <= 2).sum() >= 0.9 * len(d), f"{(d.best - bi <= 2).sum()}/{len(d)}")
+required = int(np.ceil(0.9 * len(d)))
+put("obInsTarget", required, "O2: minimum number of Twitter clusters needed to reach 90%")
+verdict("O2", (d.best - bi <= 2).sum() >= required, f"{(d.best - bi <= 2).sum()}/{len(d)}")
 
 # Table: sequences of two clusters.
 sw = pd.read_csv(path("paper_survey", "switch.csv"))
