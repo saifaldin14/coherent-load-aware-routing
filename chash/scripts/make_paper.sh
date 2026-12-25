@@ -41,6 +41,17 @@ if [ "${SYNC:-0}" = 1 ]; then
     ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_v3/$f 2>/dev/null'" > "results/paper_v3/$f" || true
     [ -s "results/paper_v3/$f" ] || rm -f "results/paper_v3/$f"
   done
+  # 8-proxy rerun, and the update-or-delete campaign (paper_queue_ud.sh).
+  for pair in v3p8:stale ud:trace ud:udz; do
+    dir=results/paper_${pair%:*} exp=${pair#*:}
+    mkdir -p $dir
+    for f in summary extra overhead seconds; do
+      ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_${pair%:*}/${exp}_$f.csv 2>/dev/null'" > $dir/${exp}_$f.csv || true
+      [ -s $dir/${exp}_$f.csv ] || rm -f $dir/${exp}_$f.csv
+    done
+    ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_${pair%:*}/${exp}_manifest.jsonl 2>/dev/null'" > $dir/${exp}_manifest.jsonl || true
+    [ -s $dir/${exp}_manifest.jsonl ] || rm -f $dir/${exp}_manifest.jsonl
+  done
   mkdir -p results/paper_wait
   for f in stale_summary stale_extra stale_overhead stale_seconds mc_summary mc_extra mc_overhead mc_seconds; do
     ssh rift "ssh -n baron 'cat /tmp/chash-paper/res_wait/$f.csv 2>/dev/null'" > "results/paper_wait/$f.csv" || true
@@ -58,6 +69,8 @@ python3 scripts/coh_analyze.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_figs.py "$RES" "$PAPER" > /dev/null
 python3 scripts/coh_numbers.py "$RES" "$PAPER"
 python3 scripts/tla_table.py "$PAPER" > /dev/null
+# Update or delete: survey, predictions and trace runs (registered in paper/REGISTRATIONS.md).
+python3 scripts/ud_numbers.py "$PAPER"
 # Part I (comparison of mappings): tables from scripts/analyze.py, then figures and numbers.
 python3 scripts/analyze.py > /dev/null
 for t in e1_balance:e1 e3_remap:remap e3_all:e3 e4_cost:e4 rjch_validation:rjval e2_alpha099:e2 \

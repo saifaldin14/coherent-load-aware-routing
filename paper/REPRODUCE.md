@@ -79,6 +79,18 @@ generator stalls for more than 1 s are retried (up to 3 attempts) unless the
 backlog shows the system itself collapsed, in which case the run is recorded
 and marked in the manifest.
 
+## 3a. Update or delete
+
+    cd chash
+    go build -o /tmp/tracetool ./cmd/tracetool
+    bash scripts/survey_traces.sh /tmp/tracetool data/value_sizes_cluster34.txt /tmp/survey   # all 54 clusters
+    python3 scripts/select_clusters.py results/paper_survey/survey.csv                          # clusters to replay
+    bash scripts/trace_runs_prep.sh <tracetool> <value sizes> results/paper_survey/sha256.txt <dir> <csv> cluster...
+    bash scripts/paper_queue_ud.sh cluster...                                                  # on the cluster
+
+The traces are streamed from the cacheMon mirror of the Twitter traces and not stored by the survey.
+On macOS, define `sha256sum() { shasum -a 256 "$@"; }; export -f sha256sum` first.
+
 ## 3b. Part I: comparison of key-to-server mappings (testbed A)
 
 All Part I raw data is in `chash/results/` (`e1_balance.csv`, `e3_remap.csv`,
@@ -100,7 +112,7 @@ reproduction of the RJ-CH full-bin experiment.
 ## 4. Rebuild numbers, tables, figures and PDFs
 
     cd chash
-    bash scripts/make_paper.sh          # from results/paper_v2/
+    bash scripts/make_paper.sh          # from the archived results
     SYNC=1 bash scripts/make_paper.sh   # copy fresh results from the cluster first
 
 This runs the analysis regression tests, then writes

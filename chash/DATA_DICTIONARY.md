@@ -2,9 +2,11 @@
 
 Every experiment run of `cmd/bench` appends one row to each of the files below in its output
 directory (`-out`), named `<exp>_<kind>.csv`. The paper's results are in `chash/results/paper_final/`, merged by `scripts/merge_results.py` from
-campaign v2 (`paper_v2`, `paper_mc`) and the rerun with the protocol fixes (`paper_v3`). Experiments:
-`stale` and `main` (emulated tier), `mc` (real memcached), `dbver` (store-assigned versions), `smoke`
-(real memcached on one machine, `memcached_local`). Rates are per second over the 30 s measurement window.
+campaign v2 (`paper_v2`, `paper_mc`), the rerun with the protocol fixes (`paper_v3`), its 8-proxy rows
+again (`paper_v3p8`) and the lease-waiting baselines (`paper_wait`). The update-or-delete runs are in
+`paper_ud`. Experiments: `stale` and `main` (emulated tier), `mc` (real memcached), `dbver`
+(store-assigned versions), `trace` (selected clusters on one memcached server, refills removed),
+`udz` (update-all on the emulated tier), `smoke` (real memcached on one machine, `memcached_local`). Rates are per second over the 30 s measurement window.
 
 ## Key columns (all files)
 
@@ -31,6 +33,7 @@ campaign v2 (`paper_v2`, `paper_mc`) and the rerun with the protocol fixes (`pap
 | `memento` | CH (memento hashing, no load balancing) |
 | `memento+shed` | CH with shedding |
 | `memento+upd` | CH with in-place updates (CoLA's first part alone) |
+| `memento+updall`, `memento+updall+shed` | CH whose writes update the home copy of every written key (with shedding) |
 | `memento+upd+shed` | CH with in-place updates and shedding, no replication |
 | `…+wait` | Same scheme, but a reader that finds another reader's fill lease waits 2 ms and retries, up to 10 times, before reading the store (every other scheme reads the store at once) |
 | `chbl-e0.25+naive`, `dchoices+naive`, `pkg+naive` | CH-BL, D-Choices, PKG with primary-only invalidation |
@@ -99,3 +102,24 @@ One JSON object per run: the key columns, `seed`, `outcome` (`ok`, or `collapse`
 shows the system under test fell behind), `backlog`, `dropped`, `max_lag_ms`, `started`, `ended`,
 the proxy and controller options, and `env` (command line, host, Go version, and the SHA-256 of
 every binary).
+
+## Offline survey (`results/paper_survey/survey.csv`)
+
+One row per cluster and replay interpretation, written by `cmd/tracetool -survey`.
+
+| Column | Meaning |
+|---|---|
+| `cluster` | Twitter cluster |
+| `window` | Refill window in seconds (-1: every `set` and `add` is a write) |
+| `rows` | Trace rows read |
+| `requests` | Requests replayed (rows minus refills) |
+| `refills` | Refills removed |
+| `keys` | Distinct keys replayed |
+| `mean_value_bytes` | Mean value size over the replayed requests |
+| `reads`, `writes` | Measured reads and writes (after warm-up) |
+| `db_delete`, `db_updall`, `db_updhot`, `db_updread` | Database reads under delete, update-all, update-hot and (exploratory) update-if-read-since-stored |
+
+`sha256.txt` holds the checksum of the trace rows read per cluster.
+`results/paper_trace/prediction.csv` has the same columns for the requests of the cluster runs.
+`results/paper_cap/validation.jsonl` records the CPU-quota cap test on memcached
+(`scripts/cap_validate.sh`).

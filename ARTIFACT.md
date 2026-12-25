@@ -48,7 +48,9 @@ periods, TTLs, run lengths, host counts) and a few Part I values listed in `pape
 
 | Directory | Contents |
 |---|---|
-| `chash/results/paper_v2/` | campaign v2: every coherence result in the paper (registered in advance; every read checked) |
+| `chash/results/paper_v2/`, `paper_v3/`, `paper_v3p8/`, `paper_mc/`, `paper_wait/` | the coherence campaigns (hypotheses in `paper/REGISTRATIONS.md`; every read checked), merged into `paper_final/` |
+| `chash/results/paper_survey/`, `paper_trace/`, `paper_ud/` | update or delete: offline survey of 54 clusters, predictions, and cluster runs |
+| `chash/results/paper_cap/` | the CPU-quota cap on memcached that failed validation |
 | `chash/results/memcached_local/` | staleness on real memcached, one machine |
 | `chash/results/calibration/` | per-operation server time of memcached (`cmd/mccal`) |
 | `chash/results/` (top level, `live*/`, `multihost/`) | Part I: comparison of key-to-server mappings |
@@ -59,6 +61,8 @@ binary hashes are in the `*_manifest.jsonl` files.
 
 ## Traces
 
-The two trace inputs are the first 5 million requests of Twitter cache clusters 34 and 7
-(Yang et al., OSDI 2020; CC BY 4.0). `scripts/prepare_traces.sh` downloads them from CMU PDL and
-checks their SHA-256. The small samples in `chash/data/twitter/` are used by Part I and the tests.
+The traces are the first 5 million requests of Twitter cache clusters (Yang et al., OSDI 2020;
+CC BY 4.0). `scripts/prepare_traces.sh` downloads clusters 34 and 7 from CMU PDL and checks their
+SHA-256. The survey and the trace runs stream all clusters from the cacheMon mirror
+(`scripts/survey_traces.sh`, `scripts/trace_runs_prep.sh`), whose first 5 million rows of clusters 7,
+29 and 34 are byte-identical to the CMU copies. The small samples in `chash/data/twitter/` are used by Part I and the tests.
