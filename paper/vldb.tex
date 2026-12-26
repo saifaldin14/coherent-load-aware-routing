@@ -79,71 +79,71 @@ load forecast used to justify it.
 %%% VLDB block end %%%
 
 \section{Introduction}
-An operator considering a change to a look-aside cache such as memcached
-or Garnet~\cite{garnet25} needs to know how much traffic will reach the
-database. The cache log records which keys clients read and store.
-It does not necessarily record why a client stored a value.
+A cache log shows that a client stored a value. It rarely shows why. The client
+may have just written the value to the database, or it may have missed in the
+cache and put back what it read. Anyone who replays the log to decide how writes
+should treat the cache has to tell these two cases apart.
 
-Consider a \texttt{get} that misses, a \texttt{set} of the fetched value,
-and another \texttt{get} of the same key, with no eviction in between.
-The application reads the database once. A simulator that fills on a miss
-has already cached the value when it encounters the recorded \texttt{set}.
-If it interprets that store as a database write, the delete policy removes
-the fresh copy and forces a second database read. Installation retains the
-copy and appears to halve the reads. No database write occurred in this
-example. Conversely, dropping a genuine write after a miss can hide the
-invalidation that a deployment must perform.
+Operators of look-aside caches such as memcached and Garnet~\cite{garnet25} face
+that decision because the application, rather than the cache, keeps the two copies
+consistent. Facebook's memcache \emph{deletes} the cached copy after a database
+write, in part because deletion is idempotent~\cite{nishtala13}. A writer that
+holds the new value can instead \emph{update} a resident copy, or \emph{install}
+the value even if the key is absent. Installing can spare the next read a trip to
+the database. It also sends every written value to the cache and can evict an
+entry that would have been read sooner. An operator who overestimates the benefit
+pays for that traffic and still faces the database load.
 
-Public tools adopt the literal reading. CacheBench, which Meta distributes
-for replaying its cache traces, maps ordinary stores and labeled refills to
-the same store operation~\cite{berg20,cachebench}. That suits its purpose of
-stressing a cache. An evaluator who extends such a replay to compare write
+A short example shows how a log can mislead. A \texttt{get} misses, a \texttt{set}
+stores the fetched value, and a second \texttt{get} finds it. The application read
+the database once and wrote nothing. Now replay the log in a simulator that fills
+the cache on a miss. If the simulator takes the recorded \texttt{set} for a
+database write, deletion throws away the value just fetched and the second
+\texttt{get} goes to the database. Installation keeps the value and appears to
+halve the reads. The saving is an artifact of the replay.
+
+Public tools read the log this way. CacheBench, which Meta distributes for
+replaying its cache traces, maps ordinary stores and labeled refills to the same
+store operation~\cite{berg20,cachebench}. That is adequate for its purpose, which is
+to stress a cache, but an evaluator who extends the replay to compare write
 policies starts from a stream in which every refill looks like a write.
 
-The difficulty persists even when an analyst explicitly filters refills.
-Meta's trace aggregates operations and records time in seconds~\cite{metatrace}.
-A store and a miss for the same key can share a timestamp, with the store
-listed first. A streaming evaluator that searches preceding rows and a
-batch evaluator that groups a whole second can therefore disagree despite
-using the same time window. We use explicitly labeled lease fills to
-measure this disagreement and ordinary stores to test its consequences.
+Filtering out the refills helps only if the filter matches the log's structure.
+Meta's trace records time in whole seconds~\cite{metatrace}, and within a second it
+often lists a refill before the miss that caused it. A filter that reads the file
+from top to bottom looks for the miss too early and does not find it. The trace
+also labels some of its refills, so we can count how many each filter misses and
+then measure what the mistake does to the ranking of the three actions.
 
-Facebook's memcache deletes a copy after a database write, in part because
-deletion is idempotent~\cite{nishtala13}. A writer with the new value can
-instead \emph{update} a resident copy or \emph{install} the value even if
-the key is absent. Installation can serve a subsequent read without using
-the database. It can also displace an entry that would have been read sooner.
-For an operator, overestimating this benefit risks budgeting for fewer
-database reads while paying to transmit every written value to the cache.
-
-Earlier studies compare updates and invalidations for derived query results
-or individual cached objects~\cite{cachegenie11,mao24}. Our concern is how
-the evidence for a choice changes when a write can create a copy and when
-the input records cache traffic rather than database operations.
+Earlier studies compare updating and invalidating for derived query results or
+individual objects~\cite{cachegenie11,mao24}. We ask how far such a comparison can
+be trusted when a write may also create a copy and when the evidence is a cache log.
 \begin{enumerate}[leftmargin=2.1em, label=\textbf{Q\arabic*}]
-  \item Which workloads benefit from creating a copy on a write, and how does trace reconstruction affect the comparison? (\S\ref{sec:actions})
+  \item Which workloads benefit from creating a copy on a write, and does the answer survive a different reading of the trace? (\S\ref{sec:actions})
   \item How much does choosing by workload or object improve on a constant action? (\S\ref{sec:adaptive})
-  \item Which assumptions let us compare all three actions under the same freshness condition? (\S\ref{sec:protocol})
+  \item Under which assumptions are the three actions equally fresh, so that their savings can be compared? (\S\ref{sec:protocol})
   \item When do simulation and memcached disagree about the action or the size of the saving? (\S\S\ref{sec:memcached}--\ref{sec:discussion})
 \end{enumerate}
 
-On both sources the action chosen on an early window came within
-\numallGap{} points of the best in all \numallN{} eligible workloads, although
-always updating already came within two points in \numallUpd. How the
-trace is read had a larger effect than when it was recorded. At Meta, a
-filter that streams the file finds \numrecallPrior{} of the labeled refills and
-leaves \numrankPriorTwo{} of \numrankPriorPairs{} applications without an action
-that is near best under both its reading and ours. That is as many as with no
-filter at all. A filter that buffers each second leaves none. On memcached,
-simulation and measurement shared a near-best action in every cluster, but the
-simulated saving of installation was off by more than ten points in
-\numrankLiveShift{} of \numrankLivePairs. A choice made in advance then lost to
-always installing on mean gap.
+Rankings held up better over time than under a second reading of the same trace. In all
+\numallN{} eligible workloads from Twitter and Meta, the action chosen on an early
+window came within \numallGap{} points of the best on a later one. At Meta, a filter
+that reads the file in order finds \numrecallPrior{} of the labeled refills, and in
+\numrankPriorTwo{} of \numrankPriorPairs{} applications no action is near best under
+both its reading and ours. Using no filter gives the same count. Buffering each
+second before matching brings it to zero. On Twitter, counting refills as writes creates
+such a conflict in only \numrankRefillTwo{} of \numrankRefillPairs{} clusters, so the damage
+varies with the trace.
 
-To compare the actions fairly we use a conditional installation protocol that
-keeps all three equally fresh on unmodified memcached. The artifact includes
-input checksums, run manifests, results and analysis scripts, and an experiment
-log of predictions, deviations and discarded experiments.
+Choosing per workload buys little on average. Always updating was already
+within two points of the best in \numallUpd{} of the \numallN{} workloads. On
+memcached, simulation and measurement shared a near-best action in every cluster we
+ran, yet the simulated saving of installation was off by more than ten points in
+\numrankLiveShift{} of \numrankLivePairs. When we fixed the choice in advance,
+always installing had the smaller mean gap.
+
+The artifact contains input checksums, run manifests, results, analysis scripts and
+a log of our predictions, deviations and discarded experiments.
 
 \section{The Decision on a Write}\label{sec:background}
 \begin{figure}[t]
@@ -189,15 +189,16 @@ reports the write as failed, although the database already holds the value.
   \item \emph{update} the copy if there is one, and leave $k$ uncached otherwise;
   \item \emph{install} the new value whether or not there is a copy.
 \end{itemize}
-They differ in what the next read finds. After a delete it misses. After an update it hits if a copy existed. After an install that
-succeeds it hits unless the value has been evicted. They also differ in what they do to other keys, because an updated or installed value takes
-space and counts as recently used even if nobody reads it.
+The next read misses after a delete. After an update it hits if a copy existed, and
+after a successful install it hits unless the value has been evicted. The actions
+also differ in their effect on other keys, because an updated or installed value
+takes space and counts as recently used even if nobody reads it.
 
-\paragraph{Freshness.} For each key, a read must return at least the version of the
-newest write acknowledged before the read began~\cite{nishtala13,polaris22}. A read
-that violates this condition is \emph{stale}. This condition permits a concurrent
-write to become visible before acknowledgment. It does not give a transaction a
-consistent snapshot across keys.
+\paragraph{Freshness.} A read must return at least the version of the newest write to
+its key that was acknowledged before the read began~\cite{nishtala13,polaris22}. We
+call a read that returns an older version \emph{stale}. A concurrent write may become
+visible before it is acknowledged, and a transaction gets no consistent snapshot
+across keys.
 
 \paragraph{Cost of a decision.} Let $D,U,I$ be database reads under delete, update
 and install on the same requests. For an action or policy with $R$ reads we report
@@ -205,13 +206,14 @@ and install on the same requests. For an action or policy with $R$ reads we repo
   S(R)=100\,\frac{D-R}{D},\qquad
   G(R)=100\,\frac{R-\min(D,U,I)}{D}.
 \]
-The saving $S$ is relative to deletion. The gap $G$ measures the cost of the
-choice in percentage points of deletion's reads. A fixed choice is exact if
-$G=0$, including ties. We call a choice \emph{near best} if $G\leq 2$, the
-tolerance used in our initial held-out test. A changing policy can beat all
-three constants and have a negative gap. A two-point gap need not mean 2\%
-more reads than the minimum when that minimum is small. We report both quantities
-where the experiments use different denominators. Each workload has equal weight.
+The saving $S$ says how many of deletion's reads an action avoids. The gap $G$ says
+how far a choice falls short of the best fixed action, in percentage points of
+deletion's reads. We call a choice \emph{near best} if $G\leq 2$, the tolerance of our
+first held-out test, and exact if $G=0$, including ties. A policy that changes its
+action over time can beat all three constants and have a negative gap. When the
+minimum is small, a gap of two points can still mean many more reads than the
+minimum, so we also report that ratio where it matters. Every workload has equal
+weight.
 
 \paragraph{Conflicting recommendations.} For two replays $a,b$ of the same
 workload, let $G_a(p)$ and $G_b(p)$ be the gaps of fixed action $p$ under
@@ -220,15 +222,15 @@ admits a common action is
 \[
   H(a,b)=\min_{p\in\{D,U,I\}}\max\{G_a(p),G_b(p)\}.
 \]
-For example, a tie between update and install in one replay is compatible
-with a clear win for install in another. A conflict at tolerance $\epsilon$
-requires $H>\epsilon$. This is an exploratory comparison of two observed
-rankings, distinct from the forward test of a choice made using only $a$.
+We say that the replays \emph{conflict} at tolerance $\epsilon$ if $H>\epsilon$. If
+update and install tie in one replay and install wins clearly in the other, the
+replays do not conflict, because install serves both. A conflict means that whoever
+trusts one replay will choose badly under the other.
 
-The primary resource is database read traffic. With $W$ writes, the reduction
-in all database requests is $100(D-R)/(D+W)$ when the write count is fixed.
-On memcached we measure the two rates directly. Neither measure gives the cost
-of a write relative to a read, so we also report latency and cache traffic.
+We count database reads because they are what the three actions change. All of them
+send every write to the database, so with $W$ writes the reduction in all database
+requests is $100(D-R)/(D+W)$. Neither measure prices a write against a read. On
+memcached we therefore also report latency and cache traffic.
 
 \section{Reconstructing Database Workloads}\label{sec:replay}
 \subsection{Traces}\label{sec:traces}
@@ -250,83 +252,73 @@ Refills & found by rule & labeled in part, else by rule \\
 \bottomrule
 \end{tabular}
 \end{table}
-The unit of analysis differs between the two traces (Table~\ref{tab:traces}).
-A part is a run of consecutive requests of one workload.
-Twitter reports 54 cache clusters, most serving a single service~\cite{yang20}.
-Each row identifies the client, key, operation, key and value sizes, and
-time in seconds. Meta sampled keys from one shared cache over five days.
-Its \nummtRows{} million rows identify the application and record request
-and hit counts. We treat each application as a workload and retain the
-\nummtApps{} with at least a million requests in each half of the trace.
+Table~\ref{tab:traces} summarizes the traces. Twitter's covers 54 cache clusters, most
+of them serving a single service~\cite{yang20}. Each row gives the client, key,
+operation, key and value sizes, and time in seconds, and we treat a cluster as a
+workload. Meta's trace samples the keys of one shared cache over five days. Its
+\nummtRows{} million rows name the application behind each request and count requests
+and hits. Here a workload is an application, and we keep the \nummtApps{} with at least
+a million requests in each half of the trace. A part is a run of consecutive requests
+of one workload.
 
 \subsection{Refills and Initial Cache State}\label{sec:refills}
 
-\paragraph{Twitter.} We treat a \texttt{set} or \texttt{add} as a refill if the previous request for its
-key was a \texttt{get} by the same client that returned no value, at most 1\,s earlier, and drop it,
-because the simulated cache fills on its own misses. Every other modifying operation, including
-\texttt{delete}, is a database write. Refills make up at least 1\% of the requests in \numrfClusters{}
-clusters and up to \numrfMost. Counting them as writes changes the saving of installing by ten points or
-more in \numrfShift{} clusters, by up to \numrfMaxShift{} points. With refills removed, writes are over 30\% of the requests in \numwsThirty{} of the \numwsN{} clusters.
+\paragraph{Twitter.} The simulated cache fills on its own misses, so recorded refills
+must be dropped. We treat a \texttt{set} or \texttt{add} as a refill if the previous
+request for its key was a \texttt{get} by the same client that returned no value at most
+1\,s earlier. Every other modifying operation, including \texttt{delete}, is a database
+write. Refills make up at least 1\% of the requests in \numrfClusters{} clusters and up to
+\numrfMost. Counting them as writes changes the saving of installing by ten points or
+more in \numrfShift{} clusters and by up to \numrfMaxShift{} points. Without them, writes
+are over 30\% of the requests in \numwsThirty{} of the \numwsN{} clusters.
 
-\paragraph{Meta.} The trace records lease fills separately. We remove these fills and classify an ordinary
-\texttt{set} as a refill if a read of the same key in the same application missed
-in that second or the preceding one. Rows in the same second can list a refill
-before its miss. This rule marks \nummtSetRefill{} of ordinary \texttt{set} rows.
-Applied without the labels to lease fills, it recovers \nummtRule{} of them.
-This is a recall check on lease fills. An ordinary \texttt{set} carries
-neither a database commit identifier nor a link to the read that triggered
-it. Matching by key and time can pair two unrelated requests. We cannot
-measure precision on ordinary stores or assume that they resemble lease fills.
-We replay a logged cache deletion as a write that gives the key a new value.
-The trace cannot tell us whether the row was in fact removed, in which case
-there would be nothing to install. Across the full
-Meta sample, \nummtRequests{} billion requests remain, \nummtWrites{} of them writes.
+\paragraph{Meta.} Some refills at Meta carry a label. When a client misses it can take a
+lease, and the trace marks the store that returns the lease. We drop these lease fills
+and apply a rule to the ordinary \texttt{set}s. A \texttt{set} is a refill if a read of the
+same key in the same application missed in that second or the one before. The rule marks
+\nummtSetRefill{} of the ordinary \texttt{set} rows and leaves \nummtRequests{} billion
+requests, of which \nummtWrites{} are writes. We replay a logged cache deletion as a write
+that gives the key a new value, since the trace does not say whether the row was removed.
 
-\paragraph{What a streaming matcher misses.} The rule depends on how an
-analyst reads the file. We hid the labels of all \numleaseTotal{} million
-rows of lease fills and matched them in three ways. A filter that streams
-the file and looks for a miss among the rows already read, in the current or
-preceding second, finds \numrecallPrior{} of them. In \numleaseAfter{} of the
-rows the only miss comes later in the same second. Buffering the current
-second without consulting the preceding one finds \numrecallSame, and our
-rule, which does both, finds \nummtRule. An analyst can therefore set out to
-remove refills and still keep most of them by trusting the order of the file.
-These recalls do not measure errors on ordinary stores.
+\paragraph{What a streaming filter misses.} The labels let us test the rule. We hid them on
+all \numleaseTotal{} million rows of lease fills and counted how many each filter
+recovers. A \emph{streaming} filter reads the file in order and looks for a miss among the
+rows already seen in the current or preceding second. It finds \numrecallPrior{} of the
+fills, because for \numleaseAfter{} of them the only miss is listed later in the same
+second. A \emph{buffering} filter that collects the whole second before matching finds
+\numrecallSame. Our rule also consults the preceding second and finds \nummtRule. An
+analyst can thus set out to remove refills and keep most of them by trusting the order of
+the file.
 
-\paragraph{Initial state.} Preloading popular keys from the whole trace
-lets an update find a copy before any observed read has brought it into
-the cache. In our initial Twitter survey, cluster 32 appeared to save
-\numorThirtyTwo{} of database reads by updating, compared with
-\numorThirtyTwoEmpty{} after warming an empty cache on past requests.
-Preloading changed update savings by at least ten points in \numorShift{}
-clusters. We retain this run as a sensitivity check. The main replays
-start empty.
+This test measures recall on labeled fills. It does not tell us how often a rule discards a
+genuine write, because an ordinary \texttt{set} has no link to a database commit or to the
+read that triggered it. For the ordinary stores we can only compare readings.
+
+\paragraph{Initial state.} A second choice can distort the comparison as much. Filling the
+cache with popular keys before the replay lets an update find a copy that no read has yet
+brought in. In our first survey, updating appeared to save \numorThirtyTwo{} of the database
+reads of Twitter's cluster 32. After warming an empty cache on past requests, the saving was
+\numorThirtyTwoEmpty. Preloading changed the saving of updating by at least ten points in
+\numorShift{} clusters. All replays below start empty.
 
 \subsection{Simulation}\label{sec:simulation}
-We simulate an independent, byte-limited LRU cache per workload. On Twitter the
-first 2.4\,M requests remaining after refill removal warm the cache. At Meta we
-take up to 5\,M retained requests from the beginning of each half and warm on the
-first 48\%. We count the remaining misses as database reads. The cache holds 10,
-25 or 50\% of the window's distinct-key footprint, including key and value bytes
-and 48 bytes per entry. This keeps relative capacity fixed; the absolute budget
-can change between windows. Our forward memcached test fixes the byte budget instead.
+We simulate one byte-limited LRU cache per workload and count its misses as database reads.
+The cache holds 10, 25 or 50\% of the bytes of all keys in the window, counting key, value and
+48 bytes per entry. On Twitter the first 2.4\,M requests after refill removal warm the cache.
+At Meta we take up to 5\,M requests from the start of each half and warm on the first 48\%.
 
-We use each key's last observed nonzero value size in a window, including size
-information from refills, and impute missing sizes from Twitter cluster 34.
-This gives the simulator information unavailable at the time of some accesses.
-The main simulation also ignores expiry and concurrency. Section~\ref{sec:robust}
-examines past-only sizing and expiry on Twitter. Section~\ref{sec:memcached}
-adds concurrent requests.
+The simulator knows more than a live cache would. It gives each key the last value size seen
+in the window, including sizes carried by refills, and draws missing sizes from Twitter's
+cluster 34. It also ignores expiry and concurrency. We relax the sizing and expiry assumptions on
+Twitter in \S\ref{sec:robust} and add concurrency on memcached in \S\ref{sec:memcached}.
 
-We use two disjoint parts of each trace (Table~\ref{tab:traces}). We developed the online policy on the
-\emph{design} parts of Twitter. The \emph{held-out} parts were simulated
-after fixing the policy and writing down what we expected. The Meta trace was added last, with predictions written down before any action was simulated on it (\S\ref{sec:registered}). Unless stated otherwise numbers come from the
-held-out parts at 25\% capacity. To avoid ratios dominated by very small counts,
-we exclude a workload from a summary if fewer than 1\% of requests are reads
-or if fewer than 1\% of reads miss under deletion. The filter is applied at each
-capacity, leaving \numhoNQuarter{} clusters and \nummtNQuarter{} applications at
-25\%. These are workloads from two sources, not independent deployments sampled
-from a wider population.
+Each trace is split into two disjoint parts. We developed the online policy on Twitter's
+\emph{design} parts, then fixed it and wrote down our expectations before simulating the
+\emph{held-out} parts. Meta's trace came last, with predictions recorded before the first
+simulation (\S\ref{sec:registered}). Unless stated otherwise, numbers come from the held-out
+parts with a 25\% cache. We leave out a workload if fewer than 1\% of its requests are reads or
+fewer than 1\% of its reads miss under deletion, because ratios of such small counts say little.
+At 25\% this leaves \numhoNQuarter{} clusters and \nummtNQuarter{} applications.
 
 \subsection{Testbed}\label{sec:testbed}
 \begin{table}[t]
@@ -343,28 +335,24 @@ memcached 1.6.46 & 2 $\times$ Xeon E5-2670, 16 cores & 64\,GB \\
 \bottomrule
 \end{tabular}
 \end{table}
-The networked test separates the proxies, cache and load generator across
-three hosts on a 1\,Gbit/s network (Table~\ref{tab:testbed}). Memcached runs one worker thread
-on two available cores. We set its capacity to 25\% of the footprint,
-subject to a 64\,MiB minimum. A versioned key--value store emulates
-the database with 5\,ms service time. The generator sends 20{,}000
-requests/s with Poisson arrivals. We warm an empty cache for 60\,s and
-measure the next 30\,s. Readers wait up to 20\,ms for another client's
-fill. We check each read against the versions acknowledged before it began.
+The networked test places the load generator, the proxies and memcached on separate hosts
+(Table~\ref{tab:testbed}) joined by a 1\,Gbit/s network. Memcached runs one worker thread on two
+cores and holds 25\% of the data, at least 64\,MiB. A versioned key--value store with a service
+time of 5\,ms stands in for the database. The generator sends 20{,}000 requests/s with Poisson
+arrivals. Each run warms an empty cache for 60\,s and is measured for the next 30\,s. A reader
+waits up to 20\,ms for another client's fill, and we check every read against the versions
+acknowledged before it began.
 
-We replay ten Twitter clusters. For the networked study we restricted the
-eligible design windows to those whose mean value size multiplied by the
-offered rate was below 50\,MB/s. We took eight evenly spaced ranks of
-installation savings within that pool and added clusters 7 and 12. This is a
-deliberate spread of workloads under a bandwidth constraint. It excludes some
-large-value workloads, including cluster 50. The fraction of successful decisions
-in this set cannot estimate their prevalence at either company.
+We replay ten Twitter clusters. The network limits us to clusters whose mean value size times
+the request rate stays below 50\,MB/s, which excludes some with large values, among them cluster
+50. From the rest we took eight at evenly spaced ranks of installation's saving and added
+clusters 7 and 12. The ten therefore span the range of outcomes but do not show how common each
+outcome is.
 
-We distinguish two tests. The networked test compares simulation with
-approximately the same requests on memcached. We corrected a warm-up rate error
-in the prediction window after observing cluster 48 and before seeing the other
-nine. \numwrRunsNote. The forward test (\S\ref{sec:forward}) commits to a choice
-before measuring a disjoint window and restarts memcached for each action.
+We run two kinds of test. The networked test replays approximately the requests that the
+simulator saw. The forward test (\S\ref{sec:forward}) fixes a choice before measuring a disjoint
+window. In the networked test we corrected a warm-up error in the prediction window after seeing
+cluster 48 and before seeing the other nine. \numwrRunsNote.
 
 \section{Where the Rankings Differ}\label{sec:actions}
 
@@ -393,31 +381,27 @@ Cache & Action & best & $\ge$10\% & worse & Worst & saving & best & $\ge$10\% & 
 \end{tabular}
 \end{table*}
 
-At 25\% capacity, installation covers the most Twitter clusters within
-two points of the minimum, whereas update covers the most Meta applications
-(Figure~\ref{fig:actions}, Table~\ref{tab:actions}). Black marks in the
-figure show the action chosen offline (\S\ref{sec:adaptive}). The table gives
-the numbers of clusters and applications under each cache size.
+No single action is best everywhere, and the strongest constant differs between the two sources
+(Figure~\ref{fig:actions}, Table~\ref{tab:actions}). In the figure, black marks show the action
+chosen offline (\S\ref{sec:adaptive}). In the table, the counts under each cache size are clusters
+and applications.
 
-\paragraph{Twitter.} Installation saves at least 10\% of deletion's reads
-in \numhoInsSaveQuarter{} of \numhoNQuarter{} clusters and at least 40\% in
-\numhoInsFortyQuarter. Installation meets the two-point criterion in
-\numinsNearQuarter{} clusters, compared with \numupdNearQuarter{} for update and
-\numdelNearQuarter{} for delete. Yet installation increases reads by as
-much as \numhoInsWorstQuarter{} over deletion.
+\paragraph{Twitter.} Installing is the strongest constant. It is near best in \numinsNearQuarter{}
+of \numhoNQuarter{} clusters, compared with \numupdNearQuarter{} for updating and
+\numdelNearQuarter{} for deleting. It saves at least 10\% of deletion's reads in
+\numhoInsSaveQuarter{} clusters and at least 40\% in \numhoInsFortyQuarter. In the worst cluster it
+adds \numhoInsWorstQuarter.
 
-\paragraph{Meta.} Under the main reconstruction, update meets the same
-criterion in \nummtUpdNearQuarter{} of \nummtNQuarter{} applications,
-compared with \nummtDelNearQuarter{} for delete and \nummtInsNearQuarter{}
-for install. Installation
-saves at least 10\% in \nummtInsSaveQuarter{} applications but increases reads
-by at least 1\% in \nummtInsHurtQuarter, with a worst increase of
-\nummtInsWorstQuarter. These counts describe reconstructed workloads. The
-production systems' actual database read counts are unobserved.
+\paragraph{Meta.} Under our reading of the trace, updating is the strongest constant. It is near best
+in \nummtUpdNearQuarter{} of \nummtNQuarter{} applications, compared with \nummtDelNearQuarter{} for
+deleting and \nummtInsNearQuarter{} for installing. Installing saves at least 10\% in
+\nummtInsSaveQuarter{} applications and adds at least 1\% in \nummtInsHurtQuarter, up to
+\nummtInsWorstQuarter.
 
-Over both companies, always deleting is near the best in \numallDel{} of \numallN{} workloads, always updating in \numallUpd{} and always installing in \numallIns.
-With a 50\% cache each alternative can increase database reads by about \numhoInsWorstHalf{}
-over deleting. A low median cost can therefore conceal a poor choice for one service.
+Across both sources, always updating is near best in \numallUpd{} of \numallN{} workloads, always
+installing in \numallIns{} and always deleting in \numallDel. Larger caches raise the stakes. At 50\%,
+updating and installing can each add about \numhoInsWorstHalf{} to deletion's reads, while the median
+workload loses nothing.
 
 \paragraph{Sensitivity to the meaning of a store.}
 \begin{table}[t]
@@ -432,55 +416,46 @@ Reading & W (\%) & $n$ & D & U & I & Fit & Frozen & Online \\
 \bottomrule
 \end{tabular}
 \end{table}
-We expand each row's count into consecutive requests in file order. After
-the first read of an expanded row the rest hit, so the results at Meta are
-conditional on this order. Shuffling requests within each second \emph{after} classifying the stores
-changes little (Table~\ref{tab:variants}), because it keeps the inferred
-writes fixed. In the table W is the share of writes. D, U and I are the fixed
-actions, Fit chooses under the row's own reading, and Frozen keeps the choice
-made under the main rule. Which misses a store may match matters more.
+The Meta result depends on which stores we take for writes. Table~\ref{tab:variants} repeats the
+comparison under six readings of the same rows. W is the share of writes, and D, U and I are the fixed
+actions. Fit chooses on the early half under the row's own reading, and Frozen keeps the choice made
+under our main rule.
 
-The streaming filter of \S\ref{sec:refills} calls \nummatchedPrior{} of the
-ordinary stores refills, compared with \nummtSetRefill{} under the main rule. It
-leaves always installing near best in all \numvaPriorIns{} applications and
-always updating in \numvaPriorUpd, down from \nummtUpdNearQuarter. These are the
-counts we get without any filter, when every ordinary \texttt{set} is a write.
-The choices made under the main rule remain near best in \numvaPriorFrozen{} of
-\numvaPriorN{} applications under either reading. Buffering the current second
-restores them in \numvaSameFrozen{} of \numvaSameN. The median installation
-saving moves from \numrankMainMedian{} under the main rule to
-\numrankPriorMedian{} with the streaming filter.
+The streaming filter of \S\ref{sec:refills} (``earlier rows'') changes the answer. It takes
+\nummatchedPrior{} of the ordinary stores for refills, where the main rule takes
+\nummtSetRefill, so most refills enter the replay as writes. Installing is then near best in all
+\numvaPriorIns{} applications, and updating falls from \nummtUpdNearQuarter{} to \numvaPriorUpd. The
+median saving of installing rises from \numrankMainMedian{} to \numrankPriorMedian. The counts for the
+fixed actions are the same as with no filter at all (``all sets''). A choice made under the main rule looks
+near best in only \numvaPriorFrozen{} of \numvaPriorN{} applications. Under the buffering filter (``same
+second'') it does so in \numvaSameFrozen.
 
-The mechanism is the reverse of the introductory example. When the file lists a
-refill before the miss that caused it, a replay that takes the refill for a write
-installs the value and then answers the read from it. The miss disappears,
-although it is the reason the refill exists.
+The order of the rows explains the change. When the file lists a refill before the miss that caused it,
+a replay that takes the refill for a write installs the value and then answers the read from it. The miss
+disappears, although it is the reason the refill exists.
 
-An analyst who stays with one reading would not notice. With the same
-interpretation in both halves, the selected action is near best in every
-eligible application in all \numvaRows{} rows of the table. Repeated agreement between windows tests consistency conditional on
-the reconstruction and cannot validate the reconstruction itself.
+Nothing inside a single reading reveals the mistake. In all \numvaRows{} rows of the table, the action
+chosen on the early half is near best in every application on the later half. Agreement between time
+windows shows that a reading is consistent. It does not show that the reading is right.
 
-Keeping more stores also lengthens the stream, beyond our cap of 5\,M requests
-in some applications, and moves the end of the warm-up. In a control we fixed
-both. Every reading starts measuring at the row where the main rule's warm-up
-ends and uses the main rule's byte budget, so all of them count misses among the
-same reads. The streaming filter and the unfiltered trace again conflict with
-the main rule in \numanchPriorTwo{} and \numanchAlTwo{} of \numanchAlPairs{}
-applications, and buffering the second in \numanchSameTwo. Without a
-filter, the kept refills raise deletion's reads by \numanchAlDelete{} in the
-median application. The
-conflicts therefore come from the treatment of stores.
+We ruled out one other explanation. Keeping more stores lengthens the replay, in some applications beyond
+our cap of 5\,M requests, and moves the end of the warm-up. In a control, every reading starts measuring at
+the row where the main rule's warm-up ends and uses the main rule's byte budget, so all of them count misses
+among the same reads. The streaming filter still conflicts with the main rule in \numanchPriorTwo{} of
+\numanchPriorPairs{} applications, as does the unfiltered trace, and the buffering filter conflicts in none. The conflicts come from how the stores are treated.
 
-\paragraph{All database requests.} Every write still reaches the database.
-Across Twitter clusters, the best fixed action reduced total database
-requests by a median of \numtotMed{} and a maximum of \numtotMax.
-Only \numtotTen{} clusters saw a reduction of at least 10\%. A large
-reduction in reads can therefore leave a write bottleneck intact.
+One limit remains. A row at Meta can stand for several requests, which we replay one after the other, so
+every read of a row after the first one hits. Shuffling the requests within each second changes the counts by
+at most one, but the original order is unknown.
 
-\paragraph{What the baseline means.} The savings are relative to a deployment that deletes. In some clusters at Twitter, among them 12, 23 and 32,
-\texttt{set}s arrive without a preceding miss, so the application behind the trace probably already
-writes new values into the cache. For those the result says what following the usual advice would cost.
+\paragraph{All database requests.} A large saving in reads can leave a write bottleneck in place, since every
+write still reaches the database. Across Twitter clusters, the best fixed action reduced all database requests
+by \numtotMed{} in the median and \numtotMax{} at most. The reduction reached 10\% in \numtotTen{} clusters.
+
+\paragraph{What the baseline means.} We measure savings against a deployment that deletes. Some services may
+already do otherwise. In Twitter's clusters 12, 23 and 32, among others, \texttt{set}s arrive without a preceding
+miss, which suggests that the application writes new values into the cache. For those clusters the result says
+what following the usual advice would cost.
 
 \subsection{Why the Best Action Differs}\label{sec:why}
 \begin{figure}[t]
@@ -490,19 +465,14 @@ writes new values into the cache. For those the result says what following the u
 \Description{Scatter plot with one circle and one triangle per cluster. Both rise along the diagonal from zero to one hundred percent; a few points lie below it.}
 \label{fig:causes}
 \end{figure}
-A miss under deletion is a post-write miss if the preceding access to that key
-was a write. We distinguish consecutive runs of writes whose first write
-removed a resident copy from runs that began with the key absent. Updating can
-preserve a resident copy. Only installation creates a copy in the second case.
-This classification describes opportunities under deletion. It cannot account
-for changes in the eviction order under another policy.
+An action mainly saves misses that follow a write, so we look at what preceded each miss under deletion. We
+call it a \emph{post-write miss} if the previous access to the key was a write. Some of these writes removed a
+resident copy, which updating would have kept. Others found no copy, and there only installing helps.
 
-Across Twitter design windows the Pearson correlation between the fraction of
-post-write misses and installation savings is \numcaCorrIns. Restricting the
-fraction to runs that removed a copy gives a correlation of \numcaCorrUpd{}
-with update savings (Figure~\ref{fig:causes}, 25\% cache). Both axes use the same baseline
-miss count. Neither correlation establishes how many misses a particular write
-caused. We examine the predictive use of this fraction on separate windows in
+The share of post-write misses tracks the savings closely (Figure~\ref{fig:causes}). Across Twitter's design
+windows its correlation with the saving of installing is \numcaCorrIns. The share that removed a copy
+correlates at \numcaCorrUpd{} with the saving of updating. Most clusters lie below the diagonal, because the
+share ignores what the stored values evict. We test it as a predictor on separate windows in
 \S\ref{sec:advice}.
 
 \subsection{A Closer Look at Six Clusters}\label{sec:cases}
@@ -520,86 +490,61 @@ Cluster & (\%) & (bytes) & removed a copy & found none & update & install & Like
 \bottomrule
 \end{tabular}
 \end{table*}
-Clusters 12 and 43 illustrate why the distinction matters
-(Table~\ref{tab:cases}, with misses from the design windows and savings from the
-held-out windows).
-In cluster 12, almost all baseline misses follow writes to absent keys.
-Updating leaves these keys absent and installation removes almost all misses.
-In cluster 43 the writes preceding misses usually found a resident copy.
-Updating and installing give the same saving there.
+Two clusters show the distinction at work (Table~\ref{tab:cases}, with misses from the design windows and
+savings from the held-out windows). In cluster 12, almost all misses follow writes to absent keys. Updating
+leaves those keys absent, and installing removes almost all of the misses. In cluster 43 the writes usually
+found a copy, and updating and installing save the same amount.
 
-The other cases show the limits of the explanation. Updating saves almost twice
-as much as installing in cluster 50. In cluster 8 nearly every baseline miss
-follows a write, yet both alternatives save little. Both clusters have large
-values. Competition for space could explain the shortfall, although the
-aggregate counts cannot identify individual victims. In cluster 48 installing
-increases reads by \numcaseFortyEightDesign{} on the design window, the lowest
-point in Figure~\ref{fig:causes}, and by \numhoInsWorstQuarter{} on the
-held-out window. In cluster 19 changing the action has little effect.
-The write fraction alone would not distinguish these cases.
+Other clusters show where the share stops explaining. In cluster 8 nearly every miss follows a write, yet both
+alternatives save little. In cluster 50 updating saves almost twice as much as installing. Both hold large
+values, so stored values may push each other out, although our counts do not identify the victims. In cluster 48
+installing adds \numcaseFortyEightDesign{} to deletion's reads on the design window, the lowest point in
+Figure~\ref{fig:causes}, and \numhoInsWorstQuarter{} on the held-out window. In cluster 19 the action hardly
+matters. The share of writes alone would not separate these cases.
 
 \section{The Value of Choosing per Workload}\label{sec:adaptive}
-A favorable ranking for one constant action can leave little room for a
-selector to improve the mean. We compare an early-window choice, a sampled
-online choice and two per-object rules against each fixed action.
+Since the best action differs, a service could choose its own. We compare three ways of choosing with the best
+constants: from an earlier window, online from a sample of keys, and separately for each object.
 
 \subsection{A Decision from an Earlier Window}
-We choose the action with the fewest database reads on the design window and
-keep it for the entire later window. Exact ties favor delete, then update,
-then install. No cache contents cross the window boundary. On Twitter the gap
-between windows is 45\,M raw rows. On Meta the second half begins two and a
-half days into the trace. We devised this comparison after seeing Twitter's
-held-out results. We recorded the Meta prediction before the first Meta simulation.
+The simplest method replays an early window, picks the action with the fewest database reads and keeps it. Exact
+ties go to delete, then update, then install. The later window starts from an empty cache. On Twitter it lies 45\,M
+rows after the early one, and at Meta it begins two and a half days into the trace. We devised this comparison
+after seeing Twitter's held-out results and before the first Meta simulation.
 
-At 25\% capacity the early choice attains the minimum in \numallExact{} of
-\numallN{} workloads and comes within \numallGap{} points in every case.
-All three actions qualify in
-\numallEasy{} workloads, so those cases offer no way to distinguish selectors.
-In the \numallUnique{} workloads with exactly one qualifying action, the
-early window identifies it in all \numallUniqueHit. At 10, 25 and 50\%, the
-largest Twitter gaps are \numofGapTen, \numofGapQuarter{} and \numofGapHalf{}
-points. The largest Meta gap across capacities is \nummtOfGapMax{} points.
+At 25\% capacity the early choice is exactly the best in \numallExact{} of \numallN{} workloads and never more than
+\numallGap{} points worse. Not all of these cases are hard. In \numallEasy{} workloads all three actions are near best
+and any choice would do. In \numallUnique{} only one action is near best, and the early window finds it in all
+\numallUniqueHit. The result holds at the other cache sizes, where the largest gap is \numofGapTen{} points at 10\%
+and \numofGapHalf{} at 50\% on Twitter, and \nummtOfGapMax{} points at Meta.
 
-\paragraph{Value over a strong default.} A service that always updates already
-finishes near best in \numallUpd{} of \numallN{} workloads. The offline choice
-improves on updating by at least ten points in just \numupTen. An even stronger
-comparison gives each source the constant that covers the most workloads
-in hindsight. Relative to always installing on Twitter and always updating
-on Meta, choosing separately improves the mean saving by \numgainTw{} and
-\numgainMt{} points, respectively. The largest gains are \numgainMaxTw{} and
-\numgainMaxMt{} points. The small mean gains conceal the cost of a poor
-default for a few services.
+\paragraph{Value over a strong default.} The early choice adds little to a good constant on average. A service that
+always updates is already near best in \numallUpd{} of \numallN{} workloads, and choosing improves on updating by ten
+points or more in \numupTen. Against the best constant for each source in hindsight, installing on Twitter and
+updating at Meta, choosing raises the mean saving by \numgainTw{} and \numgainMt{} points. The value lies in the
+exceptions. The largest gains are \numgainMaxTw{} and \numgainMaxMt{} points, for services that a sensible default
+would have served badly.
 
 \subsection{Online Selection from Sampled Keys}
-Without an earlier trace, a service can compare actions on a sample of
-incoming requests. Scaling the key sample and the cache capacity by the
-same factor can approximate the full cache's hit ratio~\cite{waldspurger15}.
-Several miniature caches can then evaluate competing policies on the same
-keys~\cite{waldspurger17}. Processor caches use a related approach for
-insertion decisions~\cite{qureshi07}.
+A service without an earlier trace can compare the actions as requests arrive. Sampling keys and shrinking the cache
+by the same factor approximates the hit ratio of the full cache~\cite{waldspurger15}, and several miniature caches can
+test competing policies on the same keys~\cite{waldspurger17}. Processor caches choose insertion policies in a similar
+way~\cite{qureshi07}.
 
-The three shadow caches track the same 1/32 sample of keys, each with
-1/32 of the full capacity (Figure~\ref{fig:system}). They store key hashes
-and sizes. The policy starts with deletion. Every 50{,}000 requests it
-selects the action with the fewest weighted misses, then multiplies each
-counter by 0.7. A tie keeps the current action. The selected action applies to all writes until the next
-decision. A cache-wide comparison captures competition for space across keys.
+Our online policy runs three shadow caches, one per action, on the same 1/32 of the keys and with 1/32 of the capacity
+(Figure~\ref{fig:system}). They store key hashes and sizes. The policy starts by deleting. Every 50{,}000 requests it
+picks the action with the fewest misses, keeps the current one on a tie, and multiplies each miss count by 0.7 so that
+older periods count less. The choice applies to all writes, because what an installed value evicts depends on every other
+key in the cache.
 
-We fixed the policy on the design part of Twitter and wrote down four expectations
-before simulating the held-out part. All four held. On Twitter at 25\% the policy is within two points of the best
-action in \numhoNearQuarter{} of \numhoNQuarter{} clusters, with a largest gap of \numhoGapQuarter{} points.
-It never makes more than \numhoAdaWorstQuarter{} more database reads than deleting, and saves at
-least 10\% in \numhoAdaSaveQuarter{} clusters and at least 40\% in \numhoAdaFortyQuarter. With a
-10\% cache it is within two points everywhere. With a 50\% cache, for which we had registered no
-expectation, it is within two points in \numhoNearHalf{} of \numhoNHalf{} and makes up to
-\numhoAdaWorstHalf{} more database reads than deleting. One possible
-explanation is that a larger cache retains values installed under a
-previous decision for longer.
+On Twitter's held-out windows the policy is near best in \numhoNearQuarter{} of \numhoNQuarter{} clusters at 25\%, with a
+largest gap of \numhoGapQuarter{} points. It never adds more than \numhoAdaWorstQuarter{} to deletion's reads, and it saves
+at least 10\% in \numhoAdaSaveQuarter{} clusters. All four predictions that we had written down held. With the same settings
+at Meta it is near best in \nummtAdaNearQuarter{} of \nummtNQuarter{} applications and adds at most \nummtAdaWorstQuarter.
 
-With the same settings at 25\% capacity, the policy met the two-point
-criterion in \nummtAdaNearQuarter{} of \nummtNQuarter{} Meta applications.
-The largest increase in reads over deletion was \nummtAdaWorstQuarter{},
-compared with \nummtAdaWorstTen{} at 10\% and \nummtAdaWorstHalf{} at 50\%.
+Larger caches are harder. At 50\% the policy is near best in \numhoNearHalf{} of \numhoNHalf{} clusters and adds up to
+\numhoAdaWorstHalf{} on Twitter and \nummtAdaWorstHalf{} at Meta. A larger cache may hold on for longer to values installed
+under an earlier decision, but we did not test this.
 
 \subsection{Choosing for Each Object}\label{sec:object}
 \begin{table}[t]
@@ -617,36 +562,23 @@ Each object & $r$ & best & worst & saving & best & worst & saving \\
 \bottomrule
 \end{tabular}
 \end{table}
-Our implementation follows the cost argument of Mao et al.~\cite{mao24},
-whose printed practical rule assigns the opposite actions to the inequality.
-For each key we average completed nonempty runs of writes followed by a read.
-Given mean run length $\bar w$, the rule updates if $r\bar w<1$ and deletes
-otherwise. Before the first completed run it updates. We use exact counters,
-zero invalidation cost and assumed cost ratios $r\in\{0.1,0.5,1\}$.
-A second version, in the lower rows of Table~\ref{tab:object}, installs whenever
-the first would update. These experiments
-compare database reads under specified choices of cost, without claiming to
-reproduce the authors' full cost objective.
+Mao et al.~\cite{mao24} choose for each object by weighing the cost of updating it against the cost of a miss. We follow
+their argument, because the practical rule printed in the paper assigns the two actions the other way around. For each key
+we average the number $\bar w$ of consecutive writes before a read. The rule updates if $r\bar w<1$, where $r$ is the cost of
+an update relative to a miss, and deletes otherwise. It updates until it has seen one complete run. We also test a version that
+installs where the first would update (lower rows of Table~\ref{tab:object}). Their full model also prices messages and
+bounded staleness, which we leave out.
 
-At an update-to-miss cost ratio of $r=0.1$, replacing update with install
-raised mean read savings from \numobTwUpdateLow\% to \numobTwInstallLow\%
-on Twitter. On Meta the same change lowered savings from
-\numobMtUpdateLow\% to \numobMtInstallLow\% (Table~\ref{tab:object}).
+Neither version matched a choice for the whole workload. The offline and online choices save \numobTwOfMean\% and
+\numobTwAdaMean\% of reads on average on Twitter, and \numobMtOfMean\% and \numobMtAdaMean\% at Meta, more than any row of the
+table. The update-or-delete rule falls more than two points short of the best action in \numobLoseLo{} to \numobLoseHi{} of
+\numhoNQuarter{} Twitter clusters. The install-or-delete rule is near best in \numobInsNear{} even when we pick the best $r$ for
+each cluster in hindsight, one short of the \numobInsTarget{} we had predicted.
 
-Across the three cost ratios, the update-or-delete rule missed the
-two-point criterion in \numobLoseLo{} to \numobLoseHi{} of
-\numhoNQuarter{} Twitter clusters. Even with the best ratio chosen
-separately for each cluster, the install-or-delete rule met the criterion
-in \numobInsNear{} of \numhoNQuarter{} clusters. The 90\% target required
-\numobInsTarget.
-
-Both workload-level choices saved more reads on average than any tested
-per-object rule. Mean savings for the offline and online choices were
-\numobTwOfMean\% and \numobTwAdaMean\% on Twitter, compared with
-\numobMtOfMean\% and \numobMtAdaMean\% on Meta. On individual workloads a
-per-object rule improved on the best fixed action by up to \numobGain{}
-points. This comparison measures database reads alone. The original cost
-model also accounts for message costs and staleness bounds.
+Creating copies helps one source and hurts the other here too. At $r=0.1$, replacing update with install raises the mean saving
+from \numobTwUpdateLow\% to \numobTwInstallLow\% on Twitter and lowers it from \numobMtUpdateLow\% to \numobMtInstallLow\% at Meta.
+A rule for one object does not see what its copy evicts. On single workloads a per-object rule improved on the best fixed action by
+at most \numobGain{} points.
 
 \subsection{When the Workload Changes}\label{sec:change}
 \begin{table}[t]
@@ -662,39 +594,24 @@ Clusters & Frozen & Best & Saves against & Extra & Settles & Ends \\
 \bottomrule
 \end{tabular}
 \end{table}
-To study a sudden workload change, we concatenated two Twitter held-out
-windows with distinct key namespaces. We paired the three largest losses
-from installing with the three largest gains, in both orders. Each pair used
-one continuous cache sized at a quarter of the two footprints' mean. We chose
-the frozen action on the entire first window and counted every read of the
-second, including the transition. This stress test deliberately changes the
-key population and relative capacity together. It cannot estimate how often
-a service changes its access pattern.
+A choice made early can go stale if the workload changes. To test this we joined two held-out Twitter windows with separate keys and
+ran them through one cache, sized at a quarter of their mean footprint. We paired the three clusters where installing loses most with
+the three where it gains most, in both orders, which gives \numswN{} sequences. The frozen policy keeps the best action of the first
+window. This is a stress test and says nothing about how often such changes occur.
 
-The online policy beat the frozen choice in \numswCone{} of \numswN{}
-sequences, below the target of 15. In the other \numswSame{}, the first
-window's winner still minimized reads among the fixed actions in the
-second window. The online policy won all \numswWins{} comparisons in
-which the best fixed action changed (Table~\ref{tab:switch}). There, Extra
-counts online reads above the second window's fixed minimum, and Settles marks
-where the sampled action stops changing.
+Most of the changes did not matter. In \numswSame{} sequences the action that was best on the first window was still the best constant on
+the second, and the online policy could not gain. It beat the frozen choice in the other \numswCone, where we had predicted at least 15
+(Table~\ref{tab:switch}; Extra counts its reads above the second window's best constant, and Settles is when its action stops changing).
 
-The online policy stayed within 5\% of the best fixed action's read
-count in \numswCtwo{} sequences, also below the target of 15. In the other
-\numswCtwoFail{} the best fixed action made fewer than \numswFewReads{}
-database reads in the second window. A few thousand additional misses while
-the policy changed actions put it \numswExcessLo{} to \numswExcessHi{}
-above that minimum. A large gain over the frozen choice can therefore coexist
-with a large penalty relative to immediate installation.
+Adapting has a price while the policy catches up. It stayed within 5\% of the best constant in \numswCtwo{} sequences, again short of the
+15 we had predicted. In the other \numswCtwoFail, the best constant needs fewer than \numswFewReads{} reads for the whole window, so a few
+thousand misses before the switch put the policy \numswExcessLo{} to \numswExcessHi{} above it. Three of these four still save at least 97\%
+against the frozen choice.
 
-We sampled the action every 100{,}000 requests. In the three transitions
-out of cluster 48, every sample from the second block onward showed
-installation. In the reverse direction, the policy settled on deletion
-after \numswSlowLo{} to \numswSlowHi{} million requests, although update
-minimized reads in those windows.
-The samples cannot identify an exact switching time, and reversing the
-direction also changes the workload. These runs therefore cannot isolate
-the effect of the potential saving on switching speed.
+The policy found a large gain faster than it dropped a small loss. Sampled every 100{,}000 requests, it had switched to installing by the
+second sample in all three sequences that leave cluster 48. In the reverse order it settled only after \numswSlowLo{} to \numswSlowHi{}
+million requests, and on deleting, although updating was slightly better. The two orders also differ in workload, so we cannot attribute
+the delay to the size of the gain alone.
 
 \subsection{Sensitivity and Cost}\label{sec:robust}
 \begin{table}[t]
@@ -715,36 +632,26 @@ Setting & near best & worst & near best & worst \\
 \end{tabular}
 \end{table}
 
-\paragraph{Settings.} At 25\% capacity, all three sampling rates met the
-two-point criterion in \numseRThirtyTwoNearQuarter{} of \numdsNQuarter{}
-Twitter design windows (Table~\ref{tab:sens}; worst is the largest increase in
-reads over deletion). We also tested a margin
-for switching away from deletion. Requiring 2\% fewer shadow misses left
-coverage unchanged at \nummgTwo{} clusters. Margins of 5\% and 10\%
-reduced coverage to \nummgFive{} and \nummgTen{}, respectively. We kept
-the rule without a margin.
+\paragraph{Settings.} The policy is not sensitive to the sampling rate. At 25\% capacity, sampling 1/8, 1/32 or 1/128 of the keys leaves it
+near best in \numseRThirtyTwoNearQuarter{} of \numdsNQuarter{} design windows (Table~\ref{tab:sens}; worst is the largest increase over
+deletion). We also tried to favor deleting by leaving it only for an action with clearly fewer shadow misses. A margin of 2\% changed
+nothing, and margins of 5\% and 10\% lowered the count to \nummgFive{} and \nummgTen. The policy therefore uses no margin.
 
-\paragraph{Value sizes and expiry.} When we sized each value from the current and
-earlier requests, giving a miss the size of the refill that answered it, the online policy finished within
-two points of the minimum in \numrbSzNearQuarter{} of \numrbSzNQuarter{}
-Twitter clusters at 25\% capacity. Enforcing the time to live recorded
-in the trace left that count unchanged but reduced the number of clusters
-saving at least 10\% from \numrbSzSaveQuarter{} to \numrbTtlSaveQuarter.
-In both replays the largest increase over deletion was \numrbSzWorstQuarter.
+\paragraph{Value sizes and expiry.} Two simplifications of the simulator turn out not to matter for the policy. When each value takes its size
+from requests seen so far, with a miss taking the size of the refill that answered it, the policy is near best in \numrbSzNearQuarter{} of
+\numrbSzNQuarter{} Twitter clusters. Enforcing the recorded time to live as well leaves that count unchanged and lowers the number of clusters
+that save at least 10\% from \numrbSzSaveQuarter{} to \numrbTtlSaveQuarter.
 
-\paragraph{Cost.} In a benchmark on a processor of the testbed, feeding one sampled request to the three shadow caches takes \numshNs\,$\mu$s, and a shadow cache needs \numshEntry\,bytes for each key it holds.
-A sampled request also costs a record of 24 bytes from proxy to controller. If the sampled keys receive their proportional share of 20{,}000 requests/s, this comes to \numshCpu{} of a core, \numshKey\,bytes for each key in the real cache, and
-\numshNet\,KB/s of records. A very popular key in the sample raises the first and the last in proportion to its requests.
-
-The estimate covers shadow-cache operations and sample payload only. It excludes
-sorting, control messages, protocol framing and the runtime cost of the controller.
+\paragraph{Cost.} The shadow caches are cheap. On a processor of the testbed, one sampled request takes \numshNs\,$\mu$s in all three, and each
+cached key takes \numshEntry\,bytes. If the sampled keys receive their share of 20{,}000 requests/s, this is \numshCpu{} of a core,
+\numshKey\,bytes per key of the real cache and \numshNet\,KB/s of records sent to the controller. A very popular key in the sample raises the
+first and the last in proportion. The figures leave out the controller's own runtime and the protocol framing.
 
 \section{Comparing Actions at Equal Freshness}\label{sec:protocol}
-Counting an obsolete cache hit as an avoided database read would favor
-unsafe implementations. Deleting a key removes its lease placeholder and
-prevents an earlier fill from succeeding. A plain store has no such
-protection. Two writes can commit in one order and reach the cache in
-the other. We use the following protocol in both memcached deployments.
+A comparison of savings is fair only if the actions are equally fresh. Serving an old value also avoids a database read. Deletion has
+protection built in, since removing a key also removes its lease and makes an earlier fill fail. A plain store has none, because two writes
+can commit in one order and reach the cache in the other. The protocol below closes this gap for updating and installing, and both
+memcached deployments use it.
 
 \subsection{Protocol}
 \begin{figure}[t]
@@ -789,10 +696,9 @@ the other. We use the following protocol in both memcached deployments.
 \label{fig:race}
 \end{figure}
 
-\paragraph{Update.} Each value carries its version. After its commit the writer reads the copy with its
-CAS token. If the copy is absent, it does nothing. If it is a placeholder, it deletes it. If the copy is older,
-it stores the new value on condition that the token is unchanged, and retries or falls back to a delete
-if it is not. Version comparison protects a copy that exists.
+\paragraph{Update.} Each cached value carries its version. After its commit, the writer reads the copy together with its CAS token. If there is
+no copy it does nothing, and if there is a placeholder it deletes it. If the copy is older, it stores the new value on condition that the token
+is unchanged. After three failed attempts it deletes the key.
 
 \paragraph{Install.} When there is no copy, there is no version to compare with. In Figure~\ref{fig:race}(a), where time runs to the right, a writer $X$
 commits version 1 and is delayed, a writer $W$ commits version 2, installs it and is acknowledged, and
@@ -836,9 +742,9 @@ lease leads to the update path in Algorithm~\ref{alg:write}.
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Alternatives we rejected.} Contacting the cache only after the commit saves a round trip and fails as shown. Letting the application number the
-versions removes a demand on the database, but a writer with a lower number can then commit last, and our checker finds the stale read
-that follows. Remembering the versions of evicted items would require additional state and lifecycle rules for items that are gone.
+\paragraph{Alternatives we rejected.} Contacting the cache only after the commit saves a round trip and fails as shown. Letting the application
+number the versions asks less of the database, but a writer with a lower number can then commit last, and our checker finds the stale read that
+follows. Remembering the versions of evicted items would need extra state and rules for discarding it.
 
 \subsection{Why It Is Safe}
 We assume that (i) the database assigns versions to the writes of a key in commit order, (ii) a database read
@@ -867,30 +773,24 @@ The lemma allows any mix, so the action can change at any time, on each proxy se
 coordination. The online policy needs no protocol of its own.
 
 \subsection{Checking the Code}
-We run the Go proxy's read and write paths against an in-memory cache model
-and versioned store. The checker treats every cache and database request as a
-scheduling point and injects one eviction. It tests the proxy logic rather
-than the network or the memcached binary. For installing it finds
-no stale read in any interleaving of two readers with one writer (\numchkInstallReaders{} interleavings) or one reader with two writers
-(\numchkInstallWriters), nor in \numchkRand{} random interleavings each of larger cases with up to two
-readers and three writers, including a mix of the three actions. To see that it would notice, we planted
-two faults. Taking the token after the commit yields a stale read, as in Figure~\ref{fig:race}(a), and so does
-installing when versions come from the clients instead of the database.
-The TLA+ model in the supplement covers deletion and update. The installation
-evidence comes from Lemma~\ref{lem:install} and the proxy checker.
+The lemma covers the protocol, and a checker covers our implementation of it. The checker runs the Go proxy's read and write code against an
+in-memory cache and versioned store, treats every cache and database request as a scheduling point, and injects one eviction. For installing it
+finds no stale read in any interleaving of two readers with one writer (\numchkInstallReaders{} interleavings) or one reader with two writers
+(\numchkInstallWriters). It also finds none in \numchkRand{} random interleavings of each larger case, with up to two readers and three writers
+and a mix of the three actions. Two planted faults confirm that it can fail. Taking the token after the commit yields the stale read of
+Figure~\ref{fig:race}(a), and so does installing when clients number the versions. The checker does not exercise the network or the memcached
+binary. A TLA+ model in the supplement covers deletion and update.
 
 \section{From Simulation to memcached}\label{sec:memcached}
-We measure agreement on the same nominal requests in \numwrRuns{}
-networked runs, the cost of an earlier choice on a disjoint slice in
-\numfwRuns{} forward runs, and the response to an abrupt workload change
-in \numliveRuns{} transition runs. We compare complete rounds so that
-each workload contributes equally. The supplement gives the sampling
-plan and the inclusion rule.
+A simulator can rank the actions correctly and still misjudge how much they save. We test both on memcached. A
+networked study of \numwrRuns{} runs compares simulation with measurement on approximately the same requests. A
+forward study of \numfwRuns{} runs fixes a choice early and measures it on later requests, and \numliveRuns{} further runs
+change the workload midway. We use complete rounds only, so that every workload has equal weight.
 
-The online policy shares its code with the simulation, with the settings fixed before the
-held-out test. A controller collects the proxies' samples four times a second, feeds the shadow caches, and tells every proxy
-when its choice changes. It works in batches of about 5{,}000 requests, so its decisions can come up to one batch later than in the simulation. Proxies
-may switch at different moments, which Lemma~\ref{lem:install} allows.
+The online policy runs the same code as in the simulation. A controller collects the proxies' samples four times a second,
+feeds the shadow caches and tells every proxy when its choice changes. It processes about 5{,}000 requests at a time, so a
+decision can come one batch later than in the simulation. Proxies may switch at different moments, which
+Lemma~\ref{lem:install} allows.
 
 \begin{table*}[t]
 \centering\footnotesize\setlength{\tabcolsep}{2.6pt}
@@ -915,76 +815,53 @@ Cluster & Writes (\%) & DB reads/s & predicted & measured & predicted & measured
 \end{figure}
 
 \subsection{Agreement on the Same Window}
-Installing saves at least 10\% of database reads in \numwrInsTen{} of the \numwrClusters{} clusters and up to \numwrInsMax{} (Table~\ref{tab:write}). In cluster 12 the share of
-reads that miss falls from \numwrMissTwelveDel{} to \numwrMissTwelveIns, so nearly every read that waited for the database no longer does. All database requests fall by less, as in the
-simulation, because these clusters write a lot. The online policy reduces them by up to \numwrLoadMax, by \numwrLoadTwelve{} in cluster 12 and by
-\numwrLoadThirtyTwo{} in cluster 32.
+Installing saves at least 10\% of database reads in \numwrInsTen{} of the \numwrClusters{} clusters and up to \numwrInsMax{}
+(Table~\ref{tab:write}). In cluster 12 the share of reads that miss falls from \numwrMissTwelveDel{} to \numwrMissTwelveIns.
+All database requests fall by less, because every write still goes to the database. The online policy lowers them by at most
+\numwrLoadMax, and by \numwrLoadThirtyTwo{} in cluster 32, where it saves nearly all reads.
 
-\paragraph{Ranking.} The simulator's first-ranked action is within two
-points of the measured minimum in \numsameChoiceNear{} of \numwrClusters{}
-clusters, compared with \numsameInstallNear{} for always installing,
-\numsameUpdateNear{} for updating and \numsameDeleteNear{} for deleting.
-Mean gaps are \numsameChoiceMean{} points for the predicted choice and
-\numsameInstallMean{} for always installing. The largest increase over
-deletion is \numwrOffWorst{} with the prediction and \numwrInsWorst{} with
-installation. A count of near-best choices alone misses this distinction.
+\paragraph{Ranking.} The simulator usually points to a good action, but so does a constant. Its first choice is near best in
+\numsameChoiceNear{} of \numwrClusters{} clusters, and always installing is near best in \numsameInstallNear. Updating manages
+\numsameUpdateNear{} and deleting \numsameDeleteNear. The mean gaps are also close, at \numsameChoiceMean{} points for the
+predicted choice and \numsameInstallMean{} for installing. The prediction helps most in the worst case, where it adds
+\numwrOffWorst{} to deletion's reads and installing adds \numwrInsWorst.
 
-Update and install tie in the simulation on \numwrTies{} clusters. On cluster
-7 the default tie order selects update, which trails the measured minimum by
-\numwrSevenGap{} points. Reversing tie priority after the fact gives
-\numwrReverse{} near-best choices. We retain the original order throughout.
+The single miss comes from a tie. On cluster 7 the simulator gives updating and installing the same count, our tie order picks
+updating, and updating trails the best action by \numwrSevenGap{} points. With the opposite order all \numwrReverse{} choices would
+have been near best. We keep the order we had fixed.
 
-\paragraph{Predicting the saving.} Installation savings are within ten
-points of the prediction in \numwrInsWithin{} clusters and update savings
-in \numwrUpdWithin{} (Figure~\ref{fig:write}). The three large errors for
-installation have different consequences. On cluster 25 the prediction
-is \numwrPredTwentyFive{} and the measurement \numwrActualTwentyFive.
-Installation still wins by a wide margin. Cluster 52 changes sign, from
-\numwrPredFiftyTwo{} to \numwrActualFiftyTwo, yet the measured actions
-are close. On cluster 7 a prediction of \numwrPredSeven{} conceals a
-measured saving of \numwrActualSeven. The last case is consequential for
-both the ranking and the number of database reads an operator would budget.
+\paragraph{Predicting the saving.} The size of the saving is harder to predict than the winner. The simulator is within ten points of
+the measured saving in \numwrInsWithin{} clusters for installing and \numwrUpdWithin{} for updating (Figure~\ref{fig:write}). Its three
+large errors have different consequences. On cluster 25 it predicts \numwrPredTwentyFive{} and we measure \numwrActualTwentyFive, but
+installing still wins easily. On cluster 52 the predicted \numwrPredFiftyTwo{} becomes \numwrActualFiftyTwo, and the actions are nearly
+tied. On cluster 7 it predicts \numwrPredSeven{} and we measure \numwrActualSeven. An operator who trusted the forecast would have seen
+no reason to stop deleting, and would have forgone a quarter of the reads.
 
-In a follow-up comparison the measured and simulated miss ratios differ
-by at most six points for \numwrMissSix{} of \numwrMissN{} cluster-action
-pairs. A small error in miss ratio can be a large fraction of a small
-deletion baseline, as on cluster 25. Concurrent requests can also meet
-an outstanding fill, whereas the simulator completes each fill before
-the next request. The simulated installation always
-succeeds, while the protocol falls back to an update or a delete when its
-token no longer matches. These runs do not separate such fallbacks from
-replacement or allocation effects.
+The simulated and measured miss ratios themselves differ by at most six points in \numwrMissSix{} of \numwrMissN{} cases. A small error in
+the miss ratio becomes a large one in the saving when deletion misses rarely, as on cluster 25. The simulator also completes every fill
+before the next request and never refuses an install, whereas the protocol falls back to an update or a delete when its token no longer
+matches. Our runs do not separate these effects from differences in replacement and memory allocation.
 
-\paragraph{The online policy.} The policy starts by deleting and has 60\,s of warm-up to find a better
-action. In the measured period it makes at most 5\% more database reads than the best fixed action in
-\numwrAdaNear{} of \numwrClusters{} clusters, with a largest excess of \numwrAdaOver. It makes up to
-\numwrAdaWorst{} more than deleting, against a limit of 2\%. A shadow
-cache can therefore select an action that adds database traffic even when
-its overhead for collecting samples is small.
+\paragraph{The online policy.} The policy has the 60\,s of warm-up to leave deletion for a better action. It then stays within 5\% of the
+best constant's reads in \numwrAdaNear{} of \numwrClusters{} clusters, with a largest excess of \numwrAdaOver. It can also lose to doing
+nothing. In one cluster it adds \numwrAdaWorst{} to deletion's reads, above the 2\% we had allowed.
 
 \subsection{Freshness and Latency}
-The networked replay recorded \numwrStale{} stale reads among
-\numwrCheckedAll{} checked reads and \numwrFailed{} failed writes.
-Relative to deletion, installation raised mean run p99 by at most
-\numwrPnnMax\,ms and lowered it by up to \numwrPnnMin\,ms.
-Cache errors occurred in \numwrErrorsN{} of \numwrRuns{} runs; the
-largest ratio of cache errors to proxy reads was \numwrErrorsPeak.
+None of the \numwrCheckedAll{} checked reads was stale and no write failed. Installing changed the p99 of a cluster by between
+$-$\numwrPnnMin\,ms and $+$\numwrPnnMax\,ms relative to deletion. Cache errors occurred in \numwrErrorsN{} of \numwrRuns{} runs,
+where their number was at most \numwrErrorsPeak{} of the number of reads.
 
-With memcached's default settings, two runs of installing on cluster 48 had p99s of
-\numdfPnn\,ms and together \numdfFailed{} failed writes. Polling memcached's counters, we saw it pause for tens of milliseconds
-when it doubled its hash table, when it started the crawler that looks for expired items, and when it moved memory pages between item
-sizes. Requests queued behind a pause time out, the proxies close those connections and open new ones, and
-memcached refuses them at its default limit of 1{,}024, which prolongs the disturbance. Our runs size the
-hash table in advance, switch the crawler off and allow 8{,}192 connections.
+Reaching this result took some configuration. With memcached's defaults, two runs of installing on cluster 48 had p99s of
+\numdfPnn\,ms and together \numdfFailed{} failed writes. Memcached paused for tens of milliseconds when it doubled its hash table, started
+the crawler that looks for expired items, or moved memory pages between item sizes. Requests queued behind a pause timed out, the proxies
+closed those connections and opened new ones, and memcached refused them at its default limit of 1{,}024. Our runs size the hash table in
+advance, switch the crawler off and allow 8{,}192 connections.
 
-We first ran all ten clusters with every thread of memcached, the
-worker and the threads that maintain the cache, confined to one core. Installing then had p99s of up to
-\numocPnn\,ms, with spikes in a few seconds of a run (supplement), and the ratio of cache errors to
-proxy reads reached \numocTimeout. On a separate host the six one-core trials
-collapsed and the four two-core trials had no timeout. This implicates core
-contention, but we did not trace the scheduler. On one core the saving was within ten points of
-the prediction in \numocInsWithin{} clusters for installing and \numocUpdWithin{} for updating, the online policy made up
-to \numocAdaWorst{} more reads than deleting, and no checked read was stale.
+Memcached also needed a second core. In our first round all its threads shared one, and installing then had p99s of up to
+\numocPnn\,ms, with spikes in a few seconds of a run (supplement), and errors reached \numocTimeout{} of the number of reads. On a separate host all
+six one-core trials collapsed and none of the four two-core trials had a timeout. This points to contention for the core, although we did
+not trace the scheduler. The predictions of database reads fared as they did
+with two cores, within ten points in \numocInsWithin{} clusters for installing and \numocUpdWithin{} for updating.
 
 \subsection{Cost}
 \begin{table}[t]
@@ -1003,19 +880,14 @@ online policy & \numcoOpsAda & \numcoCpuAda & \numcoNetAda & \numcoRssAda \\
 \bottomrule
 \end{tabular}
 \end{table}
-Across the ten clusters in the networked study, switching from deletion
-to installation increased cache operations from \numcoOpsDel{} to
-\numcoOpsIns{} per request. Traffic through the four proxies rose from
-\numcoNetDel{} to \numcoNetIns\,MB/s (Table~\ref{tab:cost}, which totals the
-four proxies).
+Installing pays for its savings in cache traffic. Averaged over the ten clusters, moving from deletion to installation raises cache
+operations from \numcoOpsDel{} to \numcoOpsIns{} per request and the traffic through the four proxies from \numcoNetDel{} to
+\numcoNetIns\,MB/s (Table~\ref{tab:cost}). Processor time in the proxies hardly changes.
 
-Without contention, deletion takes one cache operation per write.
-Installation takes two, a token request before commit and a conditional
-store afterward. Update takes one if the key is absent and two if a
-resident value needs replacing. A failed conditional store can trigger
-up to three update attempts and a final delete. The proxy totals exclude
-the controller and memcached, whose processor time we did not record.
-Section~\ref{sec:robust} reports the separate shadow-cache benchmark.
+The operations follow from the protocol. Without contention, a delete takes one cache operation. An install takes two, one for the token
+before the commit and one for the conditional store after it. An update takes one if the key is absent and two if it must replace a copy. A
+failed conditional store can add up to three update attempts and a delete. We did not record the processor time of memcached or the
+controller.
 
 \subsection{Choosing Before the Replay}\label{sec:forward}
 \begin{table*}[t]
@@ -1031,61 +903,32 @@ Cluster & Early choice & Best later & reads/s & Update & Install & (points) & sa
 \bottomrule
 \end{tabular}
 \end{table*}
-The networked experiment allows a prediction to use the very requests
-that it evaluates. To remove that advantage, we simulated only the first
-5\,M raw rows of each of the same ten Twitter traces, with the same refill
-and warm-up rules as in \S\ref{sec:simulation}. We fixed the action list
-before running the proxies. A separate slice began at row 55{,}000{,}001,
-immediately after the simulated held-out window. The first 5\,M rows of
-that slice supplied the trace input. No cache contents, popularity estimates
-or choices from the earlier live study initialized the replay.
+So far the simulator saw the requests on which it was judged. An operator has only past requests, so the forward study separates the two.
+We simulated the first 5\,M rows of the same ten Twitter traces, wrote down the best action for each, and only then measured on 5\,M rows
+that start at row 55{,}000{,}001, after all windows used so far. Nothing else carried over.
 
-We set both budgets to 256\,MiB before inspecting the later footprint.
-All services shared one 16-core Xeon E5-2670 host using loopback.
-Memcached ran on two cores and the remaining services on the other
-fourteen. We used four proxies, one cache worker, the same 5\,ms backing
-store and the same offered rate and warm-up as in the networked study.
-Each action started a fresh memcached process. We rotated the starting
-action between rounds and matched the Poisson schedule across actions
-within each cluster and round. The experiment tests transfer under these conditions;
-the two deployments also differ in topology and capacity, so their difference
-does not isolate a time effect.
+We fixed both caches at 256\,MiB before looking at the later rows. All services ran on one 16-core Xeon E5-2670 host over loopback, with
+two cores for memcached and fourteen for the rest. The database, request rate and warm-up match the networked study. Every action started a
+fresh memcached, the order of the actions rotated between rounds, and within a round all three saw the same arrival times. The two studies
+differ in network and cache size, so a difference between them is not an effect of time alone.
 
-For each cluster we compute each action's read rate relative to deletion
-in each round, then average those ratios. The gap is relative to the
-smallest of the three means. The 95\% Student-$t$ intervals describe variation across \numfwRounds{} repetitions of
-the same slice. With so few repetitions, they are imprecise and do not
-quantify variation across services.
+We had predicted that the early choice would be near best in at least eight clusters and that its mean gap would be smaller than that of every
+constant. The first prediction held and the second failed (Table~\ref{tab:forward}). The early choice is near best in \numfwChoiceNear{} of
+\numwrClusters{} clusters, but always installing is near best in \numfwInstallNear. The mean gap is \numfwChoiceMean{} points for the early
+choice, \numfwInstallMean{} for installing, \numfwUpdateMean{} for updating and \numfwDeleteMean{} for deleting. Gaps use read rates relative to
+deletion, averaged over \numfwRounds{} rounds. With so few rounds the intervals are rough, and they describe repeated runs of one window
+rather than differences between services.
 
-Before the replay we predicted that the early choice would come within two
-points in at least eight clusters and that its mean gap would be smaller
-than that of every constant action. The first prediction held and the
-second failed (Table~\ref{tab:forward}). The early choice came within two
-points in \numfwChoiceNear{} of \numwrClusters{} clusters, but always
-installing did so in \numfwInstallNear. The early choice's mean gap was
-\numfwChoiceMean{} points, versus \numfwInstallMean{} for install,
-\numfwUpdateMean{} for update and \numfwDeleteMean{} for delete.
+Cluster 7 decides the comparison. Updating and installing tied again in the early simulation, the tie order picked updating, and on the later
+requests updating lost by \numfwChoiceMax{} points. Without cluster 7 the early choice leads by \numfwSensitivityHi{} points. Without any
+other single cluster, installing still leads. A result that turns on one of ten workloads does not settle which default another service should
+use. No read out of \numfwChecked{} was stale, and no write failed.
 
-Cluster 7 explains why the mean favored installation. Update and install
-tied in the early simulation, so the tie rule selected update. On the
-later requests, update lost to install by \numfwChoiceMax{} points.
-Omitting cluster 7 gave the early choice a \numfwSensitivityHi{}-point
-advantage over the best constant. Omitting any other cluster left
-installation ahead. This sensitivity to one workload limits what the
-comparison says about a default for other services. We observed no stale
-reads among \numfwChecked{} checks and no failed writes.
-
-\paragraph{Live workload changes.} We also replayed the first 1.8\,M raw
-rows of Twitter clusters 48 and 12 consecutively in both orders on the
-networked testbed. After 60\,s of warm-up the transition fell about 30\,s
-into the 90\,s measurement. We froze the fixed action with the lowest
-database read rate in the first 25\,s. Over the full measurement the online
-policy's savings relative to that action were \numliveSaveToTwelve{} for
-$48\to12$ and \numliveSaveToFortyEight{} for $12\to48$. Negative savings
-mean extra reads. In the last 30\,s its excess over the best fixed action
-for those seconds was \numliveOverToTwelve{} and \numliveOverToFortyEight{},
-respectively. These are means over \numliveRounds{} runs per policy and order. They
-describe the observed sequences; the cache carries state across the change.
+\paragraph{Live workload changes.} We also joined clusters 48 and 12 in both orders on the networked testbed, with the change about 30\,s into a
+90\,s measurement. The frozen policy keeps the constant with the fewest reads in the first 25\,s. The online policy gained nothing from
+adapting. Over \numliveRounds{} runs per order it saved \numliveSaveToTwelve{} against the frozen policy when cluster 12 came second and
+\numliveSaveToFortyEight{} when cluster 48 did, that is, it made slightly more reads. In the last 30\,s its reads were \numliveOverToTwelve{}
+and \numliveOverToFortyEight{} above those of the best constant.
 
 \section{Interpreting a Policy Comparison}\label{sec:discussion}
 \subsection{Changes in Rank and Changes in Savings}
@@ -1118,31 +961,19 @@ LRU to memcached & \numrankLivePairs & \numrankLiveOne & \numrankLiveTwo & \numr
 \bottomrule
 \end{tabular}
 \end{table}
-Table~\ref{tab:conflicts} counts workloads with no common near-best action at
-tolerances of 1, 2 and 5 points, among the $n$ eligible in both replays. Its last
-columns describe the change in installation's saving. The
-two time comparisons pair early and later windows. The Twitter preload
-and refill checks use the design window; the size and expiry check uses
-the held-out window. Meta variants use the later half. Each comparison
-uses the main reconstruction as its reference and 25\% relative capacity,
-with the networked test's memory floor where applicable.
+We can now set the sources of disagreement side by side. Each row of Table~\ref{tab:conflicts} changes one aspect of the replay and counts the
+workloads in which no action is near best both before and after, at tolerances of 1, 2 and 5 points, among the $n$ eligible in both. The last
+columns show how far the saving of installing moves. The reference is always our main reading at a 25\% cache.
 
-Counting every ordinary Meta store as a write leaves no common action
-within two points in \numrankAlTwo{} of \numrankAlPairs{} applications. The
-streaming filter leaves none in \numrankPriorTwo. Matching within the whole
-second leaves a common action in all \numrankSamePairs.
-In \numrankReverse{} applications update beats install by more than
-two points under the main reconstruction and loses by more than two
-points when every store is a write. The number of conflicts falls
-to \numrankAlFive{} at five points, so the tolerance is part of
-the result. The two time comparisons and the within-second shuffle
-produce no conflicts even at one point.
+Time, order within a second, sizes and expiry leave a common action in every workload. The treatment of refills does not. At Meta, the
+streaming filter and no filter each leave \numrankAlTwo{} of \numrankAlPairs{} applications without one. In \numrankReverse{} applications,
+updating beats installing by more than two points under the main rule and loses by more than two points without a filter. At a tolerance of
+five points \numrankAlFive{} conflicts remain, so an operator who accepts larger gaps has less to fear. On Twitter, keeping refills as writes
+creates \numrankRefillTwo{} conflict and preloading popular keys creates \numrankPreloadTwo.
 
-The last row illustrates a different failure. A common competitive
-action exists on every measured cluster, although installation savings
-move by up to \numrankLiveMax{} points. On cluster 7 the simulator
-admits all three actions at the two-point tolerance, including the
-measured winner. The tie rule still picks the wrong one.
+A common action does not make the forecast right. Between simulation and memcached every cluster keeps one, yet the saving of installing moves
+by up to \numrankLiveMax{} points. Someone who needs only the best action can tolerate that error. Someone who sizes a database by it cannot.
+
 \subsection{What a Miss After a Write Tells an Operator}\label{sec:advice}
 \begin{table}[t]
 \centering\footnotesize\setlength{\tabcolsep}{2.6pt}
@@ -1158,39 +989,22 @@ a write & Traces & No. & best, median & update & install \\
 \bottomrule
 \end{tabular}
 \end{table}
-An operator who deletes can count the misses whose previous access to that
-key was a write, after separating refills. A service that already updates
-or installs needs a counterfactual replay of deletion. Table~\ref{tab:advice} groups workloads
-by this share in the early window and reports later savings. In the low group no
-action saved more than \numbiLoBestMax\% of reads.
-We chose the cutoffs on Twitter and tested two narrower predictions on Meta.
-Below 10\%, the largest saving was \nummtLoBestMax\%. Above or at 50\%,
-installation saved at least \nummtHiInsMin\%, but only \nummtHiN{} Meta
-applications qualified.
+An operator who deletes today can estimate the potential of the alternatives from one counter, the share of misses whose previous access was a
+write. Table~\ref{tab:advice} groups workloads by this share in the early window and reports what the actions saved later. Below 10\%, no
+action saved more than \numbiLoBestMax\% of reads, and there is little reason to change anything. At 50\% and above, installing saved at least
+\nummtHiInsMin\% at Meta, although only \nummtHiN{} applications qualified. We chose the cutoffs on Twitter and predicted the outcome at Meta.
 
-Those predictions compare with deletion. A different question is whether
-the cutoffs identify the best action. We tested a shortcut after seeing
-the results. It deletes below 10\%, uses the offline choice between 10\%
-and 50\%, and installs from 50\% upward. It finishes near best in
-\numshortcutNear{} of \numallN{} workloads, compared with \numallUpd{}
-for always updating. In cluster 50, installation saved reads over deletion
-yet made \numcaseFiftyExtra{} more database reads than updating, a gap of
-\numshortcutGap{} points.
+The counter shows how much is at stake and does not pick the action. We tried a shortcut that deletes below 10\%, installs from 50\% and
+simulates in between. It is near best in \numshortcutNear{} of \numallN{} workloads, one fewer than always updating. In cluster 50 it installs
+and makes \numcaseFiftyExtra{} more reads than updating, a gap of \numshortcutGap{} points.
 
-The share helps prioritize workloads for measurement. Before changing a
-policy, instrument a sample of stores at the application or proxy with
-their origin (miss refill or committed write). Link each to the triggering
-request where possible. These labels allow both missed refills and discarded
-writes to be counted. Without labels, buffer each timestamp before
-matching, replay more than one plausible rule and report which actions remain competitive. If the rules
-give incompatible recommendations, a longer trace with the same missing
-field will not resolve the ambiguity.
+Before a service changes its policy, we recommend labeling a sample of its stores with their origin, a refill or a committed write. The labels
+show how many refills a filter misses and how many writes it discards. Without labels, collect all rows with the same timestamp before matching,
+replay under more than one plausible rule, and see which actions stay near best. If the rules conflict, a longer trace without the label will not
+settle the question.
 
-For capacity planning, check the predicted reduction in database requests
-against observed backend counters. Installation consumed \numcoOpsMore{}
-more cache operations and \numcoNetMore{} more proxy traffic on our
-networked testbed. A spurious saving can therefore motivate additional
-cache work without relieving the bottleneck it was meant to address.
+For capacity planning, compare the predicted reduction with counters at the database. Installing used \numcoOpsMore{} more cache operations and
+\numcoNetMore{} more proxy traffic on our testbed. If the saving is an artifact of the log, that cost buys nothing.
 
 \subsection{Predictions and Follow-up Analyses}\label{sec:registered}
 The supplement lists every prediction with its outcome. We predicted the
@@ -1211,27 +1025,18 @@ measuring the new slice. Reusing clusters tests transfer in time, not to
 services we have not seen.
 
 \subsection{Limits of the Evidence}
-\paragraph{Workloads.} The Twitter units are clusters; the Meta units are
-applications sharing one sampled cache. Giving each application its own
-simulated cache removes cross-tenant interference. The two sources also
-differ in sampling and how they record writes. Their contrast does not
-identify an effect of company or service type. Two windows cannot show
-how long a decision lasts. The expiry and past-size checks cover Twitter
-only, and nominal capacities do not reproduce the original memory budgets.
+\paragraph{Workloads.} The traces come from two companies and were sampled and recorded differently, so a contrast between them is not an effect
+of the company. The refill result rests mainly on Meta's trace, whose ordinary stores carry no ground truth. Simulating each Meta application in
+its own cache removes the interference between tenants. Two windows do not show how long a choice stays good.
 
-\paragraph{Runs on memcached.} The generator replaces original arrival times
-with a Poisson process. Arrival spacing affects lease contention. Replay uses
-one size per key and ignores expiry. The networked test uses independent arrival
-seeds in a fixed action order, with a flush between actions. Allocator state
-can survive a flush. The forward test varies order and uses fresh processes.
-Neither measures throughput at saturation, production database cost or a
-distributed cache with many servers.
+\paragraph{Runs on memcached.} Poisson arrivals replace the original ones, which affects how often requests collide on a lease. Values keep one
+size per key and do not expire. The networked study runs the actions in a fixed order and flushes the cache between them, which may leave
+allocator state behind. The forward study avoids both. We did not measure peak throughput, a production database or a cache with many servers.
 
-\paragraph{Protocol.} Updating and installing depend on the database's versions. Version numbers chosen by the application are not enough unless the database rejects a write whose number is
-lower than the stored one. A memcached that restarts begins its CAS counter again, and a writer delayed across the restart could present an old token that matches a new item. We do not
-cover restarts. A deployment must fence or drain outstanding fills and writes
-before reusing tokens. When cache servers join or leave, proxies can briefly
-disagree on a key's server and a stale read is possible under any of the actions.
+\paragraph{Protocol.} Updating and installing need version numbers from the database, or a database that rejects a write with a lower number than
+the stored one. We do not cover restarts of memcached. It then starts its CAS counter again, and a delayed writer could present an old token that
+matches a new item, so a deployment must drain outstanding fills and writes first. When cache servers join or leave, proxies can briefly disagree
+on a key's server, and any of the three actions can then leave a stale copy.
 
 \paragraph{One server per key.} We assume that a key lives on one server. Routers that spread a hot key over several, such as consistent hashing with bounded
 loads~\cite{mirrokni18}, break this. In our measurements such a router returns stale data on \numstaleCHBL{} of reads when a write reaches only
@@ -1288,14 +1093,12 @@ delayed fill~\cite{polaris22}. Our installation protocol addresses the
 corresponding race between writers.
 
 \section{Conclusion}
-At 25\% capacity, every paired workload had an action within two points
-of the minimum in both time windows. Treating every ordinary store as a
-write removed that agreement in \numrankAlTwo{} of \numrankAlPairs{} Meta
-applications, and so did filtering refills in the order the file lists them.
-On memcached, installation remained competitive on cluster 7
-even though the simulator underestimated its saving by \numrankLiveMax{}
-points. Evaluators should record why each store occurred and report
-both the cost of the chosen action and the error in the traffic forecast.
+What a cache log says about write policies depends on which of its stores are taken for writes. At Meta, a filter that trusted the order of
+the file left \numrankPriorTwo{} of \numrankPriorPairs{} applications without an action that was near best under both its reading and ours, as many as no
+filter at all. Collecting each second before matching removed every conflict. No conflict appeared between an early and a later window, so repeating the
+analysis on another window would not have exposed the mistake. On memcached the simulated winner usually held, but the simulated saving was off by up to
+\numrankLiveMax{} points. We suggest that cache logs record why each value was stored, and that studies of write policies report how they told refills
+from writes.
 
 \section*{Acknowledgements}
 Generative AI tools assisted with implementation, analysis, drafting and editing.
