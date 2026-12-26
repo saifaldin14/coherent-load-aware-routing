@@ -1,6 +1,6 @@
 # How to Read a Cache Trace Before Choosing a Write Policy
 
-Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
+Artifact for the paper of the same name (Saif Al-Din Ali and Hanan Mohamed, University of Waterloo).
 
 The paper compares deleting, updating and installing values in look-aside caches. It asks when two reconstructions of the same workload lead to incompatible recommendations, and when the recommended action survives even though the predicted savings do not. It uses traces from 54 Twitter cache clusters and 40 Meta applications, followed by same-window and disjoint-window memcached replays. The offline and online selectors are evaluated alongside the three constant actions. The supplement reports workload-level results, coherent hot-key replication and a comparison of ten key-to-server mappings.
 
