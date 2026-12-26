@@ -1,4 +1,4 @@
-# Counting Refills as Writes Can Reverse Cache Policy Rankings
+# Not Every SET Is a Write: How Cache Logs Can Mislead Policy Comparisons
 
 Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
 
