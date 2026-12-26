@@ -1,4 +1,4 @@
-# Not Every SET Is a Write: How Cache Logs Can Mislead Policy Comparisons
+# How to Read a Cache Trace Before Choosing a Write Policy
 
 Artifact for the paper of the same name (Saif Al-Din Ali, University of Waterloo).
 
