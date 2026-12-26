@@ -78,3 +78,14 @@ forward,memento+alloc+wait,trace:c43,0,20000,0.94,1,4,none,2,0,1.00027,0,0,0,0,0
 forward,memento+wait,trace:c43,0,20000,0.94,1,4,none,2,0,0,0,0,0,0,0,0,0
 forward,memento+updall+wait,trace:c43,0,20000,0.94,1,4,none,2,0,1.00029,0,0.0329955,0,0,0,0,0
 forward,memento+alloc+wait,trace:c45,0,20000,0.94,1,4,none,2,0,0.820593,0,19.4637,0,0,0,0,0
+forward,memento+wait,trace:c45,0,20000,0.94,1,4,none,2,0,0,0,0,0,0,0,0,0
+forward,memento+updall+wait,trace:c45,0,20000,0.94,1,4,none,2,0,0.534468,0,15.5718,0,0,0,0,0
+forward,memento+alloc+wait,trace:c48,0,20000,0.94,1,4,none,2,0,0.983185,0,0.0659876,0,0,0,0,0
+forward,memento+wait,trace:c48,0,20000,0.94,1,4,none,2,0,0,0,0,0,0,0,0,0
+forward,memento+updall+wait,trace:c48,0,20000,0.94,1,4,none,2,0,0.960607,0,0.0659914,0,0,0,0,0
+forward,memento+alloc+wait,trace:c52,0,20000,0.94,1,4,none,2,0,0.994783,0,80.505,0,0,0,0,0
+forward,memento+wait,trace:c52,0,20000,0.94,1,4,none,2,0,0,0,0,0,0,0,0,0
+forward,memento+updall+wait,trace:c52,0,20000,0.94,1,4,none,2,0,0.98856,0,178.542,0,0,0,0,0
+forward,memento+alloc+wait,trace:c54,0,20000,0.94,1,4,none,2,0,1.00051,0,0,0,0,0,0,0
+forward,memento+wait,trace:c54,0,20000,0.94,1,4,none,2,0,0,0,0,0,0,0,0,0
+forward,memento+updall+wait,trace:c54,0,20000,0.94,1,4,none,2,0,0.999423,0,0,0,0,0,0,0

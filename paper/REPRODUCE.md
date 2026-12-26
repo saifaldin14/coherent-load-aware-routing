@@ -34,9 +34,8 @@ For the write-action study alone, run `python3 scripts/merge_results.py` followe
 `results/paper_final/` from the archived campaigns; the full build also runs it.
 It prints each prediction and its outcome. A failed prediction is a result. Invalid or missing paired input is an error.
 Run `python3 scripts/tla_table.py ../paper` to rebuild checker counts.
-The archived inputs include a partial last round for forward replay and for live transitions.
-Only complete matched rounds contribute to the policy comparisons: forward `rep` 0 and 1,
-transition `rep` 0 and networked `rep` 0 through 4. The manifest and raw files retain all attempts.
+The archived live transitions include a partial last round. Only complete matched rounds
+contribute to the policy comparisons: forward `rep` 0 to 2, transition `rep` 0 to 2 and networked `rep` 0 to 4. The manifest and raw files retain all attempts.
 
 ## C. Simulations (sections 3 to 5 and 8 of the paper)
 
@@ -54,7 +53,7 @@ means streaming past the first 50 million rows of 54 traces, so the network deci
 | the same with `-windows -1 -explore 0.25` | `norefill.csv` | refills counted as writes, section 3.2 |
 | `scripts/margin_traces.sh` | `margin_design.csv` | the rejected margin, section 5.5 |
 | `scripts/policies_traces.sh` | `policies.csv`, `switch.csv` | choosing for each object, section 5.3; a workload that changes, section 5.4 |
-| `scripts/meta_traces.sh` | `meta.csv`, `meta_variants.csv`, `meta_timing.csv`, `parts.csv` and `split.log` (archived as `meta_parts.csv` and `meta_split.txt`) | Meta action comparisons, timing checks and reconstruction stress tests |
+| `scripts/meta_traces.sh` | `meta.csv`, `meta_variants.csv`, `meta_timing.csv`, `meta_anchored.csv`, `parts.csv` and `split.log` (archived as `meta_parts.csv` and `meta_split.txt`) | Meta action comparisons, timing checks and reconstruction stress tests |
 
 Meta's trace (7.5 GB compressed) comes from the same mirror and is split once into one file per application and half, which takes about 10 minutes and 6 GB of disk; its 80 simulations take about as long again. `policies_traces.sh`
 took 25 minutes with four parallel jobs on a 16-core host. Use a fresh output directory for each simulation.
@@ -67,8 +66,7 @@ To reproduce `meta_prefix.txt`, pipe `head -n 1000001 kvcache_traces_1.csv` to
 `/tmp/tracetool -meta-split "$(mktemp -d)" -meta-mid 604254471` and compare the counts on stderr, ignoring timestamps.
 The prefix diagnostic is separate from the policy comparisons.
 
-The timing results reported in the manuscript use `meta_prefix.txt`. The additional five-day timing
-replay is an exploratory extension and is not required to reproduce these results.
+The timing results in the paper use `meta_timing.csv` and `meta_split.txt`, from all five days. The prefix is a quick check.
 Rebuild the split files with the current `tracetool`
 before running them. Both use the same trace row boundaries as the main rule, including the cap per
 application and half. Compare `meta_sha256.txt` to the archived copy and check that the main and

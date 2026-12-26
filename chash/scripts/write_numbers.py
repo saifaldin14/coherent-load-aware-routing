@@ -132,7 +132,7 @@ def complete_rounds(frame, workloads, specs, prefix):
             rounds += 1
     if not rounds:
         raise ValueError(f"{prefix}: no complete round")
-    put(prefix + "Recorded", len(frame), f"{prefix}: runs recorded, including the incomplete final round")
+    put(prefix + "Recorded", len(frame), f"{prefix}: all recorded runs before selecting complete rounds")
     put(prefix + "Rounds", rounds, f"{prefix}: complete rounds included in comparisons")
     put(prefix + "CheckedAll", f"{int(frame.checked.sum()):,}".replace(",", "{,}"), f"{prefix}: reads checked in the entire snapshot")
     put(prefix + "StaleAll", int(frame.stale.sum()), f"{prefix}: stale reads in the entire snapshot")
@@ -431,7 +431,7 @@ else:
 VAR["app"], VAR["part"] = VAR.cluster.str[:-2], VAR.cluster.str[-1]
 body, variants = [], {}
 original = META[(META.cache_frac == 0.25) & (META.part == "0")].set_index("app")
-for v, label in (("", "Main rule"), ("same", "Same second"), ("prior", "Prior rows"),
+for v, label in (("", "Main rule"), ("same", "Same second"), ("prior", "Earlier rows"),
                  ("shuffled", "Shuffle"), ("nosets", "No sets"), ("allsets", "All sets")):
     if v in ("same", "prior") and not timing_file:
         continue
@@ -459,11 +459,43 @@ for v, label in (("", "Main rule"), ("same", "Same second"), ("prior", "Prior ro
             put("rankChangedReads", int((main.reads != extreme.reads).sum()), "Meta: held-out read counts changed by reclassification")
             put("rankMainMedian", pct(main.ins.median(), 1), "Meta: median installation saving on common applications, main rule")
             put("rankAllMedian", pct(extreme.ins.median(), 1), "Meta: median installation saving on common applications, all ordinary SETs")
+        if v == "prior":
+            put("rankPriorMedian", pct(x.ins[m_.index.intersection(x.index)].median(), 1), "Meta: median installation saving on common applications, prior rows only")
         put(f"va{nm}Frozen", near_(transfer), f"Meta, {v}: near best keeping main interpretation's earlier choice")
         put(f"va{nm}N", len(x), f"Meta, {v}: applications in the summary")
         for k_, val in (("Del", near_(0)), ("Upd", near_(x.upd)), ("Ins", near_(x.ins)), ("Of", near_(off)), ("Ada", near_(x.ada))):
             put(f"va{nm}{k_}", val, f"Meta, {v}, {k_}: applications within 2 points of the best action")
         put(f"va{nm}Save", int((x.ins >= 10).sum()), f"Meta, {v}: applications where install saves >= 10%")
+# The same comparison with the measured reads and the byte budget of the main rule in every variant.
+anchored_file = path("paper_survey", "meta_anchored.csv")
+if anchored_file:
+    AN = pd.read_csv(anchored_file, dtype={"cluster": str})
+    AN["app"], AN["part"] = AN.cluster.str[:-2], AN.cluster.str[-1]
+    ref = META[META.cache_frac == 0.25].set_index("cluster").sort_index()
+    base = AN[AN.variant == "main"].set_index("cluster").sort_index()
+    if not base[ACTS + ["reads", "writes"]].equals(ref[ACTS + ["reads", "writes"]]):
+        raise ValueError("The anchored main rule must reproduce meta.csv")
+    for v, nm in (("same", "Same"), ("prior", "Prior"), ("nosets", "No"), ("allsets", "Al")):
+        g = AN[AN.variant == v].set_index("cluster").sort_index()
+        if not g.reads.equals(base.reads):
+            raise ValueError(f"Anchored {v} must measure the reads of the main rule")
+        x = savings(AN[(AN.variant == v) & (AN.part == "1")]).set_index("app")
+        compare_replays(m_, x, "anch" + nm)
+        common = m_.index.intersection(x.index)
+        chosen = original.loc[common, ACTS].idxmin(axis=1)
+        gap = pd.Series([x.at[k, "best"] - 100 * (1 - x.at[k, chosen[k]] / x.at[k, "db_delete"]) for k in common], index=common)
+        put(f"anch{nm}Frozen", int((gap <= 2).sum()), f"anchored {v}: main interpretation's earlier choice within 2 points")
+        put(f"anch{nm}FrozenMax", f"{gap.max():.1f}", f"anchored {v}: largest gap of that choice, points")
+        put(f"anch{nm}Median", pct(x.ins[common].median(), 1), f"anchored {v}: median installation saving")
+        dl = 100 * (x.db_delete[common] / m_.db_delete[common] - 1)
+        put(f"anch{nm}Delete", pct(dl.median()), f"anchored {v}: median change in delete's database reads against the main rule")
+        flip = (m_.upd - m_.ins > 2)[common] & (x.ins - x.upd > 2)[common]
+        put(f"anch{nm}Reverse", int(flip.sum()), f"anchored {v}: update leads by >2 points under the main rule, install under the variant")
+else:
+    print("Anchored reconstructions: pending")
+if any(k[0] != k[1] for k in variants.values()):
+    raise ValueError("The text says that Fit is near best in every eligible application of every reading")
+put("vaRows", {4: "four", 6: "six"}[len(variants)], "readings of Meta's trace in the variants table")
 open(os.path.join(TEX, "variants_body.tex"), "w").write("\\newcommand{\\variantrows}{%\n" + "\n".join(body) + "}\n")
 verdict("V1", all(variants[v][0] >= .9 * variants[v][1] for v in ("shuffled", "nosets", "allsets")), "offline coverage in each registered reconstruction")
 verdict("V2", all(variants[v][2] > variants[v][3] for v in ("shuffled", "nosets")), "delete vs install, shuffled and no sets")
@@ -476,6 +508,7 @@ if screen.dshare.isna().any():
 shortcut = screen.off.mask(screen.dshare < 10, 0).mask(screen.dshare >= 50, screen.ins)
 put("shortcutNear", int((screen.best - shortcut <= 2).sum()), "25%: near-best count for delete / simulate / install shortcut")
 put("shortcutGap", f"{(screen.best - shortcut).max():.2f}", "25%: largest shortcut shortfall, points")
+put("caseFortyEightDesign", pct(-design_tw.at["cluster48", "ins"]), "Cluster 48, design window: additional database reads from installing rather than deleting")
 put("caseFiftyExtra", f"{int(t_.at['cluster50', 'db_allocate'] - t_.at['cluster50', 'db_update']):,}".replace(",", "{,}"),
     "Cluster 50: additional database reads from installing rather than updating")
 body = []
@@ -910,7 +943,8 @@ for nm, q in (("mcc", ("paper_mc", "mc_overhead.csv")), ("emu", ("paper_final", 
 
 with open(os.path.join(OUT, "eval", "numbers_write.tex"), "w") as fh:
     fh.write("% Generated by chash/scripts/write_numbers.py -- do not edit.\n")
-    fh.writelines(f"\\newcommand{{\\num{k}}}{{{v}\\xspace}}\n" for k, v in macros.items())
+    # A leading hyphen would print as a hyphen in running text.
+    fh.writelines("\\newcommand{\\num%s}{%s\\xspace}\n" % (k, re.sub(r"^-(?=[0-9])", r"\\ensuremath{-}", v)) for k, v in macros.items())
 with open(os.path.join(OUT, "eval", "numbers_write.md"), "w") as fh:
     fh.write("| macro | value | meaning |\n|---|---|---|\n")
     fh.writelines(f"| `\\num{k}` | {v} | {notes[k]} |\n" for k, v in macros.items())

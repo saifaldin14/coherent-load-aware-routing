@@ -75,6 +75,7 @@ func main() {
 	splitMid := flag.Int64("meta-mid", 0, "-meta-split: op_time at which the second half begins")
 	metaRun := flag.String("meta-run", "", "with -explore: run -policies on this file of -meta-split")
 	metaVariant := flag.String("meta-variant", "", "-meta-run: interpretation of the trace (shuffled, allsets, nosets, same or prior)")
+	metaAnchored := flag.Bool("meta-anchored", false, "-meta-run: measure the reads and use the byte budget of the main interpretation")
 	switchOf := flag.String("switch", "", "two Twitter trace files a.csv,b.csv, replayed one after the other")
 	header := flag.Bool("header", false, "print the -survey CSV header and exit")
 	flag.Parse()
@@ -121,9 +122,18 @@ func main() {
 			default:
 				log.Fatalf("unknown Meta interpretation: %q", *metaVariant)
 			}
+			name := strings.TrimSuffix((*metaRun)[strings.LastIndex(*metaRun, "/")+1:], ".bin")
+			if *metaAnchored {
+				if *metaVariant == "shuffled" {
+					log.Fatal("a shuffled second has no fixed position to start measuring from")
+				}
+				reqs, from, data := readMetaAnchored(*metaRun, *metaVariant, sizes)
+				_, keys := dataOf(reqs)
+				policies(os.Stdout, name, reqs, data, keys, from, exploreFracs)
+				return
+			}
 			reqs := readMeta(*metaRun, *metaVariant, sizes)
 			data, keys := dataOf(reqs)
-			name := strings.TrimSuffix((*metaRun)[strings.LastIndex(*metaRun, "/")+1:], ".bin")
 			policies(os.Stdout, name, reqs, data, keys, len(reqs)*48/100, exploreFracs)
 			return
 		}

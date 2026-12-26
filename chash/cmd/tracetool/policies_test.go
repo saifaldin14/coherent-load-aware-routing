@@ -55,6 +55,36 @@ func TestInterpretMeta(t *testing.T) {
 	}
 }
 
+// Whatever a variant does with stores, it must measure the reads that the main rule measures.
+func TestMetaAnchorKeepsReads(t *testing.T) {
+	var b []byte
+	kinds := []metaKind{metaRefill, metaRead, metaSet, metaLaterOnly, metaRead, metaLease, metaDelete, metaPrevOnly, metaRead}
+	for i, k := range kinds {
+		b = append(b, encodeMeta(metaRow{h: uint64(i % 3), size: 100, count: uint32(i%2 + 2), kind: k})...)
+	}
+	sizes := (&workload.SizeDist{}).WithMin(8)
+	readsFrom := func(reqs []workload.Request, from int) (n int) {
+		for _, r := range reqs[from:] {
+			if r.Op == workload.Get {
+				n++
+			}
+		}
+		return n
+	}
+	main := decodeMeta(b, "", sizes)
+	for from := 0; from <= len(main); from++ {
+		if got := metaAnchor(b, "", from); got != from {
+			t.Fatalf("main rule: anchor %d, want %d", got, from)
+		}
+		for _, v := range []string{"allsets", "nosets", "same", "prior"} {
+			got, want := readsFrom(decodeMeta(b, v, sizes), metaAnchor(b, v, from)), readsFrom(main, from)
+			if got != want {
+				t.Errorf("%s from %d: %d reads, want %d", v, from, got, want)
+			}
+		}
+	}
+}
+
 func TestMetaTimingLabels(t *testing.T) {
 	trace := `10,0a,5,SET_LEASE,1,100,0,60,1,1
 10,0a,5,GET_LEASE,1,0,0,0,1,1

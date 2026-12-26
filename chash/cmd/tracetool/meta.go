@@ -277,6 +277,57 @@ func readMeta(path, variant string, sizes *workload.SizeDist) []workload.Request
 	return decodeMeta(b, variant, sizes)
 }
 
+// readMetaAnchored returns the requests of a variant with the main rule's byte
+// footprint and the index where measurement starts: the position in the trace
+// at which the main rule's warm-up ends. Every variant then measures the same
+// reads under the same budget, and differs only in which stores it keeps.
+func readMetaAnchored(path, variant string, sizes *workload.SizeDist) (reqs []workload.Request, from int, dataBytes int64) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatal(err)
+	}
+	main := decodeMeta(b, "", sizes)
+	dataBytes, _ = dataOf(main)
+	reqs = decodeMeta(b, variant, sizes)
+	return reqs, metaAnchor(b, variant, len(main)*48/100), dataBytes
+}
+
+// metaAnchor translates index from of the main reading into an index of a variant.
+func metaAnchor(b []byte, variant string, from int) int {
+	seen, at := 0, 0
+	for i := 0; i+metaRowBytes <= len(b); i += metaRowBytes {
+		kind := metaKind(b[i+18] &^ metaFirst)
+		n := int(binary.LittleEndian.Uint32(b[i+12:]))
+		kept := metaKept(kind, variant)
+		if metaKept(kind, "") {
+			if seen+n > from {
+				if kept {
+					at += from - seen
+				}
+				return at
+			}
+			seen += n
+		}
+		if kept {
+			at += n
+		}
+	}
+	return at
+}
+
+// metaKept says whether a variant replays rows of this kind.
+func metaKept(kind metaKind, variant string) bool {
+	switch kind {
+	case metaLease:
+		return false
+	case metaSet:
+		return variant != "nosets"
+	case metaRefill, metaPrevOnly, metaLaterOnly:
+		return variant == "allsets" || (variant == "same" && kind == metaPrevOnly) || (variant == "prior" && kind == metaLaterOnly)
+	}
+	return true
+}
+
 func decodeMeta(b []byte, variant string, sizes *workload.SizeDist) []workload.Request {
 	known := map[uint64]uint32{}
 	for i := 0; i+metaRowBytes <= len(b); i += metaRowBytes {
@@ -300,19 +351,11 @@ func decodeMeta(b []byte, variant string, sizes *workload.SizeDist) []workload.R
 		}
 		op := workload.Set
 		kind := metaKind(b[i+18] &^ metaFirst)
-		switch kind {
-		case metaRead:
-			op = workload.Get
-		case metaSet:
-			if variant == "nosets" {
-				continue
-			}
-		case metaRefill, metaPrevOnly, metaLaterOnly:
-			if variant != "allsets" && !(variant == "same" && kind == metaPrevOnly) && !(variant == "prior" && kind == metaLaterOnly) {
-				continue
-			}
-		case metaLease:
+		if !metaKept(kind, variant) {
 			continue
+		}
+		if kind == metaRead {
+			op = workload.Get
 		}
 		h := binary.LittleEndian.Uint64(b[i:])
 		size := int(known[h])

@@ -1,2 +1,2 @@
-2026/12/25 15:28:35 {rows:782444032 reads:1193403938 writes:37898854 refills:174953795 leaseRows:48098163 leaseByRule:47295003 setRows:114269070 setRefills:101416498 otherRows:0}
-2026/12/25 15:28:35 80 parts kept of 3055
+2026/12/25 19:15:14 {rows:782444032 reads:1193403938 writes:37898854 refills:174953795 leaseRows:48098163 leaseByRule:47295003 setRows:114269070 setRefills:101416498 otherRows:0 leasePrevOnly:2973337 leaseLaterOnly:42987241 setPrevOnly:7192472 setLaterOnly:90512957}
+2026/12/25 19:15:14 80 parts kept of 3055

@@ -15,7 +15,7 @@ for d in 1 2 3 4 5; do curl -sf "$MIRROR/kvcache_traces_$d.csv.zst" | tee >(sha2
 echo "=== SPLIT DONE $(wc -l < "$OUT/parts.csv") parts $(date)"
 run() { # variant, cache sizes, output
   export VAR=$1 FR=$2
-  cut -d, -f1 "$OUT/parts.csv" | xargs -P "$J" -I{} bash -c '"$TOOL" -meta-run "$OUT/parts/{}.bin" -meta-variant "$VAR" -sizes-in "$SIZES" -explore "$FR" > "$OUT/{}.pol" 2>> "$OUT/run.log"'
+  cut -d, -f1 "$OUT/parts.csv" | xargs -P "$J" -I{} bash -c '"$TOOL" -meta-run "$OUT/parts/{}.bin" -meta-variant "${VAR/main/}" ${EXTRA:-} -sizes-in "$SIZES" -explore "$FR" > "$OUT/{}.pol" 2>> "$OUT/run.log"'
   for p in $(cut -d, -f1 "$OUT/parts.csv"); do sed "s/^/$VAR,/" "$OUT/$p.pol"; done >> "$OUT/$3"
 }
 H=$("$TOOL" -policies -explore 0.25 -header)
@@ -30,3 +30,7 @@ echo "=== VARIANTS DONE $(date)"
 echo "variant,$H" > "$OUT/meta_timing.csv"
 for v in same prior; do run "$v" 0.25 meta_timing.csv; done
 echo "=== TIMING DONE $(date)"
+echo "variant,$H" > "$OUT/meta_anchored.csv"
+export EXTRA=-meta-anchored
+for v in main same prior allsets nosets; do run "$v" 0.25 meta_anchored.csv; done
+echo "=== ANCHORED DONE $(date)"

@@ -235,15 +235,13 @@ deletion baseline above the best fixed action. A percentage above the minimum us
 that minimum as denominator. Individual simulations use 25\% capacity. The paired
 conflict analysis in the main paper is exploratory and has no registered threshold test.
 
-\paragraph{Analysis sample.} We used all \numwrRounds{} networked rounds.
-The forward protocol specified three rounds and the live transition protocol
-specified five. For this analysis we used the first \numfwRounds{} forward
-rounds and the first \numliveRounds{} transition round, the complete blocks
-at the reporting cutoff. Each forward block includes all ten clusters and
-three fixed actions; each transition block includes both orders and four
-policies. No run was selected by its outcome. The cutoff was chosen after
-observing results. The F and L entries compare this smaller sample with
-the recorded thresholds and do not constitute full-protocol tests.
+\paragraph{Analysis sample.} All \numwrRounds{} networked rounds and all
+\numfwRounds{} forward rounds specified in advance enter the analysis. The live
+transition protocol specified five rounds. We use the first \numliveRounds,
+the complete ones when this paper was written. Each holds both orders and four
+policies. No run was selected by its outcome, but earlier rounds had been seen
+when the cutoff was chosen. The L entries therefore compare a smaller sample
+with the recorded thresholds.
 
 \begin{center}\small
 \begin{tabular}{@{}lp{9.9cm}r@{}}
@@ -290,6 +288,12 @@ L2 & Final excess over the best fixed action at most 5\% in both orders & \numli
 L3 & No stale read & \numliveStale{} \numtestLThree \\
 \bottomrule
 \end{tabular}
+\end{center}
+
+\begin{center}
+\evalfig[0.5\textwidth]{fig_cores.pdf}\par
+\small\textbf{Memcached on one core and on two.} p99 in each second while installing on cluster 43, first round.
+With one core the p99 is the same in most seconds and jumps in a few of them.
 \end{center}
 
 \clearpage

@@ -154,6 +154,9 @@ and `leaseLaterOnly` are the numbers of lease rows matched by the main rule but 
 `setPrevOnly` and `setLaterOnly` are the corresponding counts for ordinary stores. These are row counts, before expanding
 `op_count`. Every replay removes `SET_LEASE`; the timing rules change only the interpretation of ordinary stores.
 
+`meta_anchored.csv` repeats the variants with `-meta-anchored`: measurement starts where the main rule's warm-up ends and the cache has the main rule's
+byte budget, so `reads` is equal across variants. `main` must reproduce `meta.csv`.
+
 `switch.csv` has one row per block of 100,000 requests of two clusters sent through one cache: the clusters, `block` (negative before the change), the database reads of each fixed action and of the online policy, and
 the online policy's action at the end of the block (0 delete, 1 update, 2 install). `margin_design.csv` (design part) has the database reads of the online policy with margins of 0, 2, 5 and 10%.
 

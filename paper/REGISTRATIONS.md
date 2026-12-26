@@ -562,17 +562,37 @@ the original eligibility rule. Compare identical application IDs across interpre
 There is no write ground truth for ordinary SETs; these are sensitivity checks, not estimates
 of the error rate of an operational system.
 
+## Anchored reconstructions (25 December 2026, before any anchored run)
+
+A review of the Meta variants found that they change more than the meaning of a store. The cap of
+5M requests is applied under the main rule, so a variant that restores stores replays a longer stream
+(up to 14.2M requests under `allsets`), warms on 48% of that longer stream and measures other reads.
+The `-meta-anchored` replay fixes this: every variant starts measuring at the trace position where the
+main rule's warm-up ends and uses the main rule's byte budget, so all of them measure the same reads
+and differ only in the stores they keep. Run `same`, `prior`, `allsets` and `nosets` at a 25% cache on
+the same split files. The main rule run this way must reproduce `meta.csv` exactly.
+
+Exploratory. We have seen the unanchored results for `allsets` (no common near-best action in 15 of 29
+applications) and expect a similar count. Report the anchored counts beside the unanchored ones,
+whichever way they fall.
+
+## Results of the timing rules (25 December 2026, 19:18)
+
+All five days, same split and checksums as before; the main rule's counts are unchanged. With labels hidden,
+`prior` finds 9.0% of the 48.1M lease-fill rows, `same` 92.1% and the main rule 98.3%. `prior` has no common
+near-best action with the main rule in 15 of 29 applications, the same count as `allsets`; `same` has none in 0 of 29.
+
+**Result (19:25).** The main rule reproduces `meta.csv` exactly and every variant measures the same reads. No common
+near-best action: `prior` 15 of 29, `allsets` 15 of 29, `same` 0 of 29, `nosets` 0 of 28. The unanchored counts are the same.
+
 ## Reported sample and deviations, 25 December 2026
 
-The manuscript uses the matched blocks at the 18:39 Eastern data cutoff, chosen after inspecting
-the early results. All archived rows are retained. In `paper_wr` all five rounds (200 runs)
-enter. In `paper_forward`, rounds 0 and 1 (60 of 79 recorded runs) enter; in `paper_sw`, round
-0 (8 of 13 recorded runs) enters. The comparison set includes every action on every workload
-in those rounds. The smaller F and L samples differ from the planned three and five rounds.
-Their threshold checks are descriptive, not full-protocol decisions.
+`paper_wr`: all five rounds (200 runs). `paper_forward`: all three rounds (90 runs). `paper_sw`: rounds 0 to 2
+(24 of the 28 runs recorded at 19:21 Eastern; five rounds were planned). The cutoff for `paper_sw` was chosen after
+seeing earlier rounds, so L1 to L3 are descriptive. An earlier public revision of the artifact used two forward
+rounds and one transition round. No verdict changed.
 
-W1 and W6 failed; W2 through W5 held. W1 rules out using the simulations as evidence about
-deployment. In the reported sample the forward choice meets F1 but not F2; F3 holds.
-Neither transition order meets L1, only one meets L2, and L3 holds. The paired disagreement
-measure, reversal counts, frozen reinterpretation checks and one-million-row timing diagnostic
-are exploratory. The prefix is distinct from the five-day audit of the main refill rule.
+W1 and W6 failed; W2 through W5 held. W1 rules out using the simulations as evidence about deployment. F1 and F3
+hold and F2 fails: always installing has the smaller mean gap. Neither transition order meets L1, only one meets L2,
+and L3 holds. The paired disagreement measure, reversal counts, frozen reinterpretation checks and timing rules are
+exploratory.

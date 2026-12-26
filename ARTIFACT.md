@@ -6,10 +6,9 @@ the TLA+ models with their TLC outputs. `paper/REPRODUCE.md` gives the commands;
 `paper/CLAIMS.md` maps each claim to its evidence.
 
 For the reported comparison, `write_numbers.py` takes the largest prefix of complete
-rounds shared by every workload and action. The three archives contain 200 networked,
-79 forward and 13 transition runs. The analyses use 200, 60 and 8 runs respectively;
-the remaining records are kept for audit. Script schedules below describe the planned
-experiments. Running a longer schedule is an extension of this analysis.
+rounds shared by every workload and action. The archives contain 200 networked, 90 forward
+and 28 transition runs. The analyses use 200, 90 and 24 of them; the remaining records are
+kept for audit. The transition script plans five rounds.
 
 ## Environment
 
