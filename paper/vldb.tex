@@ -50,24 +50,23 @@
 
 \begin{abstract}
 A store in a cache log can record a database write or a refill after a read
-miss. Replaying a refill as a write can invalidate the value just fetched,
-creating a database read that the application never issued. We study how
-this ambiguity affects the ranking of three write policies in look-aside
-caches: delete the cached copy, update a resident copy, or install the new
-value even when absent. Using traces from 54 Twitter clusters and
-\nummtApps{} Meta applications, we compare policies across time windows,
-trace reconstructions and memcached replays. We call two evaluations
-incompatible if no policy comes within two percentage points of both
-minima, relative to the database reads under deletion in each evaluation.
-At 25\% of the working-set footprint, the two time windows were compatible
-for every eligible workload. In a stress test on Meta, counting every
-ordinary store as a write instead of filtering likely refills produced
-incompatible recommendations in \numrankAlTwo{} of \numrankAlPairs{}
-applications. In a networked memcached replay, simulation and measurement
-shared a competitive policy in all \numrankLivePairs{} clusters, yet estimates
-of installation savings differed by up to \numrankLiveMax{} points. Agreement
-on a policy can therefore coexist with substantial error in the database
-load forecast used to justify it.
+miss. Replaying a refill as a write can create database reads that the
+application never issued. We study how this ambiguity affects the comparison of
+three write policies for look-aside caches: delete the cached copy, update a
+resident copy, or install the new value even when absent. We replay traces from 54
+Twitter clusters and \nummtApps{} Meta applications. At Meta, a filter that searches
+for refills in the order of the file finds \numrecallPrior{} of those that the trace
+labels. After this filter, installing looks best in all \numpriorPicks{} eligible
+applications and appears to save at least 10\% of database reads in
+\numvaPriorSave. A rule that searches each second as a whole finds \nummtRule{} of the
+labeled refills. Under it, installing saves that much in \nummtInsSaveQuarter{}
+applications and adds at least 1\% to the reads of deletion in \nummtInsHurtQuarter. Comparing
+an early with a later time window does not expose the error, because each reading of
+the trace agrees with itself. On Twitter, counting refills as writes rarely changes
+the recommendation. On memcached, simulation and measurement shared a near-best policy
+in all \numrankLivePairs{} clusters we ran, yet the predicted savings of installing were
+off by up to \numrankLiveMax{} points. We recommend that cache logs record why each
+value was stored.
 \end{abstract}
 
 
@@ -128,9 +127,10 @@ be trusted when a write may also create a copy and when the evidence is a cache 
 Rankings held up better over time than under a second reading of the same trace. In all
 \numallN{} eligible workloads from Twitter and Meta, the action chosen on an early
 window came within \numallGap{} points of the best on a later one. At Meta, a filter
-that reads the file in order finds \numrecallPrior{} of the labeled refills, and in
-\numrankPriorTwo{} of \numrankPriorPairs{} applications no action is near best under
-both its reading and ours. Using no filter gives the same count. Buffering each
+that reads the file in order finds \numrecallPrior{} of the labeled refills. It recommends
+installing in all \numpriorPicks{} eligible applications, although under our rule installing
+adds at least 1\% to deletion's reads in \nummtInsHurtQuarter{} of them. In
+\numrankPriorTwo{} applications no action at all is near best under both readings. Using no filter gives the same count. Buffering each
 second before matching brings it to zero. On Twitter, counting refills as writes creates
 such a conflict in only \numrankRefillTwo{} of \numrankRefillPairs{} clusters, so the damage
 varies with the trace.
@@ -426,7 +426,13 @@ The streaming filter of \S\ref{sec:refills} (``earlier rows'') changes the answe
 \nummtSetRefill, so most refills enter the replay as writes. Installing is then near best in all
 \numvaPriorIns{} applications, and updating falls from \nummtUpdNearQuarter{} to \numvaPriorUpd. The
 median saving of installing rises from \numrankMainMedian{} to \numrankPriorMedian. The counts for the
-fixed actions are the same as with no filter at all (``all sets''). A choice made under the main rule looks
+fixed actions are the same as with no filter at all (``all sets'').
+
+An analyst who used this filter would install everywhere, whichever half of the trace they looked at. They
+would expect to save at least 10\% of reads in \numvaPriorSave{} applications. Under the main rule installing saves
+that much in \nummtInsSaveQuarter, is near best in \numpriorPicksNear, and does worse than deleting by at least 1\% in
+\nummtInsHurtQuarter. The added reads stay within \nummtInsWorstQuarter, so the larger loss is the saving that never
+arrives. Conversely, a choice made under the main rule looks
 near best in only \numvaPriorFrozen{} of \numvaPriorN{} applications. Under the buffering filter (``same
 second'') it does so in \numvaSameFrozen.
 

@@ -461,6 +461,12 @@ for v, label in (("", "Main rule"), ("same", "Same second"), ("prior", "Earlier 
             put("rankAllMedian", pct(extreme.ins.median(), 1), "Meta: median installation saving on common applications, all ordinary SETs")
         if v == "prior":
             put("rankPriorMedian", pct(x.ins[m_.index.intersection(x.index)].median(), 1), "Meta: median installation saving on common applications, prior rows only")
+        if v == "prior":
+            later = pick.reindex(m_.index)
+            if len(later.dropna()) != len(m_) or not pick.equals(x[ACTS].idxmin(axis=1)):
+                raise ValueError("The text says that both halves lead to the same choice under prior rows")
+            put("priorPicks", int((later == "db_allocate").sum()), "Meta, prior rows only: applications where the filter picks install")
+            put("priorPicksNear", int((m_.best - m_.ins <= 2)[later == "db_allocate"].sum()), "of these, near best under the main rule")
         put(f"va{nm}Frozen", near_(transfer), f"Meta, {v}: near best keeping main interpretation's earlier choice")
         put(f"va{nm}N", len(x), f"Meta, {v}: applications in the summary")
         for k_, val in (("Del", near_(0)), ("Upd", near_(x.upd)), ("Ins", near_(x.ins)), ("Of", near_(off)), ("Ada", near_(x.ada))):

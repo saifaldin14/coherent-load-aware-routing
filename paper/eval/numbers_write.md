@@ -423,6 +423,8 @@
 | `\numrankPriorShift` | 20 | rankPrior: installation saving changes by at least ten points |
 | `\numrankPriorMax` | 98.9 | rankPrior: largest absolute change in install saving (points) |
 | `\numrankPriorMedian` | 20.2\% | Meta: median installation saving on common applications, prior rows only |
+| `\numpriorPicks` | 29 | Meta, prior rows only: applications where the filter picks install |
+| `\numpriorPicksNear` | 14 | of these, near best under the main rule |
 | `\numvaPriorFrozen` | 6 | Meta, prior: near best keeping main interpretation's earlier choice |
 | `\numvaPriorN` | 29 | Meta, prior: applications in the summary |
 | `\numvaPriorDel` | 4 | Meta, prior, Del: applications within 2 points of the best action |
